@@ -114,4 +114,4 @@ The patrol's Caption Skimmer left on the first draft ("Every family has one uncl
 
 ## Slot
 
-Sat Nov 28, 10:30 am ET, the first slot tomorrow (question 11).
+Planned for Sat Nov 28, 10:30 am ET, but the v2 render stopped at frame 610 of 808 on Nov 27 and nothing was queued. The Nov 28 make run resumed it from the cached frames (the seam at 610/611 is clean), passed QA (26.9 s, -13.7 LUFS, no steady tones, transcript matches) and queued it for Sat Nov 28, 8:30 pm ET, with the video sent to Austin first.
