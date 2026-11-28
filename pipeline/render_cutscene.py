@@ -212,6 +212,63 @@ EPISODES["chad_rudolph"] = {
 }
 
 
+# Career day (Nov 27). Austin DMed @unemployed_corp's "pov: your nephew at career day" (https://www.instagram.com/p/
+# DgQrcRtAejh/): "like this" and "relate this with the same dialogue pacing". So every line starts where the
+# reference's does ("at", from its word timings), the beats and shots are the reference's, the words are ours, and the
+# uncle is our chad in that reel's look. Built in code (career_scene.py, MakeHuman people), not AI video.
+# Facts: none claimed. Pack: ops/episodes/2026-11-27-chad-career-day.md.
+EPISODES["chad_career"] = {
+    "scene": "career_scene.py",
+    "cast": [{"name": "teacher", "voice": "af_sarah"}, {"name": "nephew", "voice": "af_sky", "pitch": 2.5},
+             {"name": "uncle", "voice": "am_michael"}, {"name": "cop", "voice": "am_onyx"},
+             {"name": "doctor", "voice": "af_nicole"}, {"name": "lawyer", "voice": "am_liam"},
+             {"name": "kid_a", "voice": "af_bella"}, {"name": "kid_b", "voice": "af_sky"},
+             {"name": "kid_c", "voice": "af_nicole"}, {"name": "kid_d", "voice": "af_bella"},
+             {"name": "kid_e", "voice": "af_sky"}, {"name": "kid_f", "voice": "af_sky"},
+             {"name": "kid_g", "voice": "af_sky"}, {"name": "kid_h", "voice": "af_sky"},
+             {"name": "kid_i", "voice": "af_sky"}] + [{"name": f"kid_{c}", "voice": "af_sky"} for c in "jklmn"],
+    "hook": "pov: your nephew at career day",
+    "hook_until": 3.75,
+    "music": "zeromrr",
+    "music_gain": 0.3,
+    "beats": [
+        {"who": "teacher", "say": "[a strict old schoolteacher, slow and dry, reading a list] A doctor,", "at": 0.1,
+         "cam": "kid_a", "to": "kid_a", "faces": {"teacher": "stern", "kid_a": "proud"}},
+        {"who": "teacher", "say": "[strict, slow, dry] a lawyer,", "at": 1.4, "cam": "kid_b", "to": "kid_b",
+         "faces": {"kid_b": "proud"}},
+        {"who": "teacher", "say": "[strict, slow, dry] a cop,", "at": 2.8, "cam": "salute", "to": "kid_c",
+         "arms": {"cop": "salute"}},
+        {"who": "teacher", "say": "[strict, dragging the word out] Aaand...", "at": 3.85, "cam": "over", "to": "nephew",
+         "arms": {"cop": "down"}},
+        {"who": "teacher", "say": "[strict, short] you?", "at": 5.75, "cam": "over", "to": "nephew"},
+        {"who": "nephew", "say": "[a proud ten-year-old boy, loud and sure] Jobless. Like my uncle.", "at": 6.5,
+         "cam": "over", "to": "teacher", "faces": {"nephew": "proud"}},
+        {"who": "teacher", "say": "[slow, suspicious, lowering her voice] Is your uncle...", "at": 9.6,
+         "cam": "teacher", "to": "nephew", "arms": {"teacher": "glasses"}, "faces": {"teacher": "squint"}},
+        {"who": "teacher", "say": "[suspicious] here?", "at": 10.95, "cam": "teacher", "to": "nephew"},
+        {"pause": 2.1, "at": 11.9, "cam": "pan", "arms": {"teacher": "hold"}},
+        {"pause": 1.2, "at": 14.0, "cam": "uncle2", "look": {"uncle": "teacher"}},
+        {"who": "uncle", "say": "[lazy, deadpan, not moving at all] Present.", "at": 15.2, "cam": "uncle2",
+         "to": "teacher", "punch": True, "arms": {"uncle": "twofinger"}, "faces": {"uncle": "cool"}},
+        {"who": "teacher", "say": "[stern, slow] And what does he do all day?", "at": 16.65, "cam": "teacher",
+         "to": "nephew", "arms": {"uncle": "chips"}, "faces": {"teacher": "stern"}},
+        {"who": "nephew", "say": "[proud, like it's the best job in the world] Watches reels.", "at": 18.85,
+         "cam": "teacher", "to": "teacher", "faces": {"teacher": "squint"}},
+        {"who": "kid_a", "say": "[a classroom of amazed kids] Whoaaa...", "at": 20.55, "cam": "wide", "to": "uncle",
+         "chorus": [["kid_b", "af_sky", 3.0, 0.08], ["kid_c", "af_nicole", 3.5, 0.15], ["kid_d", "af_bella", 2.5, 0.05],
+                    ["kid_e", "af_heart", 3.0, 0.2], ["nephew", "af_sky", 2.5, 0.1]],
+         "pitch": 3.0,
+         "mouths": [f"kid_{c}" for c in "fghijklmn"],
+         "faces": {f"kid_{c}": "wow" for c in "abcdefghijklmn"},
+         "look": {f"kid_{c}": "uncle" for c in "abcdefghijklmn"}},
+        {"pause": 1.6, "at": 23.0, "cam": "cop2", "arms": {"cop": "notepad"}, "look": {"cop": "down"},
+         "faces": {"cop": "stern"}},
+        {"who": "uncle", "say": "[calm, unbothered, almost bored] It's research, officer.", "at": 24.6,
+         "cam": "cop2", "to": "cop", "punch": True, "faces": {"uncle": "cool"}},
+    ],
+}
+
+
 def strip_notes(s):
     return re.sub(r"\[[^\]]*\]", "", s).strip()
 
@@ -232,35 +289,64 @@ def ref_clip(voice):
 
 
 def voice_lines(ep, out_dir):
-    """One Drama 3 take per line, in the speaker's voice; trimmed and resampled to 48 kHz mono."""
+    """One Drama 3 take per line, in the speaker's voice; trimmed and resampled to 48 kHz mono. A cast member's
+    "pitch" (or a beat's) shifts the take up that many semitones (the kids: Kokoro has no child voices). A beat's
+    "chorus" [[name, voice, semitones, offset s], ...] adds more takes of the same line, mixed in (a class saying it)."""
+    import hashlib
+    import soundfile as sf
     vdir = os.path.join(out_dir, "voice")
     os.makedirs(vdir, exist_ok=True)
     voices = {c["name"]: c["voice"] for c in ep["cast"]}
-    jobs = {}
+    pitches = {c["name"]: c.get("pitch", 0.0) for c in ep["cast"]}
+    jobs, takes = {}, []
     for i, b in enumerate(ep["beats"]):
         if "say" not in b:
             continue
-        import hashlib
-        key = hashlib.sha1(f'{b["who"]}|{voices[b["who"]]}|{b["say"]}'.encode()).hexdigest()[:8]   # new text, new take
-        raw = os.path.join(vdir, f"line{i:02d}_{key}_raw.wav")
-        b["_raw"], b["_wav"] = raw, os.path.join(vdir, f"line{i:02d}_{key}.wav")
-        jobs.setdefault(b["who"], []).append({"text": b["say"], "out": raw, "seed": i})
-    for who, items in jobs.items():
-        if all(os.path.exists(it["out"]) for it in items):
+        want = [(b["who"], voices[b["who"]], b.get("pitch", pitches[b["who"]]), 0.0)] + [tuple(c) for c in b.get("chorus", [])]
+        b["_takes"] = []
+        for j, (who, voice, semis, off) in enumerate(want):
+            # new text, new take; a line's own take keeps the names episodes before Nov 27 were voiced with, so
+            # re-encoding them reuses their takes (and their timing) instead of asking for new ones
+            tag = f'{who}|{voice}|{b["say"]}' + ("" if j == 0 else f"|{j}")
+            key = hashlib.sha1(tag.encode()).hexdigest()[:8]
+            stem = f"line{i:02d}{'' if j == 0 else chr(96 + j)}_{key}"
+            tk = {"raw": os.path.join(vdir, stem + "_raw.wav"),
+                  "wav": os.path.join(vdir, stem + (f"_p{semis}" if semis else "") + ".wav"), "semis": semis, "off": off}
+            b["_takes"].append(tk)
+            jobs.setdefault(voice, []).append({"text": b["say"], "out": tk["raw"], "seed": i * 10 + j})
+        b["_raw"], b["_wav"] = b["_takes"][0]["raw"], b["_takes"][0]["wav"]
+    for voice, items in jobs.items():
+        items = [it for it in items if not os.path.exists(it["out"])]
+        if not items:
             continue
-        job = os.path.join(vdir, f"job_{who}.json")
-        json.dump({"ref": ref_clip(voices[who]), "ref_text": REF_TEXT, "model": "drama-3", "direction": "",
+        job = os.path.join(vdir, f"job_{voice}.json")
+        json.dump({"ref": ref_clip(voice), "ref_text": REF_TEXT, "model": "drama-3", "direction": "",
                    "items": items}, open(job, "w"), indent=1)
         subprocess.run([sys.executable, os.path.join(ROOT, "fish_worker.py"), job], check=True)
     for b in ep["beats"]:
-        if "say" in b and not os.path.exists(b["_wav"]):
-            trim = ("silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.03,areverse,"
-                    "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.06,areverse")
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", b["_raw"], "-af", trim, "-ar", str(SR), "-ac", "1",
-                            b["_wav"]], check=True)
-        if "say" in b:
-            import soundfile as sf
-            b["_audio"], _ = sf.read(b["_wav"])
+        if "say" not in b:
+            continue
+        parts = []
+        for tk in b["_takes"]:
+            if not os.path.exists(tk["wav"]):
+                af = ("silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.03,areverse,"
+                      "silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.06,areverse")
+                if tk["semis"]:
+                    r = 2 ** (tk["semis"] / 12)
+                    af = f"aresample={SR},asetrate={SR * r:.0f},aresample={SR},atempo={1 / r:.5f}," + af
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tk["raw"], "-af", af, "-ar", str(SR), "-ac", "1",
+                                tk["wav"]], check=True)
+            x, _ = sf.read(tk["wav"])
+            parts.append((x, tk["off"]))
+        if len(parts) == 1:
+            b["_audio"] = parts[0][0]
+        else:                                          # the chorus: everyone's take, a little apart, evened out
+            n = max(len(x) + int(o * SR) for x, o in parts)
+            mixd = np.zeros(n)
+            for x, o in parts:
+                s = int(o * SR)
+                mixd[s:s + len(x)] += x / (np.abs(x).max() + 1e-9)
+            b["_audio"] = mixd / len(parts) ** 0.6
 
 
 def mouth_curves(x):
@@ -302,6 +388,8 @@ def mouth_curves(x):
 def timeline(ep, lead_in=0.45, gap=0.28, tail=0.6):
     t = lead_in
     for b in ep["beats"]:
+        if "at" in b:                                  # pinned to a reference's timing
+            t = b["at"]
         b["_t0"] = t
         if "say" in b:
             b["_dur"] = len(b["_audio"]) / SR
@@ -345,13 +433,16 @@ def timing_json(ep, duration):
             chars[n]["expr"].append([t0 + (0.15 if n == speaker else 0.35), e, 1.0])
         for i, (n, target) in enumerate(b.get("look", {}).items()):
             chars[n]["look"].append([t0 + 0.12 + 0.1 * i, target])
+        for n, pose in b.get("arms", {}).items():      # arm gestures (career_scene.py): [t, pose name]
+            chars[n].setdefault("arms", []).append([round(t0 + (0.05 if n == speaker else 0.0), 3), pose])
         if speaker:
             m, sh = mouth_curves(b["_audio"])
             f0 = int(round(t0 * FPS))
-            for i, (v, s) in enumerate(zip(m, sh)):
-                if f0 + i < NF:
-                    chars[speaker]["mouth"][f0 + i] = v
-                    chars[speaker]["shape"][f0 + i] = s
+            for who in [speaker] + [c[0] for c in b.get("chorus", [])] + b.get("mouths", []):
+                for i, (v, s) in enumerate(zip(m, sh)):
+                    if f0 + i < NF:
+                        chars[who]["mouth"][f0 + i] = v
+                        chars[who]["shape"][f0 + i] = s
             last_speaker = speaker
     for n in names:
         chars[n]["look"].sort()
@@ -381,6 +472,7 @@ def make_overlay(ep, T, A):
     first_end = lines[0]["_t0"] + lines[0]["_dur"] if lines else 2.0
     first_cut = T["shots"][1]["t0"] if len(T["shots"]) > 1 else 1e9
     hook_end = min(first_end + 0.4, first_cut)          # the hook leaves at the first cut, never over a close-up
+    hook_end = ep.get("hook_until", hook_end)
 
     def shot_at(t):
         return max((s for s in T["shots"] if s["t0"] <= t), key=lambda s: s["t0"], default=T["shots"][0])
@@ -470,7 +562,7 @@ def mix(ep, duration):
             add(tr, b["_t0"], b["_audio"] / (np.abs(b["_audio"]).max() + 1e-9), 1.0)
     music = MUSIC.get(ep.get("music", ""))
     if music and os.path.exists(music):
-        tr = tr + music_bed(music, duration, tr.copy())
+        tr = tr + music_bed(music, duration, tr.copy(), gain=ep.get("music_gain", 0.42))
     else:
         if music:
             print("music bed missing, using walla:", music)
@@ -492,7 +584,7 @@ def mix(ep, duration):
 
 # ------------------------------------------------------------------ main
 
-def blender_frames(tj, frames, which, NF, tries=6):
+def blender_frames(tj, frames, which, NF, tries=6, script="cutscene_scene.py"):
     """Run the scene script until every asked-for frame is on disk. Blender 5.2 crashes now and then between frames
     once strand hair is in the scene (EXCEPTION_ACCESS_VIOLATION inside the renderer, about one run in four on
     Nov 24), so a crash just clears the half-written frame and the next run carries on from there."""
@@ -507,7 +599,7 @@ def blender_frames(tj, frames, which, NF, tries=6):
             return
         arg = "all" if which == "all" else ",".join(map(str, todo))
         r = subprocess.run([kit3d.BLENDER, "-b", "--factory-startup", "-noaudio", "-P",
-                            os.path.join(ROOT, "cutscene_scene.py"), "--", tj, frames, arg])
+                            os.path.join(ROOT, script), "--", tj, frames, arg])
         if r.returncode != 0:
             print(f"Blender exited with {r.returncode} (attempt {attempt + 1}); resuming")
     missing = [f for f in want if not os.path.exists(os.path.join(frames, f"f_{f:05d}.png"))]
@@ -515,7 +607,7 @@ def blender_frames(tj, frames, which, NF, tries=6):
         raise RuntimeError(f"frames still missing after {tries} runs: {missing[:10]}")
 
 
-def rerender_black(tj, frames, NF, tries=2):
+def rerender_black(tj, frames, NF, tries=2, script="cutscene_scene.py"):
     """Eevee sometimes writes an all-black frame (Nov 24: the first frame of a session, before its shaders were
     ready). Find any and render them again."""
     from PIL import Image
@@ -531,13 +623,14 @@ def rerender_black(tj, frames, NF, tries=2):
         print("re-rendering black frames:", bad)
         for f in bad:
             os.remove(os.path.join(frames, f"f_{f:05d}.png"))
-        blender_frames(tj, frames, bad, NF)
+        blender_frames(tj, frames, bad, NF, script=script)
 
 
 def main():
     name = sys.argv[1]
     mode = sys.argv[2] if len(sys.argv) > 2 else "full"
     ep = EPISODES[name]
+    script = ep.get("scene", "cutscene_scene.py")
     out_dir = os.path.join(ROOT, "out", name)
     frames = os.path.join(out_dir, "frames")
     os.makedirs(frames, exist_ok=True)
@@ -559,7 +652,7 @@ def main():
             p = os.path.join(frames, f"f_{f + 1:05d}.png")
             if os.path.exists(p):
                 os.remove(p)
-        blender_frames(tj, frames, [f + 1 for f in fl], NF)
+        blender_frames(tj, frames, [f + 1 for f in fl], NF, script=script)
         A = json.load(open(os.path.join(frames, "anchors.json")))
         kit3d.composite(frames, fl, FPS, make_overlay(ep, T, A), preview_prefix=name)
         print("previews in preview/")
@@ -568,8 +661,8 @@ def main():
         for f in os.listdir(frames):                 # Blender skips frames already on disk: start clean
             if f.startswith("f_") and f.endswith(".png"):
                 os.remove(os.path.join(frames, f))
-        blender_frames(tj, frames, "all", NF)
-        rerender_black(tj, frames, NF)
+        blender_frames(tj, frames, "all", NF, script=script)
+        rerender_black(tj, frames, NF, script=script)
     A = json.load(open(os.path.join(frames, "anchors.json")))
     wav = os.path.join(out_dir, f"{name}.wav")
     save_wav(mix(ep, duration), wav, duration)

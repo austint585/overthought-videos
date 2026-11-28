@@ -1021,10 +1021,21 @@ def tee_map():
             u, v = uv[li].uv
             pts.append([round(co.x, 5), round(co.z, 5), round(u * W, 2), round((1 - v) * H, 2)])
     mid = [q for q in pts if abs(q[0]) < 0.03 and q[3] < H / 2]
+    me.calc_loop_triangles()
+    tris = []                                   # the mesh's own triangles, so merch.py can invert the UVs exactly
+    for lt in me.loop_triangles:
+        if (mw.to_3x3() @ lt.normal).normalized().y > -0.3:
+            continue
+        tri = []
+        for li in lt.loops:
+            co = mw @ me.vertices[me.loops[li].vertex_index].co
+            u, v = uv[li].uv
+            tri.append([round(co.x, 5), round(co.z, 5), round(u * W, 2), round((1 - v) * H, 2)])
+        tris.append(tri)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "tee_map.json"), "w") as fh:
-        json.dump({"size": [W, H], "neck_z": max(q[1] for q in mid), "points": pts}, fh)
-    print("tee_map", len(pts), "points")
+        json.dump({"size": [W, H], "neck_z": max(q[1] for q in mid), "points": pts, "tris": tris}, fh)
+    print("tee_map", len(pts), "points", len(tris), "triangles")
 
 
 def merch_shot():
