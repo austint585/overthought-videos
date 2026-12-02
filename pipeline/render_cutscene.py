@@ -35,7 +35,11 @@ COLORS = {"green": UI.GREEN, "red": UI.RED, "yellow": UI.YELLOW, "white": UI.WHI
 # audio they use"), split from its dialogue with Demucs and cut to a seamless 4.67 s loop (1.02 to 5.69 s of their
 # mix, before any of their sound effects). Source unidentified ("Original audio - zeromrrclub"), so assume it is
 # copyrighted: it lives in out/ (gitignored) and is never committed to this public repo.
-MUSIC = {"zeromrr": os.path.join(ROOT, "out", "ref", "zeromrr", "bed_loop.wav")}
+MUSIC = {"zeromrr": os.path.join(ROOT, "out", "ref", "zeromrr", "bed_loop.wav"),
+         # Dec 1: the @calisthenics_arc_ reel's own bed (Austin's Nov 27 DM: "use one of the ones i've sent you";
+         # the zeromrr bed "has the dings attached to it"). Demucs split, a 12-beat loop (4.02 to 8.59 s of their
+         # mix, clear of their stunt effects). Same caveat: assume copyrighted, out/ only, never committed.
+         "calisthenics": os.path.join(ROOT, "out", "ref", "calisthenics", "bed_loop.wav")}
 
 EPISODES = {
     # 7 s look test (Nov 24): our own lines, never posted. The chad is the main character.
@@ -269,14 +273,116 @@ EPISODES["chad_career"] = {
 }
 
 
+# Checkup (Dec 1, Austin's Nov 25 DM of @calisthenics_arc_ "POV: Calisthenics athletes at a doctor's appointment",
+# picked on his Dec 1 "copy or build off of"): the reference's beats in our words, in the PS2-FMV look of career day.
+# The uncle loads twice in checkup_scene.py: seated on the exam table, and in a human flag on the scale's height rod
+# from the "flag" event on. Pack: ops/episodes/2026-12-01-chad-checkup.md.
+_STUNT_SFX = [
+    ["InMotionAudio - Foley T-Shirt/FOLYClth_ClothMovement24_InMotionAudio_FoleyT-Shirt.wav", 0.0, 0.5, 0.45, 0.55],
+    ["344 Audio - Elemental Palette Designed Vol. 1/METLMisc_Metal, Slow Whoosh, Rattle, Pass By x4 01_344 Audio_Elemental Palette Designed Vol 1.wav", 0.02, 0.7],
+    ["Epic Stock Media - HD Game Materials/METLImpt_Metal Old File Impact Tap Against Tire Iron Metallic Hit 01_ESM_HDGM.wav", 0.05, 0.55],
+    ["Cinematic Sound Design - Paper Foley/A4 Printing Paper Rattle Page Turn Tail.wav", 0.12, 0.75],
+]
+EPISODES["chad_checkup"] = {
+    "scene": "checkup_scene.py",
+    "cast": [{"name": "gp", "voice": "gp_v1"}, {"name": "uncle", "voice": "chad_v2"},
+             {"name": "nurse", "voice": "af_sarah"}],
+    "crisp": True,
+    "hook": "pov: unc's first checkup\nin six years",
+    "music": "calisthenics",
+    "music_gain": 0.1,          # crisp chain: voices sit at -17 dB RMS, so the bed comes down ~11 dB to stay 12+ under
+    "music_duck": 0.45,
+    "beats": [
+        {"who": "gp", "say": "[a tired old family doctor, flat and dry, reading off his clipboard] Your BMI says you're overweight.",
+         "cam": "open", "to": "uncle", "key": "overweight", "look": {"gp": "down"},
+         "faces": {"gp": "stern", "uncle": "cool"}},
+        {"who": "uncle", "say": "[calm, unbothered, completely sure of himself] That's aura.", "cam": "unc", "to": "gp",
+         "faces": {"uncle": "cool"}},
+        {"who": "gp", "say": "[dry, not even looking up] They all say that.", "cam": "doc", "cap_bottom": 1480, "look": {"gp": "down"},
+         "faces": {"gp": "neutral"}},
+        {"who": "gp", "say": "[dry, bored] Any exercise?", "cam": "doc", "to": "uncle", "key": "exercise",
+         "look": {"gp": "uncle"}},
+        {"who": "uncle", "say": "[proud and relaxed, saying it clearly, like it's a real answer] I watch gym reels.", "cam": "unc", "to": "gp",
+         "faces": {"uncle": "cool"}},
+        {"who": "gp", "say": "[dry and matter-of-fact, clear voice] So, none.", "cam": "doc_write", "look": {"gp": "down"},
+         "faces": {"gp": "stern"}},
+        {"pause": 0.5, "cam": "doc_write"},
+        {"pause": 2.0, "cam": "flag_wide", "event": "flag", "sfx": _STUNT_SFX,
+         "faces": {"gp": "shock", "nurse": "shock"}, "look": {"gp": "uncle", "nurse": "uncle"}},
+        {"who": "gp", "say": "[stunned, staring up at him, clear voice] Where did you learn that?", "cam": "doc_up", "to": "uncle",
+         "faces": {"gp": "shock"}},
+        {"who": "uncle", "say": "[deadpan, calm, not even straining] Saw it on a reel.", "cam": "flag_med", "to": "gp",
+         "punch": True, "faces": {"uncle": "cool"}},
+    ],
+}
+
+
+# Wrapped (Dec 2, the overnight rethink: ops/director.md, research_notes/2026-12-01_Rethink.md): the employed friend
+# drives the chad home at night and asks to see his Spotify Wrapped. car_scene.py builds the cabin, the streetlights
+# that sweep through it (period and phase in "streetlights", shared with the road sound in mix()) and the city behind.
+# The two phone cards are our own design (cutscene_ui.wrapped_card): no Spotify logo, colours or layout.
+_SNAP = "Cinematic Sound Design - Interface & Infographics/Interface Percussion Snap.wav"
+EPISODES["chad_wrapped"] = {
+    "scene": "car_scene.py",
+    "cast": [{"name": "suit", "voice": "friend_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "pov: unc shows you\nhis Spotify Wrapped",
+    "music": "calisthenics",
+    "music_gain": 0.085,       # 0.1 left an 11.8 dB gap with the road bed under it
+    "music_duck": 0.45,
+    "road": True,
+    "streetlights": {"period": 1.45, "phase": 0.35},
+    "beats": [
+        {"who": "suit", "say": "[upbeat and curious, clear voice] Let me see your Wrapped.", "cam": "dash", "to": "uncle",
+         "faces": {"uncle": "cool"}},
+        {"who": "uncle", "say": "[deadpan, unbothered, clear voice] Go ahead.", "cam": "unc", "to": "suit",
+         "arms": {"uncle": "phone"}, "look": {"suit": "uncle"}, "faces": {"uncle": "cool"},
+         "sfx": [["InMotionAudio - Foley T-Shirt/FOLYClth_ClothMovement29_InMotionAudio_FoleyT-Shirt.wav", 0.0, 0.35, 0.2, 0.5]]},
+        {"who": "suit", "say": "[surprised, reading it off the phone, clear voice] Fourteen minutes?", "cam": "friend",
+         "insert": "card", "card": {"label": "YOU LISTENED TO MUSIC FOR", "value": "14", "unit": "MINUTES", "palette": 0},
+         "sfx": [[_SNAP, 0.0, 0.4]]},
+        {"who": "uncle", "say": "[calm, completely unbothered, clear voice] I'm more of a visual learner.", "cam": "unc",
+         "to": "suit"},
+        {"who": "suit", "say": "[confused, clear voice] Who's Original Audio?", "cam": "friend",
+         "insert": "card", "card": {"label": "YOUR TOP ARTIST", "value": "ORIGINAL AUDIO", "icon": "wave", "palette": 1},
+         "sfx": [[_SNAP, 0.0, 0.4]], "gap": 0.6},
+        {"who": "uncle", "say": "[deadpan, a little proud, clear voice] Underground.", "cam": "unc", "to": "suit",
+         "faces": {"uncle": "cool", "suit": "squint"}},
+        {"who": "suit", "say": "[squinting, suspicious, clear voice] Where'd you even hear him?", "cam": "friend",
+         "to": "uncle", "faces": {"suit": "squint"}, "gap": 0.5},
+        {"who": "uncle", "say": "[calm and deadpan, clear voice] Saw him on a reel.", "cam": "unc_push", "to": "suit",
+         "punch": True, "cap_bottom": 1540, "event": "punch", "music_out": True, "faces": {"uncle": "cool"}},
+        {"pause": 1.2, "cam": "dash", "look": {"suit": "road"}, "faces": {"suit": "stern"}, "arms": {"uncle": "lap2"}},
+    ],
+}
+
+
 def strip_notes(s):
     return re.sub(r"\[[^\]]*\]", "", s).strip()
 
 
 # ------------------------------------------------------------------ voices
 
+# Designed voices (Dec 1). Every Kokoro reference is a 24 kHz clip, so it holds nothing above 12 kHz, and Drama 3
+# copies the reference's sound: every take we made before Dec 1 was cut off at about 11 kHz (dull consonants, no
+# air). These references were designed by Drama 3 itself from a written description (no reference, no real person),
+# come back full band, and clone full band (-28 to -45 dB at 12 to 16 kHz against -78 before). One per character, kept
+# in vendor/voices (gitignored) so each character keeps the same voice from episode to episode.
+VOICE_TEXT = ("Okay, so here's the thing. I don't really plan my days. I wake up, I get coffee, and whatever happens, "
+              "happens. People keep asking what I do. Honestly? A little bit of everything.")
+DESIGNED = {
+    "chad_v2": VOICE_TEXT,      # "a man in his early thirties with a low, smooth, relaxed voice, laid-back, confident"
+    "friend_v1": VOICE_TEXT,    # "a twenty-six year old guy with a bright, slightly higher voice, excited, talkative"
+    "gp_v1": ("Alright, let's take a look at your chart. Blood pressure is fine. Heart rate is fine. Now, I'm going to "
+              "ask you a few questions, and I need you to be honest with me."),   # "a weary sixty-five year old doctor"
+}
+
+
 def ref_clip(voice):
-    """A synthetic reference clip from one of Kokoro's own voices: Drama 3 clones it, so no real person is cloned."""
+    """A reference clip for Drama 3 to clone: a designed full-band voice (DESIGNED), else a synthetic Kokoro clip.
+    Either way no real person is cloned."""
+    if voice in DESIGNED:
+        return os.path.join(ROOT, "vendor", "voices", f"{voice}.wav")
     path = os.path.join(VOICE_DIR, f"ref_{voice}.wav")
     if not os.path.exists(path):
         import soundfile as sf
@@ -320,7 +426,7 @@ def voice_lines(ep, out_dir):
         if not items:
             continue
         job = os.path.join(vdir, f"job_{voice}.json")
-        json.dump({"ref": ref_clip(voice), "ref_text": REF_TEXT, "model": "drama-3", "direction": "",
+        json.dump({"ref": ref_clip(voice), "ref_text": DESIGNED.get(voice, REF_TEXT), "model": "drama-3", "direction": "",
                    "items": items}, open(job, "w"), indent=1)
         subprocess.run([sys.executable, os.path.join(ROOT, "fish_worker.py"), job], check=True)
     for b in ep["beats"]:
@@ -454,7 +560,9 @@ def timing_json(ep, duration):
             t += r.uniform(2.2, 4.8)
     cast = [{k: c[k] for k in ("name", "x", "rot", "arms") if k in c} for c in ep["cast"]]
     return {"fps": FPS, "duration": duration, "cast": cast, "shots": shots, "chars": chars, "samples": 24,
-            "props": ep.get("props", "cafe")}
+            "props": ep.get("props", "cafe"),
+            "events": [[round(b["_t0"], 3), b["event"]] for b in ep["beats"] if b.get("event")],
+            "streetlights": dict(zip(("period", "phase"), streetlight_timing(ep)))}
 
 
 # ------------------------------------------------------------------ overlay and sound
@@ -482,6 +590,8 @@ def make_overlay(ep, T, A):
             if b["_t0"] <= t < b["_t0"] + b["_dur"]:
                 if b["insert"] == "search":
                     UI.search_screen(c, t - b["_t0"], **b.get("search", {}))
+                elif b["insert"] == "card":
+                    UI.wrapped_card(c, t - b["_t0"], **b.get("card", {}))
                 else:
                     UI.lock_screen(c, t - b["_t0"], **b.get("lock", {}))
                 return
@@ -526,8 +636,53 @@ def make_overlay(ep, T, A):
             UI.stat_tag(c, x, y, rows, scale=scale, t=t, t0=tg["t"], shake=shake)
         for b in lines:
             if b["_t0"] <= t < b["_t0"] + b["_dur"] + 0.18:
-                UI.caption(c, strip_notes(b["say"]), color=UI.ORANGE if b.get("punch") else UI.WHITE, bottom=1300)
+                UI.caption(c, strip_notes(b["say"]), color=UI.ORANGE if b.get("punch") else UI.WHITE,
+                           bottom=b.get("cap_bottom", 1300),
+                           key=b.get("key"))
     return overlay
+
+
+def streetlight_timing(ep):
+    """(period, phase) of the streetlights crossing the cabin. With a "punch" beat, the phase is set so a light crosses
+    0.3 s into the punchline: the brightest sweep lands on the line, in the picture and in the road sound alike."""
+    sl = ep.get("streetlights", {})
+    period, phase = sl.get("period", 1.45), sl.get("phase", 0.0)
+    punch = next((b["_t0"] for b in ep["beats"] if b.get("event") == "punch" and "_t0" in b), None)
+    if punch is not None:
+        phase = (punch + 0.3) % period
+    return period, phase
+
+
+def road_sound(ep, duration, n):
+    """A car at night, from noise only (no tone, so qa_audio stays clean): low road rumble, a little tyre hiss, a slow
+    swell as the car rolls, and a soft whoosh each time a streetlight passes, timed to the light in the picture."""
+    from scipy import signal
+    rng = np.random.default_rng(7)
+    w = rng.standard_normal(n)
+    rumble = signal.sosfilt(signal.butter(2, [35, 220], "bandpass", fs=SR, output="sos"), w)
+    hiss = signal.sosfilt(signal.butter(2, [1800, 6000], "bandpass", fs=SR, output="sos"), rng.standard_normal(n))
+    t = np.arange(n) / SR
+    sway = 1 + 0.15 * np.sin(2 * np.pi * t / 3.7) + 0.08 * np.sin(2 * np.pi * t / 1.3)
+    out = (rumble / (np.abs(rumble).max() + 1e-9) * 0.09 + hiss / (np.abs(hiss).max() + 1e-9) * 0.008) * sway
+    period, phase = streetlight_timing(ep)
+    k = 0
+    while True:
+        tc = phase + k * period                        # the moment a light crosses the cabin
+        k += 1
+        if tc > duration + 1:
+            break
+        if tc < 0:
+            continue
+        L = int(0.9 * SR)
+        s0 = int((tc - 0.45) * SR)
+        if s0 < 0 or s0 + L > n:
+            continue
+        burst = signal.sosfilt(signal.butter(2, [300, 2500], "bandpass", fs=SR, output="sos"), rng.standard_normal(L))
+        env = np.hanning(L) ** 1.6
+        out[s0:s0 + L] += burst / (np.abs(burst).max() + 1e-9) * env * 0.035
+    fi = int(0.3 * SR)
+    out[:fi] *= np.linspace(0, 1, fi)
+    return out
 
 
 def music_bed(path, duration, voices, gain=0.42, duck=0.55):
@@ -555,20 +710,69 @@ def music_bed(path, duration, voices, gain=0.42, duck=0.55):
     return bed * g * gain
 
 
+def voice_chain(x, target_db=-17.0):
+    """Dialogue polish for one line (Dec 1, "make everything crisp"): 70 Hz high-pass (rumble), -2.5 dB at 300 Hz
+    (box), +2 dB at 4 kHz (presence), +2.5 dB shelf from 10 kHz (air, now that the takes are full band), 8 ms fades so
+    a trimmed edge never clicks, then loudness matched on the voiced parts so every line sits at the same level."""
+    from scipy import signal
+    x = np.asarray(x, dtype=np.float64)
+    x = signal.sosfilt(signal.butter(2, 70, "highpass", fs=SR, output="sos"), x)
+
+    def peak(x, f0, gain_db, q):
+        A = 10 ** (gain_db / 40)
+        w = 2 * np.pi * f0 / SR
+        al = np.sin(w) / (2 * q)
+        b = [1 + al * A, -2 * np.cos(w), 1 - al * A]
+        a = [1 + al / A, -2 * np.cos(w), 1 - al / A]
+        return signal.lfilter(b, a, x)
+
+    def shelf(x, f0, gain_db):
+        A = 10 ** (gain_db / 40)
+        w = 2 * np.pi * f0 / SR
+        al = np.sin(w) / 2 * np.sqrt(2)
+        c = np.cos(w)
+        b = [A * ((A + 1) + (A - 1) * c + 2 * np.sqrt(A) * al), -2 * A * ((A - 1) + (A + 1) * c),
+             A * ((A + 1) + (A - 1) * c - 2 * np.sqrt(A) * al)]
+        a = [(A + 1) - (A - 1) * c + 2 * np.sqrt(A) * al, 2 * ((A - 1) - (A + 1) * c),
+             (A + 1) - (A - 1) * c - 2 * np.sqrt(A) * al]
+        return signal.lfilter(b, a, x)
+    x = peak(x, 300, -2.5, 1.0)
+    x = peak(x, 4000, 2.0, 0.9)
+    x = shelf(x, 10000, 2.5)
+    n = int(0.008 * SR)
+    if len(x) > 2 * n:
+        x[:n] *= np.linspace(0, 1, n)
+        x[-n:] *= np.linspace(1, 0, n)
+    frames = [x[i:i + 960] for i in range(0, len(x) - 960, 960)]
+    rms = np.array([np.sqrt((f ** 2).mean()) for f in frames]) if frames else np.array([1e-9])
+    voiced = rms[rms > rms.max() * 0.1] if rms.max() > 0 else rms
+    level = 20 * np.log10(np.sqrt((voiced ** 2).mean()) + 1e-12)
+    return x * 10 ** ((target_db - level) / 20)
+
+
 def mix(ep, duration):
     tr = new_track(duration)
     for b in ep["beats"]:
         if "say" in b:
-            add(tr, b["_t0"], b["_audio"] / (np.abs(b["_audio"]).max() + 1e-9), 1.0)
+            add(tr, b["_t0"], voice_chain(b["_audio"]) if ep.get("crisp") else
+                b["_audio"] / (np.abs(b["_audio"]).max() + 1e-9), 1.0)
     music = MUSIC.get(ep.get("music", ""))
     if music and os.path.exists(music):
-        tr = tr + music_bed(music, duration, tr.copy(), gain=ep.get("music_gain", 0.42))
+        bed = music_bed(music, duration, tr.copy(), gain=ep.get("music_gain", 0.42), duck=ep.get("music_duck", 0.55))
+        cut = next((b_["_t0"] for b_ in ep["beats"] if b_.get("music_out")), None)
+        if cut is not None:                            # the music drops out just before the punchline, for good
+            c0, f = int((cut - 0.12) * SR), int(0.08 * SR)
+            bed[c0:c0 + f] *= np.linspace(1, 0, f)[:len(bed[c0:c0 + f])]
+            bed[c0 + f:] = 0
+        tr = tr + bed
     else:
         if music:
             print("music bed missing, using walla:", music)
         bed = sfx.bed("Jake Fielding - British Walla and Crowd/CRWDWalla_Pub Walla Atmos, Restaurant, Liverpool, Scouse,_Jake Fielding_11.wav",
                       duration, 0.06, lp=3500)
         add(tr, 0.0, bed, 1.0)
+    if ep.get("road"):
+        tr = tr + road_sound(ep, duration, len(tr))
     for b in ep["beats"]:
         for e in b.get("sfx", []):                     # [path, offset, gain] or [path, offset, gain, start, dur]
             kw = {"start": e[3], "dur": e[4]} if len(e) > 4 else {}
@@ -657,7 +861,19 @@ def main():
         kit3d.composite(frames, fl, FPS, make_overlay(ep, T, A), preview_prefix=name)
         print("previews in preview/")
         return
-    if mode != "encode":                             # "encode": overlay or sound changed, frames on disk are fine
+    if mode == "shots":                              # "shots doc,doc_write": redo only the frames of those cameras
+        cams = set(sys.argv[3].split(","))
+        S = T["shots"]
+        redo = [f + 1 for f in range(NF) for i, s in enumerate(S)
+                if s["cam"] in cams and s["t0"] <= f / FPS < (S[i + 1]["t0"] if i + 1 < len(S) else 1e9)]
+        print(f"re-rendering {len(redo)} frames of {sorted(cams)}")
+        for f in redo:
+            p = os.path.join(frames, f"f_{f:05d}.png")
+            if os.path.exists(p):
+                os.remove(p)
+        blender_frames(tj, frames, redo, NF, script=script)
+        rerender_black(tj, frames, NF, script=script)
+    elif mode != "encode":                           # "encode": overlay or sound changed, frames on disk are fine
         for f in os.listdir(frames):                 # Blender skips frames already on disk: start clean
             if f.startswith("f_") and f.endswith(".png"):
                 os.remove(os.path.join(frames, f))
@@ -665,7 +881,10 @@ def main():
         rerender_black(tj, frames, NF, script=script)
     A = json.load(open(os.path.join(frames, "anchors.json")))
     wav = os.path.join(out_dir, f"{name}.wav")
-    save_wav(mix(ep, duration), wav, duration)
+    if ep.get("crisp"):
+        common.master_wav(mix(ep, duration), wav, duration)
+    else:
+        save_wav(mix(ep, duration), wav, duration)
     mp4 = os.path.join(out_dir, f"{name}.mp4")
     kit3d.composite(frames, range(NF), FPS, make_overlay(ep, T, A), out_mp4=mp4, out_wav=wav)
     print(mp4)

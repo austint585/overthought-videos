@@ -367,7 +367,7 @@ def paint_legs(ch, kind):
     hip = rig.data.bones["upperleg01.L"].head_local.z
     k = hip / 0.95
     waist = hip + 0.16 * k
-    col = {"track": "141416", "slacks": "3a3430", "jeans": "2e4470", "scrubs": "8fb4d6"}[kind]
+    col = {"track": "141416", "slacks": "3a3430", "jeans": "2e4470", "scrubs": "8fb4d6", "teal": "3a767e"}[kind]
     dark = CS.plain(f"{ch['name']}_pants", hexc(col), rough=0.6)
     stripe = CS.plain(f"{ch['name']}_stripe", hexc("e8e8e6"), rough=0.5)
     me = body.data
@@ -495,7 +495,8 @@ def glasses(ch, kind):
         frame_m = CS.plain("shades_frame", hexc("101012"), rough=0.3)
         mats = [lens_m, frame_m]
     else:
-        frame_m = CS.plain(f"{ch['name']}_frames", hexc("1c1410" if kind == "cat" else "283a78"), rough=0.3)
+        frame_m = CS.plain(f"{ch['name']}_frames", hexc({"cat": "1c1410", "rect": "5a5650"}.get(kind, "283a78")),
+                           rough=0.3, metal=0.6 if kind == "rect" else 0.0)
         mats = [frame_m]
     for e in (el, er):
         sgn = 1 if e.x > (el.x + er.x) / 2 else -1
@@ -512,9 +513,13 @@ def glasses(ch, kind):
                 x += 0.003 * s * sgn
             if kind == "kid":
                 x, z = 0.021 * s * math.cos(a), 0.019 * s * math.sin(a)
+            if kind == "rect":                                 # thin metal reading glasses, a soft rectangle
+                c, sn = math.cos(a), math.sin(a)
+                x = 0.025 * s * math.copysign(abs(c) ** 0.45, c)
+                z = 0.0145 * s * math.copysign(abs(sn) ** 0.45, sn)
             pts.append((e.x + x, front, eye_z + z + 0.002))
         cxz = Vector((sum(p[0] for p in pts) / len(pts), 0, sum(p[2] for p in pts) / len(pts)))
-        rim = {"shades": 0.003, "cat": 0.0075, "kid": 0.0055}[kind] * s
+        rim = {"shades": 0.003, "cat": 0.0075, "kid": 0.0055, "rect": 0.0032}[kind] * s
         inner_pts = []
         for p in pts:                                     # the rim: each point pulled toward the lens centre
             d = Vector((p[0] - cxz.x, 0, p[2] - cxz.z))
@@ -1028,6 +1033,8 @@ def load(n):
         glasses(ch, "cat")
     if st.get("kidglasses"):
         glasses(ch, "kid")
+    if st.get("rectglasses"):
+        glasses(ch, "rect")
     if st.get("cap"):
         cap(ch, kid=n.startswith("kid"))
     if st.get("mustache"):

@@ -145,30 +145,41 @@ def wrap(text, max_chars):
     return out
 
 
-def caption(c, text, color=WHITE, size=48, bottom=1300, max_chars=17):
+def caption(c, text, color=WHITE, size=48, bottom=1300, max_chars=17, key=None, key_color=YELLOW):
     """The spoken line, centred, last baseline at `bottom` (inside the Reels safe area). Instant on, like a
-    dialogue line: the caller decides when it shows."""
+    dialogue line: the caller decides when it shows. `key` (a word or phrase of the line) is drawn in key_color,
+    the way the @calisthenics_arc_ reel marks its keyword (Dec 1)."""
     f = pfont(PIX, size)
     lines = wrap(text.upper(), max_chars)
     lh = size * 1.5
     y = bottom - lh * (len(lines) - 1)
+    keys = set(key.upper().split()) if key else set()
     for ln in lines:
-        outlined(c, ln, W / 2 - f.measureText(ln) / 2, y, f, color, size / 8)
+        x = W / 2 - f.measureText(ln) / 2
+        if not keys:
+            outlined(c, ln, x, y, f, color, size / 8)
+        else:
+            for i, w in enumerate(ln.split(" ")):
+                bare = w.strip(".,!?;:")
+                outlined(c, w, x, y, f, key_color if bare in keys else color, size / 8)
+                x += f.measureText(w + " ")
         y += lh
 
 
 def hook_text(c, text, y=300, size=58, max_w=900):
     """Frame-0 text in Instagram's own style: bold sans, white, black stroke."""
     f = font(SANS, size)
-    words, lines, line = text.split(), [], ""
-    for w in words:
-        trial = (line + " " + w).strip()
-        if line and f.measureText(trial) > max_w:
-            lines.append(line)
-            line = w
-        else:
-            line = trial
-    lines.append(line)
+    lines = []
+    for para in text.split("\n"):                       # an explicit line break wins over the wrap
+        line = ""
+        for w in para.split():
+            trial = (line + " " + w).strip()
+            if line and f.measureText(trial) > max_w:
+                lines.append(line)
+                line = w
+            else:
+                line = trial
+        lines.append(line)
     stroke = skia.Paint(AntiAlias=True, Color=BLACK, Style=skia.Paint.kStroke_Style, StrokeWidth=size * 0.16,
                         StrokeJoin=skia.Paint.kRound_Join)
     fill = skia.Paint(AntiAlias=True, Color=WHITE)
@@ -334,3 +345,63 @@ if __name__ == "__main__":
         demo(sys.argv[2], sys.argv[3:])
     else:
         print(__doc__)
+
+
+WRAPPED_PALETTES = [  # our own colours: deep violet into hot pink with an orange glow; ember orange into magenta
+    ((34, 10, 78), (226, 46, 128), (255, 138, 60)),
+    ((60, 12, 20), (238, 96, 34), (196, 40, 170)),
+]
+
+
+def wrapped_card(c, t, label="", value="", unit="", icon=None, palette=0):
+    """Full-frame year-in-review phone card (Dec 2, the chad's Wrapped). Our own design, not Spotify's: two story bars,
+    a drifting gradient with two soft blobs, a small label, the value popping in big, and an optional waveform tile
+    (for 'Original audio'). Words stay between y 220 and 1330, inside the Reels safe area."""
+    top, mid, glow = WRAPPED_PALETTES[palette % len(WRAPPED_PALETTES)]
+    sh = skia.GradientShader.MakeLinear([skia.Point(0, 0), skia.Point(W * 0.3, H)],
+                                        [skia.Color(*top), skia.Color(*mid)])
+    c.drawPaint(skia.Paint(Shader=sh))
+    for (bx, by, br, col, sp) in ((W * 0.85, 420, 520, glow, 0.35), (W * 0.1, 1500, 620, top, -0.25)):
+        x = bx + 40 * math.sin(t * 1.3 + sp * 5)
+        y = by + 30 * math.cos(t * 1.1 + sp * 3)
+        rg = skia.GradientShader.MakeRadial(skia.Point(x, y), br, [skia.Color(*col, 200), skia.Color(*col, 0)])
+        c.drawCircle(x, y, br, skia.Paint(AntiAlias=True, Shader=rg))
+    for i in range(2):                                 # story progress bars
+        x0 = 40 + i * (W - 80) / 2 + (6 if i else 0)
+        x1 = x0 + (W - 80) / 2 - 12
+        c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(x0, 190, x1, 198), 4, 4),
+                    skia.Paint(AntiAlias=True, Color=skia.Color(255, 255, 255, 90)))
+        done = 1.0 if (palette % 2) > i else min(1.0, max(0.0, t / 1.6)) if (palette % 2) == i else 0.0
+        if done > 0:
+            c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(x0, 190, x0 + (x1 - x0) * done, 198), 4, 4),
+                        skia.Paint(AntiAlias=True, Color=skia.Color(255, 255, 255, 235)))
+    white = skia.Paint(AntiAlias=True, Color=skia.Color(255, 255, 255))
+    fl = font("Inter-800", 40)
+    lx = W / 2 - fl.measureText(label) / 2
+    c.drawString(label, lx, 400, fl, white)
+    s = pop_scale(t, 0.12, 0.2)
+    if s <= 0:
+        return
+    c.save()
+    c.translate(W / 2, 760)
+    c.scale(s, s)
+    y = 0
+    if icon == "wave":                                 # an artist tile with a waveform glyph, no logo
+        tile = skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(-170, -330, 170, 10), 36, 36)
+        tg = skia.GradientShader.MakeLinear([skia.Point(-170, -330), skia.Point(170, 10)],
+                                            [skia.Color(250, 250, 250), skia.Color(210, 210, 220)])
+        c.drawRRect(tile, skia.Paint(AntiAlias=True, Shader=tg))
+        bar = skia.Paint(AntiAlias=True, Color=skia.Color(*mid))
+        hs = [40, 90, 150, 70, 190, 120, 60, 160, 100, 50, 130, 80]
+        for i, h in enumerate(hs):
+            x = -132 + i * 24
+            c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeLTRB(x, -160 - h / 2, x + 12, -160 + h / 2), 6, 6), bar)
+        y = 150
+    big = font("Inter-900", 300 if len(value) <= 3 else 120)
+    lines = [value] if len(value) <= 9 else value.split(" ", 1)
+    for k, ln in enumerate(lines):
+        c.drawString(ln, -big.measureText(ln) / 2, y + (0 if len(value) <= 3 else 30) + k * 135, big, white)
+    if unit:
+        fu = font("Inter-800", 72)
+        c.drawString(unit, -fu.measureText(unit) / 2, y + 140, fu, white)
+    c.restore()

@@ -11,7 +11,7 @@ Sync first, because the checkout can start out of date: `git fetch -q origin && 
    - The kit it uses (see "3D kits" in `CLAUDE.md`). Prefer kits that already exist: a new episode of an existing kit is mostly new numbers and a new script, while a new object or scene needs a lot more laptop time. Mark any episode that needs a new kit.
    - The topic and the hook, readable on frame 1.
    - The narration script in the `render_tap.py` format (`*keyword*` marks, `{spoken form}`), 20 to 40 s. Loop the ending back into the opening where the format allows.
-   - Every number with a source link, checked.
+   - Every number the episode states as a real fact gets a source link, checked. Not every episode needs facts: bits and remakes don't have to teach anything (Austin, Nov 27 DM: focus on what goes viral).
    - The caption (per `RULES.md`, ending with a tag or share prompt).
    - Use the weekly report: more of what is holding viewers, less of what is losing them. Everyday objects and escalating what-ifs have done best so far.
 3. Commit only the report and the plan to `main` as `Claude <noreply@anthropic.com>` and push. Do not touch `ops/queue.json`, do not render, and do not open pull requests.

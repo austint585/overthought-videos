@@ -244,6 +244,21 @@ CAST.update({
                     face=KID_FACE, style={"hair_colors": ["6a4a1a", "b08a44", "d8b46c", "f0d8a0"], "hair": "dye",
                                           "cloth_tint": [1.0, 0.45, 0.4], "eyes": "blue"}),
 })
+# Checkup (Dec 1, Austin's @calisthenics_arc_ DM): an old GP in a white coat (built in checkup_scene.py: the coat,
+# the tie and the stethoscope are code, over a light blue shirt) and a nurse in teal scrubs. The patient is the uncle.
+CAST.update({
+    "gp": person("gp", 1.0, 0.84, "old_caucasian_male", "short02", ("namuhekam_male_polo_shirt", "shoes03"),
+                 weight=0.5, height=0.5, brows="eyebrow008", face=[],
+                 extra=[T("head-fat-decr", 0.7), *LR("cheek-volume-decr", 0.7), T("nose-hump-incr", 0.3),
+                        T("chin-prominent-incr", 0.2), T("neck-double-decr", 0.5), T("head-scale-vert-incr", 0.1)],
+                 style={"hair_colors": ["7a7672", "a8a49e", "c8c4be", "e2ded8"], "hair": "dye",
+                        "cloth_flat": "9cc0e0", "pants": "slacks", "eyes": "brown", "rest": "neutral",
+                        "rectglasses": True}),
+    "nurse": person("nurse", 0.0, 0.42, "young_caucasian_female2", "ponytail01", ("namuhekam_male_polo_shirt", "shoes05"),
+                    weight=0.42, height=0.45, brows="eyebrow004", face=[],
+                    style={"hair_colors": ["120a06", "24160c", "3a2416", "5a3a22"], "hair": "dye",
+                           "cloth_flat": "3f8088", "pants": "teal", "eyes": "brown"}),
+})
 CAREER = ["uncle", "teacher", "nephew", "doctor", "lawyer", "cop"] + [f"kid_{c}" for c in "abcdefghijklmn"]
 CAST["teacher"]["phenotype"]["cupsize"] = 0.3            # a frumpy cardigan figure, not a fitted sweater
 for _k in CAREER:

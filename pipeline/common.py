@@ -142,6 +142,47 @@ def save_wav(track, path, seconds):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes(pcm.tobytes())
 
+def master_wav(track, path, seconds, lufs=-14.0, tp=-1.0):
+    """Dialogue master in place of save_wav's tanh limiter (Dec 1): the tanh drive saturated every voice peak, which
+    reads as grit, not crispness. A gentle bus compressor, then gain to `lufs` integrated, then an oversampled
+    lookahead limiter (192 kHz, so it catches true peaks) that shaves only the few peaks above `tp`. Measured with
+    ffmpeg's ebur128 and trimmed once. A linear loudnorm couldn't do it: our dialogue peaks sit about 15 dB above its
+    loudness, and -14 LUFS under -1 dBTP leaves room for 13."""
+    import os as _os, re as _re, tempfile
+
+    def measure(f):
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", f, "-af", "ebur128=peak=true", "-f", "null", "-"],
+                           capture_output=True, text=True)
+        txt = r.stderr[r.stderr.rfind("Summary:"):]
+        return float(_re.search(r"I:\s*(-?[\d.]+) LUFS", txt).group(1))
+
+    x = np.asarray(track[: int(seconds * SR)], dtype=np.float64)
+    x = x / (np.max(np.abs(x)) or 1.0) * 0.5
+    fo = int(0.25 * SR)
+    x[-fo:] *= np.linspace(1, 0, fo)
+    tmp = tempfile.mkdtemp()
+    raw, comp = _os.path.join(tmp, "raw.wav"), _os.path.join(tmp, "comp.wav")
+    with wave.open(raw, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((x * 32767).astype(np.int16).tobytes())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af",
+                    "acompressor=threshold=-24dB:ratio=2.2:attack=10:release=180:makeup=1",
+                    "-c:a", "pcm_f32le", comp], check=True)
+    lim = 10 ** ((tp - 0.5) / 20)
+    gain = lufs - measure(comp)
+    for _ in range(2):
+        af = (f"volume={gain:.2f}dB,aresample=192000,alimiter=limit={lim:.3f}:attack=3:release=60:level=false,"
+              f"aresample={SR}")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", comp, "-af", af, "-ac", "1", "-c:a", "pcm_s16le",
+                        path], check=True)
+        got = measure(path)
+        if abs(got - lufs) < 0.3:
+            break
+        gain += lufs - got
+    for f in (raw, comp):
+        _os.remove(f)
+
+
 # ---------------------------------------------------------------- video
 
 def open_encoder(path, audio_path=None):
@@ -153,7 +194,7 @@ def open_encoder(path, audio_path=None):
             "-maxrate", "6500k", "-bufsize", "13M",   # keeps a 45 s grainy 3D video under 40 MB (Schrodinger hit 46 MB uncapped)
             "-profile:v", "high", "-movflags", "+faststart"]
     if audio_path:
-        cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
+        cmd += ["-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest"]
     cmd += [path]
     return subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
