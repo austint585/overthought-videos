@@ -1165,5 +1165,21 @@
     "permalink": "https://www.instagram.com/reel/DggOZ7jxiKA/",
     "error": null,
     "media_id": "18107913314363305"
+  },
+  {
+    "id": "2026-12-03-chad-hat",
+    "title": "Ten Percent Of A Hat",
+    "format": "2D cut-out (timely: first cold week, hat season), first 2D-kit post",
+    "video": "videos/2026-12-3_Ten_Percent_Of_A_Hat.mp4",
+    "caption": "Your head is about 10% of your skin and loses about 10% of your heat (BMJ, 2008). Send this to whoever makes you wear a hat. #winter #mom #science",
+    "slot": "2026-12-03T21:30:00-05:00",
+    "trial": null,
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null
   }
 ]
