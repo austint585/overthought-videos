@@ -293,29 +293,83 @@ EPISODES["chad_checkup"] = {
     "music_gain": 0.1,          # crisp chain: voices sit at -17 dB RMS, so the bed comes down ~11 dB to stay 12+ under
     "music_duck": 0.45,
     "beats": [
-        {"who": "gp", "say": "[a tired old family doctor, flat and dry, reading off his clipboard] Your BMI says you're overweight.",
+        {"who": "gp", "say": "[matter-of-fact, glancing at the chart] Your BMI says you're overweight.",
          "cam": "open", "to": "uncle", "key": "overweight", "look": {"gp": "down"},
          "faces": {"gp": "stern", "uncle": "cool"}},
-        {"who": "uncle", "say": "[calm, unbothered, completely sure of himself] That's aura.", "cam": "unc", "to": "gp",
+        {"who": "uncle", "say": "[casual, instantly] That's aura.", "cam": "unc", "to": "gp",
          "faces": {"uncle": "cool"}},
-        {"who": "gp", "say": "[dry, not even looking up] They all say that.", "cam": "doc", "cap_bottom": 1480, "look": {"gp": "down"},
+        {"who": "gp", "say": "[dry, quick] They all say that.", "cam": "doc", "cap_bottom": 1480, "look": {"gp": "down"},
          "faces": {"gp": "neutral"}},
-        {"who": "gp", "say": "[dry, bored] Any exercise?", "cam": "doc", "to": "uncle", "key": "exercise",
+        {"who": "gp", "say": "[dry] Any exercise?", "cam": "doc", "to": "uncle", "key": "exercise",
          "look": {"gp": "uncle"}},
-        {"who": "uncle", "say": "[proud and relaxed, saying it clearly, like it's a real answer] I watch gym reels.", "cam": "unc", "to": "gp",
+        {"who": "uncle", "say": "[casual, totally sure] I watch gym reels.", "cam": "unc", "to": "gp",
          "faces": {"uncle": "cool"}},
-        {"who": "gp", "say": "[dry and matter-of-fact, clear voice] So, none.", "cam": "doc_write", "look": {"gp": "down"},
+        {"who": "gp", "say": "[flat, quick] So, none.", "cam": "doc_write", "look": {"gp": "down"},
          "faces": {"gp": "stern"}},
         {"pause": 0.5, "cam": "doc_write"},
         {"pause": 2.0, "cam": "flag_wide", "event": "flag", "sfx": _STUNT_SFX,
          "faces": {"gp": "shock", "nurse": "shock"}, "look": {"gp": "uncle", "nurse": "uncle"}},
-        {"who": "gp", "say": "[stunned, staring up at him, clear voice] Where did you learn that?", "cam": "doc_up", "to": "uncle",
+        {"who": "gp", "say": "[stunned] Where did you learn that?", "cam": "doc_up", "to": "uncle",
          "faces": {"gp": "shock"}},
-        {"who": "uncle", "say": "[deadpan, calm, not even straining] Saw it on a reel.", "cam": "flag_med", "to": "gp",
+        {"who": "uncle", "say": "[casual, easy] Saw it on a reel.", "cam": "flag_med", "to": "gp",
          "punch": True, "faces": {"uncle": "cool"}},
     ],
 }
 
+
+# Cookies (Dec 3, timely: Christmas cookie season). Voiced in one take by scene_voice.py and staged by the figurine
+# kit (fig_episode.py fig_cookies). Grandpa guards the cookie tray; the chad cites the 1994 placebo study
+# (Hoover & Milich, J Abnorm Child Psychol 22:501); see ops/episodes/2026-12-03-chad-cookies.md.
+EPISODES["chad_cookies"] = {   # notes cut to two or three words on Dec 3 (the long ones read slow; scene_voice.py)
+    "cast": [{"name": "gp", "voice": "gp_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "pov: unc at the\ncookie table",
+    "beats": [
+        {"who": "gp", "say": "[firm] No more cookies. He'll be bouncing off the walls."},
+        {"who": "uncle", "say": "[casual, mouth half full] Sugar doesn't do that."},
+        {"who": "gp", "say": "[suspicious] Says who?"},
+        {"who": "uncle", "say": "[casual] In ninety-four, scientists told moms their kid had sugar."},
+        {"who": "uncle", "say": "[dry] It was a placebo."},
+        {"who": "uncle", "say": "[dry] They still said he was hyper."},
+        {"who": "gp", "say": "[thrown] So what is it?"},
+        {"who": "uncle", "say": "[casual, sure] It's in your head."},
+    ],
+}
+
+
+# Hat (Dec 3 night, 2D kit: toon_episode.EPISODES["toon_hat"] draws it; this dict is only the script scene_voice.py
+# performs). The head is about 10% of the skin and loses about 10% of the heat; the old "40 to 45%" came from cold
+# tests on people in winter gear with no hats (Vreeman and Carroll, "Festive medical myths", BMJ 2008;337:a2769).
+EPISODES["chad_hat"] = {
+    "cast": [{"name": "mom", "voice": "mom_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "pov: leaving the house\nin december",
+    "beats": [
+        {"who": "mom", "say": "[firm] Wear a hat. You lose most of your heat through your head."},
+        {"who": "uncle", "say": "[casual] That's a myth. It's like ten percent."},
+        {"who": "mom", "say": "[suspicious] Where'd you hear that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+        {"who": "mom", "say": "[dry] Then wear ten percent of a hat."},
+    ],
+}
+
+
+# Tree Lot (Dec 5, the 2D kit): the employed friend balks at a tree's price at a night tree lot; the chad says it's
+# about seven years old (NCTA via the Old Farmer's Almanac). Rendered by toon_episode.EPISODES["toon_treelot"].
+EPISODES["chad_treelot"] = {
+    "cast": [{"name": "suit", "voice": "friend_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "buying a christmas tree\nwith the reel guy",
+    "beats": [
+        {"who": "suit", "say": "[shocked] Ninety bucks for a tree?"},
+        {"who": "uncle", "say": "[casual] It's like seven years old."},
+        {"who": "suit", "say": "[flat] It's a tree."},
+        {"who": "uncle", "say": "[casual] Seven years on a farm. Some take fifteen."},
+        {"who": "suit", "say": "[suspicious] Where'd you even learn that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+        {"who": "suit", "say": "[dry] So the tree's had a job longer than you."},
+    ],
+}
 
 # Wrapped (Dec 2, the overnight rethink: ops/director.md, research_notes/2026-12-01_Rethink.md): the employed friend
 # drives the chad home at night and asks to see his Spotify Wrapped. car_scene.py builds the cabin, the streetlights
@@ -373,6 +427,10 @@ VOICE_TEXT = ("Okay, so here's the thing. I don't really plan my days. I wake up
 DESIGNED = {
     "chad_v2": VOICE_TEXT,      # "a man in his early thirties with a low, smooth, relaxed voice, laid-back, confident"
     "friend_v1": VOICE_TEXT,    # "a twenty-six year old guy with a bright, slightly higher voice, excited, talkative"
+    # Dec 3: "a woman in her early fifties, warm but no-nonsense mom voice, a little dry, clear voice" (design_voice.py,
+    # candidate 1 of 3: median pitch 204 Hz, 12 to 16 kHz at -32 dB)
+    "mom_v1": ("Okay, you're not leaving this house like that. It's freezing out. Put a coat on, take your keys, and "
+               "text me when you get there."),
     "gp_v1": ("Alright, let's take a look at your chart. Blood pressure is fine. Heart rate is fine. Now, I'm going to "
               "ask you a few questions, and I need you to be honest with me."),   # "a weary sixty-five year old doctor"
 }

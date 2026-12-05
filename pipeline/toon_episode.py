@@ -1,0 +1,819 @@
+"""2D cartoon episodes (Dec 2 2026): one-take scene voice (scene_voice.py) + the toon2d cut-out kit.
+
+    python toon_episode.py <episode>            -> out/<episode>/<episode>.mp4
+    python toon_episode.py <episode> stills     -> a frame at the middle of every beat, for checking
+
+How a frame is made:
+- Timing comes from the voice, never the other way round: Whisper times every word of the one-take scene, the words
+  are dealt back to the script lines in order, and a beat with "stunt" opens a silent gap at that point of the take
+  (split in the pause between two lines, nothing stretched).
+- Lip-sync: each word's letters become visemes (ah, ee, oh, oo, mbp, fv, l, etc) spread over the word, vowels
+  weighted double, smoothed, and scaled by the take's loudness so quiet syllables open less.
+- Life between lines: blinks, a nod on stressed words, breathing, a slow camera drift; one push-in on the punchline.
+"""
+import json, math, os, re, subprocess, sys
+import numpy as np
+import soundfile as sf
+import skia
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import toon2d as T                                        # noqa: E402
+from toon_cast import (chad, gp, chad_flag, dropped_board, falling_board, impact, GEST, GEST_MOM, mom,  # noqa: E402
+                       beanie, friend, GEST_FRIEND, price_tag)
+GESTS = {"chad": GEST, "mom": GEST_MOM, "friend": GEST_FRIEND}
+from toon_rooms import (exam_room, evening_light, ROD_X, entryway, entry_light, porch_night, porch_light,  # noqa: E402
+                        tree_lot, tree_lot_light)
+import common                                              # noqa: E402
+
+FPS = 30
+SR = common.SR
+
+EPISODES = {}
+
+# The Checkup script (Austin's Nov 25 @calisthenics_arc_ DM, posted Dec 2 in MakeHuman) redone in 2D as the A/B:
+# same words, so the only differences are the look and the voice.
+EPISODES["toon_checkup"] = {
+    "voice_from": "chad_checkup",            # render_cutscene episode whose script scene_voice.py performed
+    "take": "scene_s3-pro_v2.wav",           # Dec 3 retake: short acting notes (v1's "tired, flat, dry, bored" read slow)
+    "turn_gap": 0.3,                         # Dec 3: dead air between lines cut to 0.3 s (0.22 after a question)
+    "hook": "pov: unc's first checkup\nin six years",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,   # 0.085 sat only 9 dB under the voices
+    "beats": [
+        # Dec 3 acting pass: every line gets a key pose (arms, lean, look); the listener reacts too
+        {"who": "gp", "cam": "wide", "key": "overweight", "gp": {"down": 0.7, "turn": 0.5, "look": (0.3, 0.5)},
+         "chad": {"turn": -0.5}},
+        {"who": "chad", "cam": "chad", "chad": {"arms": "chest", "lean": 0.5, "turn": -0.2},
+         "gp": {"down": 0.3, "look": (0.9, -0.3)}},
+        {"who": "gp", "cam": "doc", "gp": {"down": 0.85, "pen": True, "look": (0.0, 0.6)},
+         "chad": {"arms": "rest", "lean": 0.0, "turn": -0.5}},
+        {"who": "gp", "cam": "doc", "key": "exercise",
+         "gp": {"down": 0.0, "turn": 0.6, "look": (0.7, -0.7), "pen": False, "peer": 1.0, "brow": 0.5}},
+        {"who": "chad", "cam": "chad", "chad": {"arms": "scroll", "brow": 0.3, "turn": -0.1},
+         "gp": {"look": (0.9, -0.7)}},
+        {"who": "gp", "cam": "doc_write", "gap": 0.45,      # a deadpan beat before "So, none."
+         "gp": {"down": 0.9, "pen": True, "peer": 0.0, "brow": 0.0, "look": (0.0, 0.6)},
+         "chad": {"arms": "rest", "turn": -0.5, "brow": 0.0}},
+        {"stunt": 2.3, "cam": "flag"},
+        {"who": "gp", "cam": "doc_up", "gp": {"drop": True, "lid": 0.0, "brow": 1.0, "look": (-0.5, -1.0)}},
+        {"who": "chad", "cam": "punch", "punch": True},
+    ],
+    "tail": 0.9,
+}
+
+CAMS = {"wide": ((560, 1000, 1.22), (565, 1010, 1.28)),
+        "chad": ((770, 800, 2.0), (772, 790, 2.06)),
+        "doc": ((330, 990, 2.0), (330, 985, 2.05)),
+        "doc_write": ((320, 1060, 1.9), (322, 1070, 2.0)),
+        "flag": ((520, 930, 1.05), (520, 930, 1.08)),
+        "doc_up": ((440, 960, 1.85), (440, 955, 1.92)),
+        "punch": ((380, 760, 1.3), (172, 622, 2.15))}
+
+STUNT_SFX = [   # [path, offset s, gain, start, dur]; offsets follow WIND/LEAP (crouch 0.24 s, jump 0.14 s, clang)
+    ["344 Audio - Elemental Palette Designed Vol. 1/METLMisc_Metal, Slow Whoosh, Rattle, Pass By x4 01_344 Audio_Elemental Palette Designed Vol 1.wav", 0.12, 0.55, 0.0, 0.7],
+    ["Epic Stock Media - HD Game Materials/METLImpt_Metal Old File Impact Tap Against Tire Iron Metallic Hit 01_ESM_HDGM.wav", 0.38, 0.6],
+    ["InMotionAudio - Foley T-Shirt/FOLYClth_ClothMovement24_InMotionAudio_FoleyT-Shirt.wav", 0.02, 0.4, 0.0, 0.5],
+    ["Cinematic Sound Design - Paper Foley/A4 Printing Paper Rattle Page Turn Tail.wav", 0.48, 0.7],
+]
+
+
+# ------------------------------------------------------------------ timing
+
+def words_of(s):
+    return re.sub(r"\[[^\]]*\]", "", s).split()
+
+
+def whisper_words(path):
+    from faster_whisper import WhisperModel
+    from scipy.signal import resample_poly
+    x, sr = sf.read(path)
+    x = x.mean(1) if x.ndim > 1 else x
+    m = WhisperModel("small.en", device="cpu", compute_type="int8", download_root=os.path.join(HERE, "vendor", "whisper"))
+    segs, _ = m.transcribe(resample_poly(x, 16000, sr).astype(np.float32), language="en", beam_size=5,
+                           word_timestamps=True)
+    return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
+
+
+def tighten_turns(ep, x):
+    """Close the dead air between lines (Dec 3, Austin: the voice "sounds slow and unrealistic"). In one take the
+    model still leaves 0.4 to 1.1 s between speakers; people answer in about 0.2 s, and the reels Austin sent leave
+    0.25 to 0.45 s. Each gap between two lines is cut to ep["turn_gap"] (shorter after a question, since an answer comes
+    quickest), or to a beat's own "gap" (seconds before that line, for a deadpan beat). The cut is taken from the
+    quietest stretch of the gap, so breaths and word tails stay; pauses inside a line are the performance and stay."""
+    spoken = [b for b in ep["beats"] if "words" in b]
+    fade = int(0.012 * SR)
+    removed = 0.0
+    pieces, at = [], 0
+    for prev, b in zip(spoken, spoken[1:]):
+        # word times already moved by the earlier cuts; x is still the uncut take
+        end, start = prev["words"][-1][2] + removed, b["words"][0][1] + removed
+        want = b.get("gap", ep["turn_gap"] * (0.75 if prev["text"].rstrip().endswith("?") else 1.0))
+        cut = (start - end) - want
+        if cut < 0.03:
+            continue
+        # quietest window of the cut's length inside the gap, keeping 60 ms clear of each word
+        a0, a1 = int((end + 0.06) * SR), int((start - 0.06) * SR)
+        n = int(cut * SR)
+        if a1 - a0 <= n:
+            continue
+        e = np.convolve(x[a0:a1] ** 2, np.ones(n), "valid")
+        c0 = a0 + int(np.argmin(e))
+        pieces.append(x[at:c0 + fade].copy())
+        at = c0 + n
+        removed += cut
+        for b2 in spoken[spoken.index(b):]:
+            for w in b2["words"]:
+                w[1] -= cut
+                w[2] -= cut
+    pieces.append(x[at:])
+    out = pieces[0]
+    for p in pieces[1:]:                     # 12 ms crossfades at every cut (both sides are room tone)
+        ramp = np.linspace(0, 1, fade)
+        out = np.concatenate([out[:-fade], out[-fade:] * (1 - ramp) + p[:fade] * ramp, p[fade:]])
+    print(f"turn gaps: {removed:.2f} s of dead air cut")
+    return out
+
+
+def build_timeline(ep, name):
+    import render_cutscene as rc
+    src = rc.EPISODES[ep["voice_from"]]
+    lines = [b["say"] for b in src["beats"] if "say" in b]
+    out_dir = os.path.join(HERE, "out", name)
+    os.makedirs(out_dir, exist_ok=True)
+    take = os.path.join(HERE, "out", ep["voice_from"], ep["take"])
+    cache = os.path.join(out_dir, "words.json")
+    if os.path.exists(cache) and json.load(open(cache)).get("take") == take:
+        ws = json.load(open(cache))["words"]
+    else:
+        ws = whisper_words(take)
+        json.dump({"take": take, "words": ws}, open(cache, "w"), indent=1)
+    # Whisper writes "ten percent" as "10%." (one token) or "10 %" (two): split the one-token form so the words
+    # deal back to the script lines by count
+    split = []
+    for w, a, b in ws:
+        m = re.fullmatch(r"(\d+)(%\W*)", w)
+        if m:
+            mid = a + (b - a) * 0.45
+            split += [[m.group(1), a, mid], [m.group(2), mid, b]]
+        else:
+            split.append([w, a, b])
+    ws = split
+    x, sr = sf.read(take)
+    x = x.mean(1) if x.ndim > 1 else x
+    if sr != SR:
+        from scipy.signal import resample_poly
+        g = np.gcd(sr, SR)
+        x = resample_poly(x, SR // g, sr // g)
+    # deal the words back to the lines in order
+    spoken = [b for b in ep["beats"] if "stunt" not in b]
+    assert len(spoken) == len(lines), (len(spoken), len(lines))
+    k = 0
+    for b, line in zip(spoken, lines):
+        n = len(words_of(line))
+        b["text"] = re.sub(r"\[[^\]]*\]", "", line).strip()
+        b["words"] = [list(w) for w in ws[k:k + n]]
+        k += n
+    assert k == len(ws), f"script has {k} words, the take has {len(ws)}: {[w[0] for w in ws]}"
+    if ep.get("turn_gap"):
+        x = tighten_turns(ep, x)
+    # open each stunt's gap in the pause before the next line
+    lead = 0.35
+    x = np.concatenate([np.zeros(int(lead * SR)), x])
+    shift = lead
+    for b in ep["beats"]:
+        if "stunt" in b:
+            b["_gap_at"] = None
+        else:
+            for w in b["words"]:
+                w[1] += shift
+                w[2] += shift
+    for i, b in enumerate(ep["beats"]):
+        if "stunt" not in b:
+            continue
+        prev = ep["beats"][i - 1]["words"][-1][2]
+        if i + 1 < len(ep["beats"]):
+            nxt = ep["beats"][i + 1]["words"][0][1]
+            cut = prev + min(0.35, (nxt - prev) * 0.4)
+        else:                                     # a silent tag after the last line
+            cut = prev + b.get("lead", 0.45)
+        n = int(cut * SR)
+        x = np.concatenate([x[:n], np.zeros(int(b["stunt"] * SR)), x[n:]])
+        for b2 in ep["beats"][i + 1:]:
+            for w in b2.get("words", []):
+                w[1] += b["stunt"]
+                w[2] += b["stunt"]
+        b["t0"], b["t1"] = cut, cut + b["stunt"]
+    for i, b in enumerate(ep["beats"]):
+        if "words" in b:
+            b["t0"], b["t1"] = b["words"][0][1], b["words"][-1][2]
+    # each beat holds the screen until the next one starts
+    for i, b in enumerate(ep["beats"]):
+        b["s0"] = 0.0 if i == 0 else ep["beats"][i - 1]["s1"]
+        b["s1"] = ep["beats"][i + 1]["t0"] - 0.08 if i + 1 < len(ep["beats"]) and "stunt" not in ep["beats"][i + 1] \
+            else (ep["beats"][i + 1]["t0"] if i + 1 < len(ep["beats"]) else b["t1"] + ep["tail"])
+    duration = ep["beats"][-1]["s1"]
+    x = np.concatenate([x, np.zeros(max(0, int(duration * SR) - len(x)))])[:int(duration * SR)]
+    return x, duration
+
+
+# ------------------------------------------------------------------ lip-sync
+
+VOWEL = {"a": "ah", "e": "ee", "i": "ee", "y": "ee", "o": "oh", "u": "oo", "w": "oo"}
+CONS = {"m": "mbp", "b": "mbp", "p": "mbp", "f": "fv", "v": "fv", "l": "l", "t": "l", "d": "l", "n": "l"}
+
+
+def word_visemes(word):
+    w = re.sub(r"[^a-z]", "", word.lower())
+    w = re.sub(r"e$", "", w) or w
+    out = []
+    i = 0
+    while i < len(w):
+        ch = w[i]
+        if w[i:i + 2] in ("th", "sh", "ch"):
+            out.append(("l" if w[i:i + 2] == "th" else "etc", 1.0)); i += 2; continue
+        if w[i:i + 2] in ("oo", "ou"):
+            out.append(("oo" if w[i:i + 2] == "oo" else "oh", 2.0)); i += 2; continue
+        if w[i:i + 2] in ("ee", "ea", "ay", "ai"):
+            out.append(("ee", 2.0)); i += 2; continue
+        if ch in VOWEL:
+            out.append((VOWEL[ch], 2.0))
+        else:
+            out.append((CONS.get(ch, "etc"), 1.0))
+        i += 1
+    merged = []
+    for v, wt in out:
+        if merged and merged[-1][0] == v:
+            merged[-1] = (v, merged[-1][1] + wt)
+        else:
+            merged.append((v, wt))
+    return merged or [("etc", 1.0)]
+
+
+def mouth_track(beat, env, n_frames):
+    """Per frame (open, round) for the speaker of this beat."""
+    o = np.zeros(n_frames)
+    r = np.zeros(n_frames)
+    for word, t0, t1 in beat.get("words", []):
+        vis = word_visemes(word)
+        tot = sum(w for _, w in vis)
+        t = t0
+        for v, wt in vis:
+            dt = (t1 - t0) * wt / tot
+            f0, f1 = int(round(t * FPS)), max(int(round(t * FPS)) + 1, int(round((t + dt) * FPS)))
+            op_, ro, _ = T.VIS[v]
+            o[f0:f1] = op_
+            r[f0:f1] = ro
+            t += dt
+    # smooth: one-pole both ways so shapes ease into each other
+    for arr in (o, r):
+        for direction in (1, -1):
+            idx = range(1, n_frames) if direction == 1 else range(n_frames - 2, -1, -1)
+            for i in idx:
+                arr[i] = arr[i] * 0.62 + arr[i - direction] * 0.38
+    e = env / (np.percentile(env[env > 1e-4], 90) if np.any(env > 1e-4) else 1.0)
+    o *= np.clip(0.45 + 0.75 * e, 0, 1.15)
+    return np.clip(o, 0, 1), np.clip(r, 0, 1)
+
+
+def envelope(x, n_frames):
+    hop = SR // FPS
+    e = np.array([np.sqrt(np.mean(x[i * hop:(i + 1) * hop] ** 2)) if i * hop < len(x) else 0.0 for i in range(n_frames)])
+    return e
+
+
+# ------------------------------------------------------------------ overlay
+
+def draw_text_block(c, lines, cx, y, size, key=None, alpha=1.0, scale=1.0, font="Bricolage-800"):
+    f = common.font(font, size)
+    lh = size * 1.12
+    c.save()
+    c.translate(cx, y)
+    c.scale(scale, scale)
+    for j, line in enumerate(lines):
+        words = line.split(" ")
+        widths = [f.measureText(w + " ") for w in words]
+        x0 = -sum(widths) / 2 + f.measureText(" ") / 2
+        yy = j * lh
+        for w, ww in zip(words, widths):
+            hot = key and key.lower() in w.lower()
+            stroke = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.08, 0.05, 0.05, alpha), Style=skia.Paint.kStroke_Style,
+                                StrokeWidth=size * 0.16, StrokeJoin=skia.Paint.kRound_Join)
+            shadow = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0, 0, 0, 0.35 * alpha))
+            shadow.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 6))
+            fill = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(1.0, 0.83, 0.25, alpha) if hot else
+                              skia.Color4f(1, 1, 1, alpha))
+            c.drawString(w, x0, yy + 6, f, shadow)
+            c.drawString(w, x0, yy, f, stroke)
+            c.drawString(w, x0, yy, f, fill)
+            x0 += ww
+    c.restore()
+
+
+def wrap(text, max_words=3, max_chars=21):
+    """Two balanced lines for a short line; a long one (Dec 3: "Wear a hat. You lose most of your heat through
+    your head." ran off both edges) is filled greedily to max_chars a line."""
+    ws = text.split()
+    if len(ws) <= max_words:
+        return [text]
+    half = math.ceil(len(ws) / 2)
+    two = [" ".join(ws[:half]), " ".join(ws[half:])]
+    if max(len(l) for l in two) <= max_chars + 3:
+        return two
+    lines, cur = [], ""
+    for w in ws:
+        if cur and len(cur) + 1 + len(w) > max_chars:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = (cur + " " + w).strip()
+    return lines + [cur]
+
+
+# ------------------------------------------------------------------ frames
+
+def lerp(a, b, u):
+    return a + (b - a) * u
+
+
+def ease(u):
+    return u * u * (3 - 2 * u)
+
+
+TWOS = 15                 # characters are drawn on twos (15 drawings a second); the camera moves every frame
+POSE_EASE = 0.28          # seconds for a new key pose to land (with a small overshoot)
+WIND, LEAP = 0.24, 0.14   # the stunt: crouch, then the jump, then impact on the rod
+
+
+def _cum(ep, bi, who, base):
+    p = dict(base)
+    for b in ep["beats"][:bi + 1]:
+        p.update(b.get(who, {}))
+    if who in GESTS:
+        table = GESTS[who]
+        g = table[p.pop("arms", next(iter(table)))]
+        p["wL"], p["wR"], p["hL"], p["hR"] = g["L"][:2], g["R"][:2], g["L"][2], g["R"][2]
+        p["shrug"] = p.get("shrug", g.get("shrug", 0.0))
+    return p
+
+
+def _blend(a, b, k):
+    """Pose a -> pose b at k (0..1, may overshoot past 1): numbers and tuples interpolate, the rest switch halfway."""
+    out = dict(b)
+    for key, vb in b.items():
+        va = a.get(key, vb)
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        if num(vb) and num(va):
+            out[key] = va + (vb - va) * k
+        elif isinstance(vb, tuple) and isinstance(va, tuple) and len(va) == len(vb):
+            out[key] = tuple(x + (y - x) * k for x, y in zip(va, vb))
+        elif k < 0.5:
+            out[key] = va
+    return out
+
+
+def scene_state(ep, t, f, tracks):
+    beat = next((b for b in ep["beats"] if b["s0"] <= t < b["s1"]), ep["beats"][-1])
+    bi = ep["beats"].index(beat)
+    after_stunt = any("stunt" in b and t >= b["t0"] for b in ep["beats"])
+    # key poses carry forward until a beat changes them; a change lands over POSE_EASE with an overshoot
+    base_g = {"down": 0.5, "turn": 0.5, "look": (0.0, 0.0), "peer": 0.0, "brow": 0.0}
+    base_c = {"turn": -0.6, "lean": 0.0, "brow": 0.0, "arms": "rest"}
+    k = T.back((t - beat["s0"]) / POSE_EASE) if bi else 1.0
+    pg = _blend(_cum(ep, bi - 1, "gp", base_g), _cum(ep, bi, "gp", base_g), k) if bi else _cum(ep, 0, "gp", base_g)
+    pc = _blend(_cum(ep, bi - 1, "chad", base_c), _cum(ep, bi, "chad", base_c), k) if bi else _cum(ep, 0, "chad", base_c)
+    pc["t"] = t
+    if pg.get("pen"):
+        pg["pen"] = (t * 3.0) % 1.0
+    # mouths
+    o_g, r_g = tracks["gp"]
+    o_c, r_c = tracks["chad"]
+    pg["open"], pg["round"] = float(o_g[f]), float(r_g[f])
+    pc["open"], pc["round"] = float(o_c[f]), float(r_c[f])
+    # blinks: the doctor every few seconds, a quick close-open
+    for bt in tracks["blinks"]:
+        if 0 <= t - bt < 0.16:
+            pg["blink"] = 1 - abs((t - bt) / 0.08 - 1)
+    # breathing + nods on stressed words
+    pc["breathe"] = 0.5 + 0.5 * math.sin(t * 2 * math.pi / 3.6)
+    for who, pose in (("gp", pg), ("chad", pc)):
+        nod = tracks["nod_" + who][f]
+        pose["head_dy"] = pose.get("head_dy", 0) + 5 * nod
+        pose["tilt"] = pose.get("tilt", 0) + 1.5 * math.sin(t * 0.9 + (0 if who == "gp" else 2)) + 1.5 * nod
+    st = next((b for b in ep["beats"] if "stunt" in b), None)
+    if st:
+        tt = t - st["t0"]
+        hit = WIND + LEAP
+        if 0 <= tt < WIND:                          # wind-up: he squats into the table and looks at the rod
+            u = tt / WIND
+            pc.update({"crouch": math.sin(min(1, u * 1.15) * math.pi / 2), "turn": -1.0, "head_dy": 10 * u})
+        if tt >= hit + 0.06:                        # the doctor lets go of the clipboard just after the clang
+            pg.update({"drop": True, "lid": 0.0, "brow": 1.0})
+            if "stunt" in beat:
+                pg.update({"look": (-0.6, -1.0), "open": max(pg["open"], 0.55), "round": 0.8})
+        if pg.get("drop"):
+            pg["up"] = T.back(min(1.0, max(0.0, (tt - hit - 0.06) / 0.18)))
+    return beat, after_stunt, pg, pc
+
+
+def speed_lines(ink, x0, y0, x1, y1, u, n=7, spread=120, fade=1.0):
+    """Streaks along the jump, trailing behind him (u is how far along he is; they never pass the end)."""
+    dx, dy = x1 - x0, y1 - y0
+    L = math.hypot(dx, dy)
+    ux, uy = dx / L, dy / L
+    nx, ny = -uy, ux
+    rng = np.random.default_rng(4)
+    for i in range(n):
+        off = (i / (n - 1) - 0.5) * 2 * spread
+        a0 = max(0.0, u - 0.55 - rng.uniform(0, 0.2))
+        a1 = min(0.82, u - 0.08 - rng.uniform(0, 0.1))
+        if a1 <= a0 or fade <= 0:
+            continue
+        p = T.poly([(x0 + dx * a0 + nx * off, y0 + dy * a0 + ny * off), (x0 + dx * a1 + nx * off, y0 + dy * a1 + ny * off)],
+                   closed=False)
+        ink.line(p, 1.6, T.INK, a=0.85 * fade)
+        ink.line(p, 0.8, "#fff6dc", a=0.9 * fade)
+
+
+def render_frame(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS          # character time, on twos
+    fc = min(int(round(tc * FPS)), len(tracks["gp"][0]) - 1)
+    beat, after, pg, pc = scene_state(ep, tc, fc, tracks)
+    beat = next((b for b in ep["beats"] if b["s0"] <= t < b["s1"]), ep["beats"][-1])   # the camera cuts on frames
+    a, b = CAMS[beat["cam"]]
+    u = (t - beat["s0"]) / max(0.01, beat["s1"] - beat["s0"])
+    u = ease(min(1, u)) if beat.get("punch") else min(1, u)
+    cx, cy, z = (lerp(a[i], b[i], u) for i in range(3))
+    st = next((b_ for b_ in ep["beats"] if "stunt" in b_), None)
+    tt = t - st["t0"] if st else -1.0
+    hit = WIND + LEAP
+    if st and 0 <= tt - hit < 0.28:                  # impact shake as he hits the rod
+        k = 1 - (tt - hit) / 0.28
+        cx += 11 * k * math.sin(t * 90)
+        cy += 8 * k * math.cos(t * 77)
+    c = surf.getCanvas()
+    c.clear(skia.ColorBLACK)
+    c.save()
+    c.translate(T.W / 2, T.H / 2)
+    c.scale(z, z)
+    c.translate(-cx, -cy)
+    ink = T.Ink(c, zoom=z, lw=6.0)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    exam_room(ink, t)
+    tct = tc - st["t0"] if st else -1.0
+    in_stunt = st is not None and "stunt" in beat
+    gx = 300 if (not after or in_stunt) else 430
+    if after and tct >= hit + 0.06:
+        T.boil(key, 1.7 / z)
+        if in_stunt:
+            falling_board(ink, gx, 1380 - 150, 340, 1650, (tct - hit - 0.06) / 1.0)
+        else:
+            dropped_board(ink, 470, 1660)
+    T.boil(key, 1.7 / z)
+    if after and tct >= WIND:
+        gp(ink, gx, 1380 if gx == 300 else 1390, pg)
+        T.boil(key, 1.7 / z)
+        if tct < hit:                                 # mid-jump: streaks and a stretched, tilted body
+            v = (tct - WIND) / LEAP
+            sx0, sy0, sx1, sy1 = 820, 980, ROD_X, 600
+            speed_lines(ink, sx0, sy0, sx1 + 160, sy1, v + 0.5)
+            for g, a_ in ((v * 0.55, 0.30), (v * 0.8, 0.5), (v, 1.0)):
+                c.saveLayerAlpha(None, int(255 * a_))
+                chad_flag(ink, lerp(sx0, sx1, g), lerp(sy0, sy1, g), {**pc, "wobble": 40 * (1 - g)})
+                c.restore()
+        else:
+            wob = 7 * math.exp(-(tct - hit) * 5) * math.sin((tct - hit) * 22)
+            if in_stunt and tct - hit < 0.2:
+                speed_lines(ink, 820, 980, ROD_X + 160, 600, 1.0, fade=1 - (tct - hit) / 0.2)
+            chad_flag(ink, ROD_X, 600, {**pc, "wobble": wob})
+            for hy in (347, 853):
+                impact(ink, ROD_X, hy, (tct - hit) / 0.3)
+    else:
+        chad(ink, 790, 1190, pc)
+        T.boil(key, 1.7 / z)
+        gp(ink, 300, 1380, pg)
+    T.boil(key, 0.0)
+    evening_light(ink, t)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+def overlay(ep, c, t, beat):
+    """The hook for the first 2.7 s, then the line being said, popping in on its first word."""
+    if t < 2.7:
+        al = min(1, t / 0.15) * min(1, (2.7 - t) / 0.2)
+        draw_text_block(c, ep["hook"].split("\n"), T.W / 2, 250, 66, alpha=al, font="Bricolage-700")
+    if "text" in beat and beat["t0"] - 0.05 <= t:
+        pop = min(1, (t - beat["t0"] + 0.05) / 0.1)
+        draw_text_block(c, wrap(beat["text"]), T.W / 2, 1440, 84, key=beat.get("key"),
+                        scale=0.9 + 0.1 * ease(pop), alpha=pop)
+
+
+def make_tracks(ep, x, duration):
+    n = int(duration * FPS) + 1
+    env = envelope(x, n)
+    tracks = {}
+    for who in ep.get("chars", ("gp", "chad")):
+        o = np.zeros(n)
+        r = np.zeros(n)
+        nod = np.zeros(n)
+        for b in ep["beats"]:
+            if b.get("who") == who:
+                bo, br = mouth_track(b, env, n)
+                m = np.zeros(n, bool)
+                m[int(b["t0"] * FPS):int(b["t1"] * FPS) + 3] = True
+                o[m], r[m] = bo[m], br[m]
+                for word, t0, t1 in b["words"]:
+                    if len(word) > 4:                              # a small nod on the longer (stressed) words
+                        f0 = int(t0 * FPS)
+                        for k in range(8):
+                            if f0 + k < n:
+                                nod[f0 + k] = max(nod[f0 + k], math.sin(math.pi * k / 8))
+        tracks[who] = (o, r)
+        tracks["nod_" + who] = nod
+    rng = np.random.default_rng(11)
+    bl, t = [], 0.8
+    while t < duration:
+        bl.append(t)
+        t += rng.uniform(2.2, 4.2)
+    tracks["blinks"] = bl
+    return tracks
+
+
+# ------------------------------------------------------------------ audio
+
+def mix(ep, x, duration):
+    import render_cutscene as rc
+    import sfx
+    from scipy import signal
+    v = signal.sosfilt(signal.butter(2, 70, "highpass", fs=SR, output="sos"), x)
+    tr = common.new_track(duration)
+    tr[:len(v)] += v[:len(tr)] / (np.abs(v).max() + 1e-9) * 0.5
+    music = rc.MUSIC.get(ep.get("music", ""))
+    if music and os.path.exists(music):
+        tr = tr + rc.music_bed(music, duration, tr.copy(), gain=ep["music_gain"], duck=ep["music_duck"])
+    for b in ep["beats"]:
+        for e in b.get("sfx", []):                  # [path, offset from the beat's start, gain, start?, dur?]
+            kw = {"start": e[3], "dur": e[4]} if len(e) > 4 else {}
+            common.add(tr, b["t0"] + e[1], sfx.clip(e[0], gain=e[2], **kw), 1.0)
+        if "stunt" in b:
+            for e in ep.get("stunt_sfx", STUNT_SFX):
+                kw = {"start": e[3], "dur": e[4]} if len(e) > 4 else {}
+                common.add(tr, b["t0"] + e[1], sfx.clip(e[0], gain=e[2], **kw), 1.0)
+    return tr
+
+
+# ------------------------------------------------------------------ Hat (Dec 3 night): mom at the front door
+
+# Script: render_cutscene.EPISODES["chad_hat"] (one take, scene_voice.py). Mom holds out a beanie; the chad says the
+# head is about ten percent; "Where'd you hear that?" "Saw it on a reel." "Then wear ten percent of a hat." Tag: him
+# outside in the snow in a beanie a tenth the size.
+EPISODES["toon_hat"] = {
+    "voice_from": "chad_hat",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "hat",
+    "chars": ("mom", "chad"),
+    "hook": "pov: leaving the house\nin december",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [
+        ["InMotionAudio - USA Hotel/DOORMetl_StairWellDoor01_InMotionAudio_USAHotel.wav", 0.0, 0.45, 0.0, 1.0],
+        ["Epic Stock Media - Public Spaces - Storms Lakes Parks and Rural Nature Exteriors/AMBPark_Berlin City Humboldthain Park Strong Wind On Trees Foliage Traffic Wash 03_ESM_CPS.wav", 0.05, 0.30, 4.0, 2.6],
+    ],
+    "beats": [
+        {"who": "mom", "cam": "wide", "key": "head",
+         "mom": {"arms": "offer", "turn": 0.5, "look": (0.8, 0.1), "brow": 0.2}, "chad": {"arms": "rest", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "percent",
+         "chad": {"arms": "shrug", "turn": -0.3, "lean": 0.3}, "mom": {"look": (0.9, 0.0)}},
+        {"who": "mom", "cam": "mom",
+         "mom": {"arms": "hip", "brow": 0.9, "lid": 0.3, "turn": 0.4}, "chad": {"arms": "rest", "lean": 0.0}},
+        {"who": "chad", "cam": "chad", "chad": {"arms": "scroll", "turn": -0.15}, "mom": {"lid": 0.55, "brow": -0.4}},
+        {"who": "mom", "cam": "mom_push", "key": "percent",
+         "mom": {"arms": "point", "lid": 0.35, "brow": 0.0, "smile": 0.05}, "chad": {"arms": "rest"}},
+        {"stunt": 2.6, "cam": "tag", "lead": 0.55, "chad": {"turn": 0.0, "lean": 0.0, "arms": "rest"}},
+    ],
+    "tail": 0.15,
+}
+
+CAMS_HAT = {"wide": ((540, 905, 1.18), (546, 895, 1.25)),
+            "mom": ((300, 700, 1.9), (302, 690, 1.97)),
+            "mom_push": ((310, 660, 1.9), (292, 600, 2.45)),
+            "chad": ((770, 800, 2.0), (772, 790, 2.06)),
+            "tag": ((540, 975, 2.2), (540, 950, 2.32))}
+
+
+def generic_state(ep, t, f, tracks):
+    """Key poses per character for any toon episode: carried forward beat to beat, landing with an overshoot,
+    plus mouths, blinks, breathing and the nods on stressed words."""
+    beat = next((b for b in ep["beats"] if b["s0"] <= t < b["s1"]), ep["beats"][-1])
+    bi = ep["beats"].index(beat)
+    k = T.back((t - beat["s0"]) / POSE_EASE) if bi else 1.0
+    P = {}
+    for who in ep["chars"]:
+        base = {"turn": 0.0, "look": (0.0, 0.0), "brow": 0.0, "lean": 0.0, "arms": next(iter(GESTS[who]))}
+        p = _blend(_cum(ep, bi - 1, who, base), _cum(ep, bi, who, base), k) if bi else _cum(ep, 0, who, base)
+        o, r = tracks[who]
+        p["open"], p["round"] = float(o[f]), float(r[f])
+        p["t"] = t
+        for bt in tracks["blinks"]:
+            if 0 <= t - bt < 0.16:
+                p["blink"] = 1 - abs((t - bt) / 0.08 - 1)
+        p["breathe"] = 0.5 + 0.5 * math.sin(t * 2 * math.pi / 3.6 + len(who))
+        nod = tracks["nod_" + who][f]
+        p["head_dy"] = p.get("head_dy", 0) + 5 * nod
+        p["tilt"] = p.get("tilt", 0) + 1.5 * math.sin(t * 0.9 + len(who)) + 1.5 * nod
+        P[who] = p
+    return beat, P
+
+
+def render_hat(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["mom"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat = next((b for b in ep["beats"] if b["s0"] <= t < b["s1"]), ep["beats"][-1])
+    a, b = CAMS_HAT[beat["cam"]]
+    u = min(1.0, (t - beat["s0"]) / max(0.01, beat["s1"] - beat["s0"]))
+    u = ease(u) if beat["cam"] in ("mom_push", "tag") else u
+    cx, cy, z = (lerp(a[i], b[i], u) for i in range(3))
+    c = surf.getCanvas()
+    c.clear(skia.ColorBLACK)
+    c.save()
+    c.translate(T.W / 2, T.H / 2)
+    c.scale(z, z)
+    c.translate(-cx, -cy)
+    ink = T.Ink(c, zoom=z, lw=6.0)
+    key = int(tc * TWOS) % 3
+    if beat["cam"] == "tag":
+        T.boil(key, 0.9 / z)
+        porch_night(ink, t)
+        T.boil(key, 1.7 / z)
+        pc = {**P["chad"], "open": 0.0}
+        chad(ink, 540, 1500, pc)
+        T.boil(key, 1.7 / z)
+        hx = 540 + pc.get("head_dx", 0)
+        hy = 1500 - 330 - pc["breathe"] * 4 - 168 + pc.get("head_dy", 0)
+        beanie(ink, hx + 6, hy - 160, 0.30, rot=-7)          # ten percent of a hat
+        tt = t - beat["t0"]
+        for k0 in (0.35, 1.65):                               # his breath in the cold
+            v = (tt - k0) / 1.1
+            if 0 <= v < 1:
+                ink.fill(T.ellipse(hx + 30 + 120 * v, hy + 80 - 50 * v, 18 + 60 * v, 12 + 40 * v), "#f4f7ff",
+                         a=0.38 * (1 - v), blur=14)
+        T.boil(key, 0.0)
+        porch_light(ink, t)
+    else:
+        T.boil(key, 0.9 / z)
+        entryway(ink, t)
+        T.boil(key, 1.7 / z)
+        chad(ink, 790, 1190, P["chad"])
+        T.boil(key, 1.7 / z)
+        mom(ink, 270, 1490, P["mom"])
+        T.boil(key, 0.0)
+        entry_light(ink, t)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+
+# ------------------------------------------------------------------ Tree Lot (Dec 5): the friend balks at the price
+
+# Script: render_cutscene.EPISODES["chad_treelot"]. A tree lot at night under swaying bulb strings. The friend reads a
+# $90 tag; the chad, in a tee on a hay bale, says the tree is about seven years old (NCTA via the Old Farmer's
+# Almanac). The big moment, "Some take fifteen", gets a gust (the bulbs swing, the light moves) and the one pull-back
+# to the wide rows. The friend gets the last word. Tag: the chad, hand on heart, pays the tree his respects.
+_WIND = "Epic Stock Media - Public Spaces - Storms Lakes Parks and Rural Nature Exteriors/AMBPark_Berlin City Humboldthain Park Strong Wind On Trees Foliage Traffic Wash 03_ESM_CPS.wav"
+_CLOTH = "InMotionAudio - Foley T-Shirt/FOLYClth_ClothMovement24_InMotionAudio_FoleyT-Shirt.wav"
+EPISODES["toon_treelot"] = {
+    "voice_from": "chad_treelot",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "treelot",
+    "chars": ("friend", "chad"),
+    "hook": "buying a christmas tree\nwith the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_CLOTH, 0.1, 0.35, 0.0, 0.5]],
+    "beats": [
+        {"who": "friend", "cam": "friend_open", "key": "tree",
+         "friend": {"arms": "tag", "look": (0.6, 0.6), "brow": 0.9, "lid": 0.0, "turn": 0.3},
+         "chad": {"arms": "rest", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "seven",
+         "chad": {"turn": -0.4, "lean": 0.2}, "friend": {"look": (0.9, -0.2), "brow": 0.4}},
+        {"who": "friend", "cam": "friend", "friend": {"arms": "palms", "brow": 0.0, "lid": 0.45, "look": (0.9, -0.1)}},
+        {"who": "chad", "cam": "pull", "key": "fifteen", "gust": True,
+         "chad": {"arms": "wave", "turn": -0.2}, "friend": {"arms": "rest", "lid": 0.2, "look": (-0.6, -0.4)},
+         "sfx": [[_WIND, 0.0, 0.07, 4.0, 3.0]]},
+        {"who": "friend", "cam": "friend", "friend": {"arms": "rest", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.2)},
+         "chad": {"arms": "rest"}},
+        {"who": "chad", "cam": "chad", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "friend": {"lid": 0.6, "brow": -0.2}},
+        {"who": "friend", "cam": "friend_push", "key": "job",
+         "friend": {"arms": "point", "lid": 0.35, "brow": 0.2, "smile": 0.1, "look": (1.0, -0.2)}, "chad": {"arms": "rest"}},
+        {"stunt": 2.0, "cam": "tag", "lead": 0.45, "chad": {"arms": "chest", "turn": -0.8, "lean": -0.3},
+         "friend": {"arms": "rest", "lid": 0.6, "look": (1.0, 0.0)}},
+    ],
+    "tail": 0.15,
+}
+
+FRIEND_AT = (300, 1640)
+CHAD_SEAT = (810, 1220)
+CAMS_TREE = {"friend_open": ((390, 740, 1.7), (392, 730, 1.76)),
+             "chad": ((800, 820, 2.0), (802, 810, 2.06)),
+             "friend": ((320, 760, 1.9), (322, 750, 1.96)),
+             "pull": ((790, 800, 2.0), (540, 980, 1.0)),
+             "friend_push": ((330, 720, 1.8), (310, 650, 2.35)),
+             "tag": ((500, 1000, 1.0), (560, 980, 1.1))}
+
+
+def render_treelot(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["friend"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat = next((b for b in ep["beats"] if b["s0"] <= t < b["s1"]), ep["beats"][-1])
+    a, b = CAMS_TREE[beat["cam"]]
+    u = min(1.0, (t - beat["s0"]) / max(0.01, beat["s1"] - beat["s0"]))
+    u = ease(u) if beat["cam"] in ("pull", "friend_push", "tag") else u
+    cx, cy, z = (lerp(a[i], b[i], u) for i in range(3))
+    gust = 0.0
+    for bb in ep["beats"]:
+        if bb.get("gust"):
+            gust = max(0.0, min(1.0, (t - bb["s0"]) / 0.4)) * max(0.0, min(1.0, (bb["s1"] + 1.2 - t) / 1.2))
+    if not hasattr(render_treelot, "fonts"):
+        render_treelot.fonts = (common.font("Bricolage-700", 44), common.font("Bricolage-800", 40))
+    board_f, tag_f = render_treelot.fonts
+    c = surf.getCanvas()
+    c.clear(skia.ColorBLACK)
+    c.save()
+    c.translate(T.W / 2, T.H / 2)
+    c.scale(z, z)
+    c.translate(-cx, -cy)
+    ink = T.Ink(c, zoom=z, lw=6.0)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    tree_lot(ink, t, gust, font=board_f)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_SEAT[0], CHAD_SEAT[1], P["chad"])
+    T.boil(key, 1.7 / z)
+    pf = P["friend"]
+    friend(ink, FRIEND_AT[0], FRIEND_AT[1], pf)
+    # the $90 tag: in his hand while he reads it, otherwise back on the propped tree's branch
+    wx, wy = pf["wR"]
+    held = pf.get("hR") == "fist" and wy < -600
+    sw = 6 * math.sin(t * 2.2)
+    if held:
+        price_tag(ink, FRIEND_AT[0] + wx + 30, FRIEND_AT[1] + wy + 30, sw * 0.5, "$90", tag_f)
+    else:
+        price_tag(ink, 64, 1150, sw, "$90", tag_f)
+    T.boil(key, 0.0)
+    tree_lot_light(ink, t, gust)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+def main():
+    name = sys.argv[1]
+    mode = sys.argv[2] if len(sys.argv) > 2 else "video"
+    ep = EPISODES[name]
+    x, duration = build_timeline(ep, name)
+    tracks = make_tracks(ep, x, duration)
+    rf = globals()["render_" + ep["render"]] if ep.get("render") else render_frame
+    out_dir = os.path.join(HERE, "out", name)
+    surf = T.surface()
+    if mode == "stills":
+        from PIL import Image
+        for i, b in enumerate(ep["beats"]):
+            t = (b["s0"] + b["s1"]) / 2 if "stunt" in b else (b["t0"] + b["t1"]) / 2
+            rf(ep, t, int(t * FPS), tracks, surf)
+            Image.fromarray(T.grade(T.to_array(surf))).save(os.path.join(out_dir, f"beat{i}.png"))
+        print("stills in", out_dir)
+        return
+    if mode in ("at", "stunt"):                    # frames at given times, or through the stunt
+        from PIL import Image
+        if mode == "stunt":
+            st = next(b for b in ep["beats"] if "stunt" in b)
+            times = [st["t0"] + d for d in (0.1, 0.2, 0.28, 0.34, 0.4, 0.5, 0.7, 1.1)]
+        else:
+            times = [float(a) for a in sys.argv[3:]]
+        for t in times:
+            rf(ep, t, int(t * FPS), tracks, surf)
+            Image.fromarray(T.grade(T.to_array(surf))).save(os.path.join(out_dir, f"at_{t:.2f}.png"))
+        print("frames at", [round(t, 2) for t in times], "in", out_dir)
+        return
+    wav = os.path.join(out_dir, f"{name}.wav")
+    common.master_wav(mix(ep, x, duration), wav, duration)
+    mp4 = os.path.join(out_dir, f"{name}.mp4")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{T.W}x{T.H}",
+           "-r", str(FPS), "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+           "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart",
+           "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", mp4]
+    enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    n = int(duration * FPS)
+    for f in range(n):
+        rf(ep, f / FPS, f, tracks, surf)
+        enc.stdin.write(T.grade(T.to_array(surf)).tobytes())
+    enc.stdin.close()
+    enc.wait()
+    print(f"{mp4}  {duration:.1f} s, {n} frames")
+
+
+if __name__ == "__main__":
+    main()

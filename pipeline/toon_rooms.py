@@ -1,0 +1,425 @@
+"""Rooms for toon2d (Dec 2 2026). Drawn in the wide shot's coordinates (1080 x 1920), lit from a source the audience
+can name (ops/director.md): here a low evening sun through half-open blinds.
+"""
+import math
+import numpy as np
+import skia
+from toon2d import (smooth, poly, ellipse, rrect, moved, minus, inter, union, lin, lin_a, radial, col, mix,
+                    shade_of, lift, INK)
+
+LINE_BG = (0.30, 0.22, 0.20)      # background linework is brown and thinner than the characters'
+ROD_X = 262                       # the height rod (the human-flag gag hangs off it)
+
+
+def exam_room(ink, t=0.0):
+    c = ink.c
+    bl = lambda p, k=0.55: ink.line(p, k, LINE_BG)
+    FLOOR = 1180
+    # back wall, warm mint, darker toward the corners
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, FLOOR), (-400, FLOOR)]), "#cbd6bf",
+             shader=lin(0, 0, 1080, 0, ["#aebda7", "#d6dfc8", "#cdd7c0", "#a9b6a2"], [0, 0.4, 0.62, 1]))
+    # wainscot + chair rail
+    ink.fill(poly([(-400, 900), (1480, 900), (1480, FLOOR), (-400, FLOOR)]), "#93a990",
+             shader=lin(0, 900, 0, FLOOR, ["#9db29a", "#7f957d"]))
+    ink.part(poly([(-400, 884), (1480, 884), (1480, 906), (-400, 906)]), "#e8e2cf", k=0.5, shade=0.0, line_color=LINE_BG)
+    # floor: speckled vinyl tiles in perspective
+    ink.fill(poly([(-400, FLOOR), (1480, FLOOR), (1480, 2400), (-400, 2400)]), "#d8d0bd",
+             shader=lin(0, FLOOR, 0, 1920, ["#c7bea9", "#ddd5c2"]))
+    vx, vy = 540, 640
+    for i in range(-14, 15):
+        x0 = 540 + i * 150
+        ink.line(poly([(vx + (x0 - vx) * 0.0 + (x0 - vx) * (FLOOR - vy) / (2400 - vy), FLOOR), (x0, 2400)], closed=False),
+                 0.3, "#b3a991")
+    y = FLOOR
+    step = 40
+    while y < 2000:
+        ink.line(poly([(-400, y), (1480, y)], closed=False), 0.3, "#b3a991")
+        step *= 1.32
+        y += step
+    ink.fill(poly([(-400, FLOOR), (1480, FLOOR), (1480, FLOOR + 14), (-400, FLOOR + 14)]), "#6f6656")   # baseboard
+
+    # window with the evening outside
+    wx0, wy0, wx1, wy1 = 300, 250, 720, 760
+    sky = poly([(wx0, wy0), (wx1, wy0), (wx1, wy1), (wx0, wy1)])
+    ink.fill(sky, "#f3b46b", shader=lin(0, wy0, 0, wy1, ["#e98d6a", "#f5b66d", "#fbd99a"], [0, 0.55, 1]))
+    ink.fill(ellipse(560, 690, 70, 70), "#fff1c4", blur=30)
+    ink.fill(ellipse(560, 690, 34, 34), "#fff6da")
+    c.save()
+    c.clipPath(sky, doAntiAlias=True)
+    roofs = poly([(wx0, 700), (360, 700), (360, 640), (430, 600), (500, 640), (500, 690), (610, 690), (610, 620),
+                  (660, 620), (660, 600), (700, 600), (700, 650), (wx1, 650), (wx1, wy1), (wx0, wy1)])
+    ink.fill(roofs, "#8a5a62")
+    tree = smooth([(640, 760), (622, 560), (650, 470), (700, 430), (760, 470), (770, 560), (740, 760)])
+    ink.fill(tree, "#6d4b57")
+    # leaves drift down past the window on a loop
+    rng = np.random.default_rng(5)
+    for i in range(7):
+        ph = (t * 0.08 + i / 7) % 1
+        lx = wx0 + 40 + rng.uniform(0, 340) + 20 * math.sin(t * 1.3 + i)
+        ly = wy0 + ph * (wy1 - wy0)
+        leaf = ellipse(lx, ly, 7, 4)
+        m = skia.Matrix()
+        m.setRotate(t * 90 + i * 40, lx, ly)
+        leaf.transform(m)
+        ink.fill(leaf, ["#c4572e", "#d9822b", "#a8432f"][i % 3])
+    c.restore()
+    # blinds: the top third drawn down, slats tilted open
+    for i in range(9):
+        yy = wy0 + 8 + i * 20
+        ink.part(poly([(wx0 - 4, yy), (wx1 + 4, yy), (wx1 + 4, yy + 11), (wx0 - 4, yy + 11)]), "#efe8d6", k=0.35,
+                 shade=0.0, line_color=LINE_BG)
+    ink.part(poly([(wx0 - 10, wy0 + 186), (wx1 + 10, wy0 + 186), (wx1 + 10, wy0 + 200), (wx0 - 10, wy0 + 200)]),
+             "#e2dac6", k=0.5, shade=0.0, line_color=LINE_BG)
+    ink.line(poly([(wx1 - 30, wy0 + 200), (wx1 - 30, wy0 + 330)], closed=False), 0.4, LINE_BG)
+    # frame
+    frame = minus(poly([(wx0 - 22, wy0 - 22), (wx1 + 22, wy0 - 22), (wx1 + 22, wy1 + 30), (wx0 - 22, wy1 + 30)]), sky)
+    ink.part(frame, "#f2ede0", k=0.6, shade=0.0, line_color=LINE_BG)
+    ink.line(poly([(510, wy0), (510, wy1)], closed=False), 1.6, "#f2ede0")
+    ink.line(poly([(510 - 7, wy0 + 200), (510 - 7, wy1)], closed=False), 0.35, LINE_BG)
+    ink.part(poly([(wx0 - 40, wy1 + 20), (wx1 + 40, wy1 + 20), (wx1 + 40, wy1 + 44), (wx0 - 40, wy1 + 44)]), "#f2ede0",
+             k=0.6, shade=0.0, line_color=LINE_BG)
+    ink.part(rrect(560, wy1 - 34, 600, wy1 + 20, 6), "#c77d52", k=0.5, shade=0.15, line_color=LINE_BG)     # a little pot
+    ink.part(smooth([(566, wy1 - 34), (560, wy1 - 80), (580, wy1 - 60), (596, wy1 - 92), (594, wy1 - 34)]), "#6f9a5a",
+             k=0.5, shade=0.15, line_color=LINE_BG)
+
+    # upper cabinets, right
+    ink.part(poly([(760, 210), (1180, 210), (1180, 520), (760, 520)]), "#ece4d0", k=0.6, shade=0.0, line_color=LINE_BG)
+    for x in (760, 900, 1040):
+        bl(poly([(x + 10, 222), (x + 130, 222), (x + 130, 508), (x + 10, 508)]), 0.45)
+        ink.part(rrect(x + 112, 440, x + 120, 480, 3), "#9a9a9a", k=0.4, shade=0.2, line_color=LINE_BG)
+    ink.fill(poly([(760, 520), (1180, 520), (1180, 546), (760, 546)]), "#000000", a=0.12, blur=10)
+    # counter behind the table
+    ink.part(poly([(820, 860), (1180, 860), (1180, FLOOR), (820, FLOOR)]), "#e3dac4", k=0.6, shade=0.0, line_color=LINE_BG)
+    ink.part(poly([(800, 840), (1180, 840), (1180, 866), (800, 866)]), "#c9bfa6", k=0.6, shade=0.0, line_color=LINE_BG)
+    ink.part(rrect(860, 760, 940, 842, 8), "#e9eef2", k=0.5, shade=0.12, line_color=LINE_BG)            # glove box
+    for i in range(3):
+        ink.fill(ellipse(886 + i * 16, 776, 8, 5), "#7fb0d8")
+    ink.part(rrect(966, 770, 1000, 842, 10), "#d8ecf0", k=0.5, shade=0.15, line_color=LINE_BG)          # swab jar
+    for i in range(5):
+        ink.line(poly([(974 + i * 6, 774), (972 + i * 6, 746)], closed=False), 0.35, "#f6f3ea")
+        ink.fill(ellipse(972 + i * 6, 744, 3.5, 3.5), "#ffffff")
+
+    # left wall: BMI chart, a framed diploma, the height rod, sanitizer
+    ink.part(poly([(40, 300), (250, 296), (252, 620), (42, 624)]), "#fbf7ea", k=0.6, shade=0.0, line_color=LINE_BG)
+    bands = ["#7fb6d9", "#8cc47a", "#f1cf5f", "#ef9a52", "#d9604e"]
+    for i, b in enumerate(bands):
+        ink.fill(poly([(60, 380 + i * 44), (232, 380 + i * 44), (232, 418 + i * 44), (60, 418 + i * 44)]), b)
+    ink.fill(rrect(66, 322, 226, 360, 4), "#3c5a7a")
+    ink.part(poly([(70, 680), (230, 680), (230, 800), (70, 800)]), "#5a3d2b", k=0.5, shade=0.0, line_color=LINE_BG)
+    ink.part(poly([(84, 694), (216, 694), (216, 786), (84, 786)]), "#f4ecd5", k=0.3, shade=0.0, line_color=LINE_BG)
+    for i in range(4):
+        ink.line(poly([(100, 720 + i * 16), (200, 720 + i * 16)], closed=False), 0.3, "#9b8b70")
+    rod_x = ROD_X
+    ink.part(poly([(rod_x - 9, 290), (rod_x + 9, 290), (rod_x + 9, FLOOR), (rod_x - 9, FLOOR)]), "#c8cdd2", k=0.5,
+             shade=0.25, line_color=LINE_BG)
+    ink.part(poly([(rod_x - 10, 330), (rod_x + 110, 330), (rod_x + 110, 344), (rod_x - 10, 344)]), "#aeb4bb", k=0.5,
+             shade=0.2, line_color=LINE_BG)
+    ink.part(rrect(rod_x - 60, FLOOR - 16, rod_x + 60, FLOOR + 20, 6), "#555a60", k=0.5, shade=0.2, line_color=LINE_BG)
+    ink.part(rrect(16, 520, 60, 600, 8), "#dfe9ef", k=0.5, shade=0.15, line_color=LINE_BG)
+
+    sun_stripes(ink, t)
+    # exam table: cabinet base, teal pad, paper roll
+    ink.part(poly([(560, 1230), (1010, 1230), (1010, 1470), (560, 1470)]), "#ebe5d8", k=0.6, shade=0.0, line_color=LINE_BG)
+    for x in (580, 800):
+        bl(poly([(x, 1250), (x + 200, 1250), (x + 200, 1360), (x, 1360)]), 0.4)
+        ink.part(rrect(x + 80, 1296, x + 120, 1306, 3), "#9a9a9a", k=0.35, shade=0.2, line_color=LINE_BG)
+    ink.fill(poly([(560, 1470), (1010, 1470), (1030, 1500), (540, 1500)]), "#000000", a=0.22, blur=14)
+    pad = rrect(530, 1160, 1040, 1240, 26)
+    ink.part(pad, "#5f8aa3", k=0.8, shade=0.10, line_color=INK)
+    paper = poly([(640, 1160), (930, 1160), (950, 1240), (620, 1240)])
+    ink.fill(inter(paper, pad), "#f8f5ec")
+    ink.line(inter(paper, pad), 0.4, LINE_BG)
+    # step stool in front of the table
+    ink.part(poly([(640, 1470), (880, 1470), (900, 1560), (620, 1560)]), "#dcd5c6", k=0.6, shade=0.06, line_color=LINE_BG)
+    ink.part(poly([(620, 1548), (900, 1548), (900, 1566), (620, 1566)]), "#3b3b40", k=0.5, shade=0.0, line_color=LINE_BG)
+
+
+def sun_stripes(ink, t=0.0, strength=1.0):
+    """Sun through the half-open blinds lands on the right wall, the cabinets and the floor in slanted stripes."""
+    for i in range(7):
+        y0 = 470 + i * 38
+        shaft = poly([(780, y0 - 60), (1180, y0 - 140), (1180, y0 - 118), (780, y0 - 42)])
+        ink.fill(shaft, "#ffd596", a=0.55 * strength, blur=5, mode=skia.BlendMode.kScreen)
+    for i in range(5):
+        x0 = 520 + i * 70
+        patch = poly([(x0, 1200), (x0 + 36, 1200), (x0 + 120, 1500), (x0 + 60, 1500)])
+        ink.fill(patch, "#ffd596", a=0.35 * strength, blur=6, mode=skia.BlendMode.kScreen)
+
+
+def evening_light(ink, t=0.0, strength=1.0):
+    """After the characters: warm bloom round the window, and the room falls off into cool shadow at the edges."""
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)]), "#ffd9a0", a=0.0,
+             shader=radial(510, 520, 620, [("#ffd9a0", 0.28 * strength), ("#ffd9a0", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)]), "#000000", a=0.0,
+             shader=radial(560, 820, 1150, [("#000000", 0.0), ("#20122a", 0.55)], [0.35, 1.0]))
+    # the room is lit by the low sun: amber multiply everywhere, deeper away from the window
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)]), "#ffffff", a=1.0,
+             shader=radial(520, 560, 1400, [("#fff1dc", 1.0), ("#f2c99a", 1.0), ("#c48f7a", 1.0)], [0.0, 0.55, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ front entry at night (Dec 3, toon_hat)
+
+DOOR = (410, 300, 670, 1180)       # the front door in the back wall; its glass shows the snow outside
+LAMP = (880, 360)                  # warm wall lamp, right
+
+
+def _snow(ink, t, x0, y0, x1, y1, n=60, seed=9, size=(2.5, 6.0), speed=(60, 140), a=0.9):
+    rng = np.random.default_rng(seed)
+    for i in range(n):
+        sx, ph, sp, r = rng.uniform(x0, x1), rng.uniform(0, 1), rng.uniform(*speed), rng.uniform(*size)
+        y = y0 + ((ph * (y1 - y0) + t * sp) % (y1 - y0))
+        x = sx + 14 * math.sin(t * 0.9 + i)
+        ink.fill(ellipse(x, y, r, r), "#f4f7ff", a=a)
+
+
+def entryway(ink, t=0.0):
+    """A front hall at night: green front door with snow falling past its glass, coat hooks, a bench, a runner,
+    and a warm wall lamp. The cold door light and the warm lamp are the two named sources."""
+    bl = lambda p, k=0.55: ink.line(p, k, LINE_BG)
+    FLOOR = 1180
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, FLOOR), (-400, FLOOR)]), "#e6d6b8",
+             shader=lin(0, 0, 1080, 0, ["#cdb999", "#ead9bb", "#e2cfae", "#c5b090"], [0, 0.45, 0.7, 1]))
+    for i in range(-6, 22):                                            # wallpaper stripes
+        x = i * 64
+        ink.fill(poly([(x, -400), (x + 22, -400), (x + 22, FLOOR), (x, FLOOR)]), "#d9c39f", a=0.35)
+    ink.fill(poly([(-400, 860), (1480, 860), (1480, FLOOR), (-400, FLOOR)]), "#f1ebdd",
+             shader=lin(0, 860, 0, FLOOR, ["#f3eee2", "#ddd4c2"]))                    # wainscot
+    for x in range(-380, 1480, 150):
+        bl(rrect(x + 14, 890, x + 136, FLOOR - 20, 6), 0.35)
+    ink.part(poly([(-400, 846), (1480, 846), (1480, 866), (-400, 866)]), "#efe7d4", k=0.5, shade=0.0, line_color=LINE_BG)
+    # wood floor in perspective, a runner to the door
+    ink.fill(poly([(-400, FLOOR), (1480, FLOOR), (1480, 2400), (-400, 2400)]), "#9a6a45",
+             shader=lin(0, FLOOR, 0, 1920, ["#83583a", "#a97650"]))
+    vx, vy = 540, 640
+    for i in range(-12, 13):
+        x0 = 540 + i * 120
+        ink.line(poly([(vx + (x0 - vx) * (FLOOR - vy) / (2400 - vy), FLOOR), (x0, 2400)], closed=False), 0.3, "#6f4a31")
+    rug = poly([(470, FLOOR + 4), (610, FLOOR + 4), (760, 1920), (320, 1920)])
+    ink.part(rug, "#7d2f36", k=0.5, shade=0.0, line_color=LINE_BG)
+    ink.line(poly([(500, FLOOR + 20), (580, FLOOR + 20), (700, 1900), (380, 1900)]), 0.5, "#d8b26a")
+    ink.fill(poly([(-400, FLOOR), (1480, FLOOR), (1480, FLOOR + 16), (-400, FLOOR + 16)]), "#5b4330")
+    # the door
+    dx0, dy0, dx1, dy1 = DOOR
+    ink.part(poly([(dx0 - 26, dy0 - 26), (dx1 + 26, dy0 - 26), (dx1 + 26, dy1), (dx0 - 26, dy1)]), "#f3ede0", k=0.6,
+             shade=0.0, line_color=LINE_BG)
+    ink.part(poly([(dx0, dy0), (dx1, dy0), (dx1, dy1), (dx0, dy1)]), "#2f5148", k=0.8, shade=0.05)
+    gx0, gy0, gx1, gy1 = dx0 + 40, dy0 + 40, dx1 - 40, dy0 + 300
+    glass = poly([(gx0, gy0), (gx1, gy0), (gx1, gy1), (gx0, gy1)])
+    ink.fill(glass, "#1d2b4a", shader=lin(0, gy0, 0, gy1, ["#16203a", "#2c4068", "#4d6491"]))
+    c = ink.c
+    c.save()
+    c.clipPath(glass, doAntiAlias=True)
+    ink.fill(ellipse(gx1 - 30, gy0 + 60, 70, 70), "#ffbf6b", a=0.55, blur=26)          # a streetlight far off
+    ink.fill(poly([(gx0, gy1 - 50), (gx1, gy1 - 80), (gx1, gy1), (gx0, gy1)]), "#dfe8f6")  # snow on the yard
+    ink.fill(smooth([(gx0 + 10, gy1 - 40), (gx0 + 40, gy1 - 150), (gx0 + 70, gy1 - 45)]), "#1a2540")    # a pine
+    _snow(ink, t, gx0, gy0, gx1, gy1, n=40, size=(1.5, 3.5))
+    c.restore()
+    ink.line(glass, 0.8)
+    ink.line(poly([((gx0 + gx1) / 2, gy0), ((gx0 + gx1) / 2, gy1)], closed=False), 1.2, "#f3ede0")
+    ink.line(poly([(gx0, (gy0 + gy1) / 2), (gx1, (gy0 + gy1) / 2)], closed=False), 1.2, "#f3ede0")
+    for (a0, b0, a1, b1) in ((dx0 + 40, dy0 + 360, dx1 - 40, dy0 + 600), (dx0 + 40, dy0 + 640, dx1 - 40, dy1 - 40)):
+        ink.part(poly([(a0, b0), (a1, b0), (a1, b1), (a0, b1)]), "#2a483f", k=0.5, shade=0.12)
+    ink.part(ellipse(dx1 - 34, dy0 + 520, 13, 13), "#d4a84a", k=0.6, shade=0.2, hi=0.1)          # brass knob
+    ink.part(rrect(dx1 - 40, dy0 + 470, dx1 - 28, dy0 + 500, 4), "#d4a84a", k=0.4, shade=0.2)
+    # coat hooks, left: a puffer and a scarf
+    ink.part(poly([(20, 470), (330, 470), (330, 500), (20, 500)]), "#7a5236", k=0.5, shade=0.1, line_color=LINE_BG)
+    for hx in (70, 170, 270):
+        ink.part(ellipse(hx, 512, 9, 9), "#c9a24a", k=0.4, shade=0.2)
+    ink.part(smooth([(150, 508), (95, 540), (78, 700), (90, 830), (250, 830), (262, 700), (246, 540), (190, 508)]),
+             "#2d3b5c", k=0.7, shade=0.08, hi=0.03)
+    for k in range(5):
+        ink.line(smooth([(84, 580 + k * 50), (170, 590 + k * 50), (256, 580 + k * 50)], closed=False), 0.35, "#1f2a44")
+    ink.part(smooth([(262, 508), (248, 560), (256, 760), (286, 780), (300, 560), (280, 508)]), "#d9a441", k=0.6, shade=0.1)
+    # wall lamp, right, and a little console with a key bowl
+    lx, ly = LAMP
+    ink.part(rrect(lx - 10, ly - 10, lx + 10, ly + 60, 4), "#3b3b40", k=0.5, shade=0.1)
+    ink.fill(ellipse(lx, ly + 10, 90, 90), "#ffd08a", a=0.6, blur=30)
+    ink.part(smooth([(lx - 44, ly + 20), (lx - 30, ly - 40), (lx + 30, ly - 40), (lx + 44, ly + 20)]), "#f6e2b8", k=0.6,
+             shade=0.05)
+    ink.part(poly([(760, 760), (1060, 760), (1060, 784), (760, 784)]), "#7a5236", k=0.5, shade=0.1, line_color=LINE_BG)
+    ink.part(smooth([(860, 760), (874, 730), (940, 730), (954, 760)]), "#5f8aa3", k=0.5, shade=0.1)
+    ink.line(smooth([(900, 736), (912, 716), (926, 734)], closed=False), 0.6, "#c9a24a")      # keys
+    # the bench under the chad (seat at y 1190), shoes under it
+    ink.part(poly([(560, 1186), (1040, 1186), (1040, 1226), (560, 1226)]), "#8a5c3c", k=0.8, shade=0.1, hi=0.03)
+    for bx in (590, 1000):
+        ink.part(poly([(bx - 14, 1226), (bx + 14, 1226), (bx + 14, 1490), (bx - 14, 1490)]), "#734b31", k=0.6, shade=0.15)
+
+
+def entry_light(ink, t=0.0):
+    """Warm lamp pool on the right, cold snow light through the door glass onto the runner, cool falloff at the
+    edges, then a warm-to-cool multiply over everything."""
+    lx, ly = LAMP
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffd59a", a=0.0, shader=radial(lx, ly + 40, 700, [("#ffcf8a", 0.30), ("#ffcf8a", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    dx0, dy0, dx1, dy1 = DOOR
+    ink.fill(poly([(dx0 + 40, 1186), (dx1 - 40, 1186), (dx1 + 120, 1700), (dx0 - 120, 1700)]), "#8fb0e8", a=0.22,
+             blur=18, mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", a=0.0, shader=radial(600, 900, 1150, [("#000000", 0.0), ("#141a33", 0.55)], [0.35, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#b9c4e6", "#efe3d6", "#ffe7c4"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+def porch_night(ink, t=0.0):
+    """Outside the front door: blue-grey siding, the porch light overhead, snow coming down and on the rail."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#3c4d6b", shader=lin(0, 0, 0, 1920, ["#2b3954", "#4a5d80", "#36465f"], [0, 0.5, 1]))
+    for i in range(30):                                             # clapboard siding
+        y = -100 + i * 70
+        ink.line(poly([(-400, y), (1480, y)], closed=False), 0.45, "#26324a")
+        ink.fill(poly([(-400, y), (1480, y), (1480, y + 10), (-400, y + 10)]), "#ffffff", a=0.05)
+    ink.part(poly([(-260, 300), (330, 300), (330, 2400), (-260, 2400)]), "#2f5148", k=0.8, shade=0.0)  # the door, left
+    ink.part(poly([(-200, 380), (270, 380), (270, 700), (-200, 700)]), "#202c44", k=0.6, shade=0.0)       # its glass
+    ink.fill(poly([(-200, 380), (270, 380), (270, 700), (-200, 700)]), "#ffcf8a", a=0.35)                 # warm hall
+    ink.part(poly([(330, 290), (372, 290), (372, 2400), (330, 2400)]), "#e9e4d8", k=0.6, shade=0.1)       # trim
+    lx, ly = 770, 600
+    ink.part(rrect(lx - 30, ly - 60, lx + 30, ly + 40, 10), "#2a2a2e", k=0.7, shade=0.1)
+    ink.fill(ellipse(lx, ly, 26, 30), "#fff0c9")
+    ink.fill(ellipse(lx, ly, 170, 170), "#ffd08a", a=0.5, blur=40)
+    for k in range(3):                                              # snow piled on the porch rail
+        ink.part(rrect(330, 1260 + k * 4, 1300, 1300, 10), "#e8eefa", k=0.5, shade=0.0)
+    _snow(ink, t, -200, -200, 1300, 2200, n=70, seed=3, size=(2, 4.5), speed=(50, 110), a=0.75)
+
+
+def porch_light(ink, t=0.0):
+    """Over the chad: the porch light's warm cone from the upper right, snow in front of him, blue falloff."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffd59a", a=0.0, shader=radial(770, 600, 700, [("#ffcf8a", 0.38), ("#ffcf8a", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    _snow(ink, t, -200, -200, 1300, 2200, n=40, seed=12, size=(6, 11), speed=(90, 170), a=0.85)   # near flakes
+    ink.fill(full, "#000000", a=0.0, shader=radial(560, 980, 1000, [("#000000", 0.0), ("#0c1430", 0.6)], [0.3, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#a9b8e0", "#d9dcef", "#ffe2bf"], [0.0, 0.55, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ Christmas tree lot at night (Dec 5, toon_treelot)
+
+LOT_GROUND = 1150
+STRINGS = [   # bulb strings overhead: (x0, y0, x1, y1, sag, bulbs, phase)
+    (-300, 150, 1400, 210, 150, 16, 0.0),
+    (-300, 420, 1400, 360, 120, 15, 1.3),
+    (-200, 640, 1300, 680, 90, 13, 2.1),
+]
+BULB_COLS = ["#ffd27a", "#ffb35c", "#ffe7a8", "#ff9f6b"]
+
+
+def _fir(ink, x, y, h, w, color="#2f5a3d", netted=False, snow=True):
+    """A fir: three stacked tiers, or a netted one (narrow, wrapped, criss-cross twine)."""
+    bl = lambda p, k=0.5: ink.line(p, k, LINE_BG)
+    ink.part(poly([(x - 10, y), (x + 10, y), (x + 10, y + 40), (x - 10, y + 40)]), "#5a3c26", k=0.5, shade=0.1,
+             line_color=LINE_BG)
+    if netted:
+        body = smooth([(x, y - h), (x + w * 0.22, y - h * 0.7), (x + w * 0.3, y - h * 0.3), (x + w * 0.26, y),
+                       (x - w * 0.26, y), (x - w * 0.3, y - h * 0.3), (x - w * 0.22, y - h * 0.7)], corners={0})
+        ink.part(body, color, k=0.6, shade=0.1, line_color=LINE_BG)
+        c = ink.c
+        c.save()
+        c.clipPath(body, doAntiAlias=True)
+        for k in range(-8, 9):
+            ink.line(poly([(x + k * 26 - 120, y - h), (x + k * 26 + 120, y)], closed=False), 0.25, "#d8cfb8")
+            ink.line(poly([(x + k * 26 + 120, y - h), (x + k * 26 - 120, y)], closed=False), 0.25, "#d8cfb8")
+        c.restore()
+        return
+    for i in range(3):
+        top = y - h + i * h * 0.27
+        bot = top + h * 0.45
+        ww = w * (0.45 + 0.3 * i) / 1.05
+        tier = smooth([(x, top), (x + ww * 0.5, bot - 10), (x + ww * 0.52, bot), (x - ww * 0.52, bot),
+                       (x - ww * 0.5, bot - 10)], corners={0, 2, 3})
+        ink.part(tier, color, k=0.6, shade=0.12, line_color=LINE_BG)
+        if snow:
+            ink.fill(smooth([(x - ww * 0.12, top + h * 0.12), (x, top + 4), (x + ww * 0.18, top + h * 0.1),
+                             (x + ww * 0.05, top + h * 0.16)]), "#eef3fb", a=0.85)
+
+
+def bulb_sway(t, gust=0.0):
+    return 10 * math.sin(t * 1.3) + 34 * gust * math.sin(t * 5.0)
+
+
+def _strings(ink, t, gust, glow_only=False):
+    for (x0, y0, x1, y1, sag, n, ph) in STRINGS:
+        sw = bulb_sway(t + ph, gust)
+        pts = []
+        for i in range(41):
+            u = i / 40
+            x = x0 + (x1 - x0) * u + sw * math.sin(math.pi * u)
+            y = y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)
+            pts.append((x, y))
+        if not glow_only:
+            ink.line(smooth(pts, closed=False), 0.5, "#1a1a1e")
+        for j in range(1, n):
+            u = j / n
+            k = int(u * 40)
+            bx, by = pts[k]
+            cl = BULB_COLS[j % len(BULB_COLS)]
+            if glow_only:
+                ink.fill(ellipse(bx, by + 16, 60, 60), cl, a=0.22, blur=30, mode=skia.BlendMode.kScreen)
+            else:
+                ink.fill(ellipse(bx, by + 14, 9, 13), cl)
+                ink.fill(ellipse(bx, by + 14, 22, 22), cl, a=0.6, blur=10)
+
+
+def tree_lot(ink, t=0.0, gust=0.0, font=None):
+    """An outdoor tree lot at night: navy sky, a far row of firs, rows of netted trees leaning on wooden rails, a hut
+    with a glowing hand-painted price board, packed snow, bare-bulb strings overhead (the named, moving light)."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#16203a", shader=lin(0, -400, 0, LOT_GROUND, ["#0b1126", "#1c2a4d", "#3a3f5e"], [0, 0.7, 1]))
+    ink.fill(ellipse(540, LOT_GROUND, 900, 180), "#e59a5a", a=0.18, blur=60)          # far town glow
+    for i in range(14):                                                               # the far row, dark
+        _fir(ink, -340 + i * 140, LOT_GROUND + 10, 300 + 40 * math.sin(i * 1.7), 220, "#152a26", snow=False)
+    # ground: packed snow, trodden paths
+    ink.fill(poly([(-400, LOT_GROUND), (1480, LOT_GROUND), (1480, 2400), (-400, 2400)]), "#cfd8ea",
+             shader=lin(0, LOT_GROUND, 0, 1920, ["#a9b4cc", "#dfe6f3"]))
+    ink.fill(poly([(400, LOT_GROUND), (680, LOT_GROUND), (900, 1920), (180, 1920)]), "#9aa3b8", a=0.35, blur=20)
+    # the hut, back right: plank walls, a window and the price board lit by a bulb
+    hx0, hy0, hx1, hy1 = 760, 760, 1140, LOT_GROUND + 20
+    ink.part(poly([(hx0, hy0), (hx1, hy0), (hx1, hy1), (hx0, hy1)]), "#7a4a2e", k=0.6, shade=0.06, line_color=LINE_BG)
+    for k in range(1, 8):
+        ink.line(poly([(hx0 + k * 52, hy0), (hx0 + k * 52, hy1)], closed=False), 0.3, "#553220")
+    ink.part(poly([(hx0 - 30, hy0), (hx1 + 30, hy0), (hx1 + 10, hy0 - 70), (hx0 - 10, hy0 - 70)]), "#e9eef8", k=0.6,
+             shade=0.0, line_color=LINE_BG)                                             # snowy roof
+    bx0, by0, bx1, by1 = hx0 + 30, hy0 + 40, hx1 - 40, hy0 + 250
+    ink.part(poly([(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)]), "#26402f", k=0.7, shade=0.0, line_color=LINE_BG)
+    ink.fill(ellipse((bx0 + bx1) / 2, by0 - 10, 220, 120), "#ffd08a", a=0.35, blur=40)
+    if font is not None:
+        p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.96, 0.93, 0.84, 1))
+        for j, row in enumerate(("FRASER FIR  $90", "DOUGLAS  $75", "WREATHS  $30")):
+            ink.c.drawString(row, bx0 + 22, by0 + 64 + j * 66, font, p)
+    # rows of netted trees leaning on rails, left and right of the path
+    for side, xs in ((-1, (-260, -120, 20, 160)), (1, (600, 720))):
+        ink.part(poly([(xs[0] - 90, 980), (xs[-1] + 90, 980), (xs[-1] + 90, 1004), (xs[0] - 90, 1004)]), "#8a5c3c",
+                 k=0.6, shade=0.1, line_color=LINE_BG)
+        for k, x in enumerate(xs):
+            c = ink.c
+            c.save()
+            c.rotate(-6 * side + 3 * (k % 2), x, LOT_GROUND + 40)
+            _fir(ink, x, LOT_GROUND + 40, 470 + 30 * (k % 3), 260, ["#2f5a3d", "#36654a", "#2a503a"][k % 3], netted=True)
+            c.restore()
+    _strings(ink, t, gust)
+    for x in (-160, 1240):                                                            # string poles
+        ink.part(poly([(x - 14, 100), (x + 14, 100), (x + 14, LOT_GROUND + 60), (x - 14, LOT_GROUND + 60)]), "#5a3c26",
+                 k=0.6, shade=0.12, line_color=LINE_BG)
+    # hay bale the chad sits on (seat at y 1220)
+    ink.part(rrect(560, 1214, 1040, 1500, 26), "#d6b25e", k=0.9, shade=0.1, hi=0.04)
+    rng = np.random.default_rng(4)
+    for _ in range(70):
+        sx, sy = rng.uniform(580, 1020), rng.uniform(1230, 1490)
+        ink.line(poly([(sx, sy), (sx + rng.uniform(-20, 20), sy + rng.uniform(6, 24))], closed=False), 0.3, "#a7843c")
+    for yy in (1290, 1430):
+        ink.line(poly([(560, yy), (1040, yy)], closed=False), 0.6, "#7a5a2a")
+    # a fresh-cut tree propped beside the friend, the tag hangs off its branch
+    _fir(ink, 60, 1600, 820, 420, "#30623f")
+
+
+def tree_lot_light(ink, t=0.0, gust=0.0):
+    """After the characters: bulb glow (swaying with the strings), cold sky falloff at the edges, warm-to-cool grade."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    _strings(ink, t, gust, glow_only=True)
+    ink.fill(full, "#ffd59a", a=0.0, shader=radial(540 + bulb_sway(t, gust) * 2, 500, 900,
+                                                   [("#ffcf8a", 0.20), ("#ffcf8a", 0.0)]), mode=skia.BlendMode.kScreen)
+    _snow(ink, t, -200, -200, 1300, 2200, n=60, seed=21, size=(2.5, 6), speed=(50, 110), a=0.8)
+    ink.fill(full, "#000000", a=0.0, shader=radial(560, 980, 1100, [("#000000", 0.0), ("#0a1230", 0.6)], [0.35, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 0, 1920, ["#c7cfee", "#fff0dc", "#e3e3f2"], [0.0, 0.45, 1.0]),
+             mode=skia.BlendMode.kMultiply)
