@@ -34,10 +34,42 @@ def heard_ok(w, got):
     return w in got or bool(SAME.get(w, set()) & set(got))
 
 
+def spell_int(n):
+    """0 to 9999 as words ("five hundred", "twenty four")."""
+    n = int(n)
+    out = []
+    if n >= 1000:
+        out += spell(n // 1000) + ["thousand"]
+        n %= 1000
+        if not n:
+            return out
+    if n >= 100:
+        out += [ONES[n // 100], "hundred"]
+        n %= 100
+        if not n:
+            return out
+    return out + spell(n)
+
+
+def spoken(tok):
+    """One Whisper token as the words a person says (Dec 5): "500" -> five hundred, "0.08" -> point oh eight,
+    "24" -> twenty four, "50-pound" -> fifty pound. Anything else comes back as is."""
+    t = tok.lower().replace("’", "'")
+    m = re.fullmatch(r"(\d*)\.(\d+)", t)
+    if m:
+        a = spell_int(m.group(1)) if m.group(1) and int(m.group(1)) else []
+        return a + ["point"] + ["oh" if d == "0" else ONES[int(d)] for d in m.group(2)]
+    if re.fullmatch(r"\d+", t) and int(t) < 10000:
+        return spell_int(t)
+    return [t]
+
+
 def words(s):
     out = []
-    for w in re.findall(r"[a-z0-9']+", re.sub(r"\[[^\]]*\]", "", s).lower().replace("’", "'")):
-        out += spell(w) if w.isdigit() and int(w) < 100 else [w]
+    s = s.replace("%", " percent ")                    # Whisper writes "ten percent" as "10%"
+    s = re.sub(r"\[[^\]]*\]", "", s).lower().replace("’", "'").replace("-", " ")
+    for w in re.findall(r"\d*\.\d+|[a-z0-9']+", s):
+        out += spoken(w)
     return out
 
 

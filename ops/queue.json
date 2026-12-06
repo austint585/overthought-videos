@@ -1199,5 +1199,31 @@
     "permalink": "https://www.instagram.com/reel/DglsgnhuW2s/",
     "error": null,
     "media_id": "18221472676358511"
+  },
+  {
+    "id": "2026-12-06-chad-poinsettia",
+    "title": "Saw It On A Reel: Poinsettia",
+    "format": "2D cut-out (timely: poinsettia season)",
+    "video": "videos/2026-12-6_Poinsettia.mp4",
+    "caption": "A 50 pound kid would have to eat about 500 poinsettia leaves to reach a toxic dose. Send this to whoever moves it away from the baby every year. #christmas #poinsettia #funfacts",
+    "slot": "2026-12-06T12:30:00-05:00",
+    "trial": null,
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed"
+  },
+  {
+    "id": "2026-12-06-chad-all-nighter",
+    "title": "Saw It On A Reel: The All-Nighter",
+    "format": "2D cut-out (timely: the Sunday before finals week)",
+    "video": "videos/2026-12-6_The_All_Nighter.mp4",
+    "caption": "Staying awake 24 hours hits like a 0.10 blood alcohol, according to the CDC. Send this to whoever's pulling an all-nighter tonight. #finals #college #sleep",
+    "slot": "2026-12-06T20:30:00-05:00",
+    "trial": null,
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed"
   }
 ]

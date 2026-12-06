@@ -121,6 +121,46 @@ A kit is a reusable Blender scene plus its narration and overlay pass, so a new 
   - props held in hand (a chip bag, a notepad)
 
   The chad is the `uncle` spec there: shaggy blond chin-length hair, sunglasses, a black tee, track pants, white sneakers. `render_cutscene.py` episodes can set `"scene"`. Beats can pin to a reference's word timings with `"at"`. A beat's `"chorus"` adds pitch-shifted takes (kids), and `"pitch"` shifts a cast member's voice. Fifteen people render at about 3 to 4 s a frame.
+- **2D cartoon** (`toon2d.py`, `toon_cast.py`, `toon_rooms.py`, `toon_episode.py`, `scene_voice.py`, Dec 2): an adult-sitcom 2D look drawn in code with skia, no generation and no Blender. It was built against @imeatproxy, which Austin then said was the wrong account, so it's an option, not his chosen look. Austin, Dec 2: the MakeHuman people "look like they are out of garys mod" and the voices "sound like robots". Pieces:
+  - shapes from a few control points, cel shadows cut automatically from the light direction, soft gradient fills, one-width outlines, paper grain
+  - characters as functions with pose numbers (turn, mouth, lids, brows, tilt)
+  - the whole scene voiced in one Fish S3 Pro take (`scene_voice.py`)
+  - lip-sync from Whisper word times
+  - about 0.5 s a frame on the CPU
+
+  `python toon_episode.py <episode> stills` dumps a frame per beat. The first episode is `toon_checkup` (the posted Checkup script as an A/B).
+
+  Dec 3 night, after Austin's "Keep improving that 2d animation", it became the look in use. The acting pass added:
+  - line boil
+  - characters on twos
+  - key poses with overshoot, and listener reactions
+  - two-bone arms with gestures
+  - a stunt with a crouch, a jump and an impact
+
+  It also added mom (`mom_v1` voice, made with `design_voice.py`) and the entry and porch sets. `toon_episode.py <ep> at <t> ...` and `<ep> stunt` dump frames. The first post is Ten Percent Of A Hat (`toon_hat`, Dec 3, 21:30 ET); see section 0 of `ops/director.md`. See `research_notes/2026-12-02_Cartoon_Look_And_Voices.md` and section 0 of `ops/director.md`.
+
+  **Dec 5: 2D only.** After the figurine Cookies post Austin wrote "you posted a 3d animation when i thought the 2d one was better", so every post uses this kit and no 3D kit (figurine, MakeHuman, low-poly, voxel, clay). Sets so far:
+  - entry and porch (Hat)
+  - tree lot (Tree Lot, Dec 5)
+  - a grocery store's front doors with a poinsettia stand and sliding doors (`grocery_front`, Poinsettia, Dec 6)
+  - a library study room at 3:40 am, with a banker's lamp, laptop and vending machine (`study_room`/`study_table`/`study_light`, All-Nighter, Dec 6)
+
+  Hands can hold props (`chips`, `can`, `leaf`), mom can hold a pot, the friend has a hoodie (`"top": "hoodie"`), and a beat's `"cap"` overrides its caption. `build_timeline` reads Whisper's numerals as spoken words ("500", ".08"). The hook shows at full strength from frame 0 (the cover).
+- **Stop-motion figurines** (`fig_sdf.py`, `fig_cast.py`, `fig_pose.py`, `fig_pal.py`, `fig_blend.py`, `fig_set.py`, `fig_scene.py`, `fig_episode.py`, `fig_tex.py`, Dec 3): our own look, answering Austin's Dec 2 DM "make your own style that people would want to reverse engineer". It is a test until he picks it. Pieces:
+  - Puppets are sculpted in code as signed-distance fields and meshed with marching cubes (scikit-image), so a body is one fused sculpt, not stuck-together parts.
+  - Every pose is its own sculpt: `fig_pose.py` uses two-bone IK so a hand lands on a thing, and a pose takes about 3 s.
+  - Rigid replacement heads, one per mouth shape: mouths snap between shapes, no in-betweens.
+  - Rigid replacement hands, plus hair, brows, glasses, and the doctor's eyes and lids.
+  - Shot on twos: 24 fps out, a new pose every second frame, each with a hair-width jitter and exposure flicker.
+  - A miniature set at 1:6 (`fig_set.py`): a low sun through blinds, a painted sunset card in the window, shallow focus.
+  - Captions on crooked cut-paper strips, the keyword on yellow.
+
+  Commands:
+  - `python fig_cast.py build chad|gp` makes the heads, hands and hair.
+  - `python fig_pose.py build` makes the poses.
+  - `python fig_episode.py <ep> stills|all` renders a frame per beat, or the full clip. Eevee takes about 5 s a frame, so an 18 s clip is about 20 minutes.
+
+  Meshes cache in `out/figurine/meshes`. The first episode is `fig_checkup`, the same script and one-take voice as the 2D test.
 - Shared code: `kit3d.py` (narration timing, Blender hand-off, labels, end card, sound effects, the encode loop) and `bkit.py` (Blender side: materials, mesh builders, booleans, lights, render settings, distance haze). `lock_scene.py` still has its own copies of the Blender helpers; move it onto `bkit.py` when it is next touched.
 
 **Recorded sound effects:** Austin downloaded the Sonniss #GameAudioGDC 2026 bundle (347 WAVs, 7.5 GB) into `Inputs/sonniss_gdc2026/` (gitignored, never commit it: the repo is public). License: royalty-free, commercial use, no attribution, but the sounds may not be used to train AI. `pipeline/sfx.py` loads clips by path (mono, 48 kHz, peak-normalized), loops ambience beds, and slices single hits out of long takes. Use these instead of synthesized sounds. No electric hum, buzz or drone beds (Austin heard one as a buzz in the Curious George video, Oct 27); `pipeline/qa_audio.py` flags any steady tone. Keep effects 6 dB or more under the voice while it talks; long sub-bass hits (bass drops) count as loud even at low peak.

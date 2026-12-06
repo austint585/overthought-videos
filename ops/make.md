@@ -18,10 +18,14 @@ To know what a reel says, watch it for free: open the reel in that Chrome tab, s
 
 Runs start every four hours (since Nov 2), so a run that finds the lock held stops at once. The laptop's GPU fits one Blender, so if `pipeline/out/MAKING` exists and is less than 8 hours old, another run is still working: say so and stop. Except: a run that dies (an API error killed the 10 am run on Nov 3) leaves its lock behind, and the 2 pm run then skipped. So if the lock's first line says `make run`, call the scheduled-tasks tool `list_task_runs` for `overthought-make`; when no run other than yours shows `running`, the lock is stale: delete it and go on. A lock that says `chat` is from a session Austin is working in, so the 8-hour rule stands. Otherwise write `make run <current time>` into `pipeline/out/MAKING` now and delete it when you finish, including when you stop early or something fails.
 
+## The look: 2D only (Dec 5)
+
+Every episode is made in the 2D cut-out kit (`pipeline/toon_episode.py`; see section 0 of `ops/director.md`). Austin, Dec 5: "you posted a 3d animation when i thought the 2d one was better". The 3D kits described further down (voxel, clay, product studio, figurines, MakeHuman, low-poly) are history: never use them for a post. A "3D twist" below now means our 2D take.
+
 ## How many
 
-**One strong post a day since Dec 1, made by `ops/director.md`.** Austin: "if it needs to take your posts per day to a lower number then go ahead", and "become a director and not a prompter". Read it first; it decides the idea, the direction and the sound gates.
-- **Skip:** if a ready or approved item is already queued for today, make nothing, unless an unmade reel Austin DMed turns up; a DM remake is made the same day it's found.
+**Two posts a day since Dec 3, made by `ops/director.md`.** From Dec 1 to Dec 3 it was one a day (Austin, Dec 1: "if it needs to take your posts per day to a lower number then go ahead"). On Dec 3, after a day with one post, he asked "why arent you posting", so fill both slots. Read `ops/director.md` first; it decides the idea, the direction and the sound gates.
+- **Skip:** a slot that already has a ready or approved item for today. If both are filled, make nothing, unless an unmade reel Austin DMed turns up; a DM remake is made the same day it's found.
 - **At most two a run.** Stop after about 6 hours.
 - **New sets and openings:** never reuse the set or the opening shot of the episode just before. Austin, Oct 29: we were "making the same sort of ideas over and over using the exact same start of the animation". Reusing kit code is fine.
 - **Slots:** 12:30 ET for the day's post, 20:30 for a second one.

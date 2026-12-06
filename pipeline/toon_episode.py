@@ -23,7 +23,7 @@ from toon_cast import (chad, gp, chad_flag, dropped_board, falling_board, impact
                        beanie, friend, GEST_FRIEND, price_tag)
 GESTS = {"chad": GEST, "mom": GEST_MOM, "friend": GEST_FRIEND}
 from toon_rooms import (exam_room, evening_light, ROD_X, entryway, entry_light, porch_night, porch_light,  # noqa: E402
-                        tree_lot, tree_lot_light)
+                        tree_lot, tree_lot_light, grocery_front, grocery_light, study_room, study_table, study_light)
 import common                                              # noqa: E402
 
 FPS = 30
@@ -80,7 +80,7 @@ STUNT_SFX = [   # [path, offset s, gain, start, dur]; offsets follow WIND/LEAP (
 # ------------------------------------------------------------------ timing
 
 def words_of(s):
-    return re.sub(r"\[[^\]]*\]", "", s).split()
+    return re.sub(r"\[[^\]]*\]", "", s).replace("-", " ").split()
 
 
 def whisper_words(path):
@@ -104,15 +104,32 @@ def tighten_turns(ep, x):
     fade = int(0.012 * SR)
     removed = 0.0
     pieces, at = [], 0
+    # Whisper's word ends run early on a drawn-out last word (Dec 5: mom's "Five hundred?" trails 0.5 s past the
+    # time Whisper gave, and the cut took the "-dred"). So the real edges of each line come from the audio: 10 ms
+    # loudness, voiced = within 40 dB of the take's loudest stretch.
+    hop = int(0.01 * SR)
+    env = np.array([np.sqrt(np.mean(x[i:i + hop] ** 2)) for i in range(0, len(x) - hop, hop)])
+    edb = 20 * np.log10(env + 1e-9)
+    thr = edb.max() - 40
+    voiced = lambda tt: 0 <= int(tt / 0.01) < len(edb) and edb[int(tt / 0.01)] > thr
     for prev, b in zip(spoken, spoken[1:]):
         # word times already moved by the earlier cuts; x is still the uncut take
         end, start = prev["words"][-1][2] + removed, b["words"][0][1] + removed
+        e2 = end
+        while e2 < start - 0.05 and any(voiced(e2 + k * 0.01) for k in range(6)):
+            e2 += 0.01
+        s2 = start
+        while s2 > e2 + 0.05 and any(voiced(s2 - k * 0.01) for k in range(1, 7)):
+            s2 -= 0.01
+        prev["words"][-1][2] += e2 - end           # the mouth and caption hold to the real end
+        b["words"][0][1] -= start - s2
+        end, start = e2, s2
         want = b.get("gap", ep["turn_gap"] * (0.75 if prev["text"].rstrip().endswith("?") else 1.0))
         cut = (start - end) - want
         if cut < 0.03:
             continue
-        # quietest window of the cut's length inside the gap, keeping 60 ms clear of each word
-        a0, a1 = int((end + 0.06) * SR), int((start - 0.06) * SR)
+        # quietest window of the cut's length inside the gap, keeping 30 ms clear of each line's real edge
+        a0, a1 = int((end + 0.03) * SR), int((start - 0.03) * SR)
         n = int(cut * SR)
         if a1 - a0 <= n:
             continue
@@ -157,7 +174,20 @@ def build_timeline(ep, name):
             split += [[m.group(1), a, mid], [m.group(2), mid, b]]
         else:
             split.append([w, a, b])
-    ws = split
+    # numbers (Dec 5): "500" is two script words, "0.08" three, "50-pound" two; spread the token's time over them.
+    # The script's own spelled words keep their count only when it differs from what Whisper wrote as one token.
+    from qa_lines import spoken
+    ws = []
+    for w, a, b in split:
+        core = re.sub(r"^[^\w.]+|[^\w.%]+$", "", w).rstrip(".")
+        parts = []
+        for piece in core.split("-"):
+            parts += spoken(piece) if re.search(r"\d", piece) else [piece]
+        if len(parts) <= 1:
+            ws.append([w, a, b])
+            continue
+        step = (b - a) / len(parts)
+        ws += [[p_, a + i * step, a + (i + 1) * step] for i, p_ in enumerate(parts)]
     x, sr = sf.read(take)
     x = x.mean(1) if x.ndim > 1 else x
     if sr != SR:
@@ -170,7 +200,7 @@ def build_timeline(ep, name):
     k = 0
     for b, line in zip(spoken, lines):
         n = len(words_of(line))
-        b["text"] = re.sub(r"\[[^\]]*\]", "", line).strip()
+        b["text"] = b.get("cap") or re.sub(r"\[[^\]]*\]", "", line).strip()
         b["words"] = [list(w) for w in ws[k:k + n]]
         k += n
     assert k == len(ws), f"script has {k} words, the take has {len(ws)}: {[w[0] for w in ws]}"
@@ -501,7 +531,7 @@ def render_frame(ep, t, f, tracks, surf):
 def overlay(ep, c, t, beat):
     """The hook for the first 2.7 s, then the line being said, popping in on its first word."""
     if t < 2.7:
-        al = min(1, t / 0.15) * min(1, (2.7 - t) / 0.2)
+        al = min(1, (2.7 - t) / 0.2)            # full from frame 0: frame 0 is the cover (Dec 5)
         draw_text_block(c, ep["hook"].split("\n"), T.W / 2, 250, 66, alpha=al, font="Bricolage-700")
     if "text" in beat and beat["t0"] - 0.05 <= t:
         pop = min(1, (t - beat["t0"] + 0.05) / 0.1)
@@ -765,6 +795,241 @@ def render_treelot(ep, t, f, tracks, surf):
         price_tag(ink, 64, 1150, sw, "$90", tag_f)
     T.boil(key, 0.0)
     tree_lot_light(ink, t, gust)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ shared camera for the Dec 6 episodes
+
+def _camera(ep, t, cams, eased=()):
+    beat = next((b for b in ep["beats"] if b["s0"] <= t < b["s1"]), ep["beats"][-1])
+    a, b = cams[beat["cam"]]
+    u = min(1.0, (t - beat["s0"]) / max(0.01, beat["s1"] - beat["s0"]))
+    u = ease(u) if beat["cam"] in eased else u
+    return beat, tuple(lerp(a[i], b[i], u) for i in range(3))
+
+
+def _begin(surf, cx, cy, z):
+    c = surf.getCanvas()
+    c.clear(skia.ColorBLACK)
+    c.save()
+    c.translate(T.W / 2, T.H / 2)
+    c.scale(z, z)
+    c.translate(-cx, -cy)
+    return c, T.Ink(c, zoom=z, lw=6.0)
+
+
+def _stunt_u(ep, t):
+    """Seconds into the trailing tag (or None before it)."""
+    st = next((b for b in ep["beats"] if "stunt" in b), None)
+    return None if st is None or t < st["t0"] else t - st["t0"]
+
+
+# ------------------------------------------------------------------ Poinsettia (Dec 6): mom at the holiday flowers
+
+# Script: render_cutscene.EPISODES["chad_poinsettia"]. Inside a grocery store's front doors. Mom pulls a poinsettia
+# back off the cart: the baby will eat it. The chad, behind the cart: a 50 lb kid would need about 500 leaves
+# (POISINDEX). The big moment is the one pull-back to the wide while he holds a single leaf up to the light. Mom gets
+# the last word ("Great. You go first.") and holds the pot out to him. Tag: he studies the leaf; the doors slide open
+# behind them and the cold blows in.
+_LATCH = "Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHLtch_Click Deep Mechanism Latch Button Nearfield Thunk 02_ESM_HDLM.wav"
+_SWITCH = "InMotionAudio - USA Hotel/MECHClik_USALightSwitch_On05_InMotionAudio_USAHotel.wav"
+EPISODES["toon_poinsettia"] = {
+    "voice_from": "chad_poinsettia",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "poinsettia",
+    "chars": ("mom", "chad"),
+    "hook": "holiday shopping\nwith the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_WIND, 0.35, 0.10, 4.0, 2.2], [_CLOTH, 0.05, 0.3, 0.0, 0.5]],
+    "beats": [
+        {"who": "mom", "cam": "mom_open", "key": "die",
+         "mom": {"arms": "snatch", "turn": 0.5, "look": (0.8, 0.1), "brow": 0.9, "lid": 0.0},
+         "chad": {"arms": "cart", "turn": -0.5, "look": (-0.8, 0.0)}},
+        {"who": "chad", "cam": "chad", "key": "hundred",
+         "chad": {"arms": "cart_shrug", "turn": -0.4, "lean": 0.2}, "mom": {"arms": "pot_hip", "brow": 0.3, "lid": 0.15}},
+        {"who": "mom", "cam": "mom", "key": "hundred",
+         "mom": {"arms": "pot_up", "look": (0.3, -0.6), "brow": 0.9, "lid": 0.0}, "chad": {"arms": "cart", "lean": 0.0}},
+        {"who": "chad", "cam": "pull", "key": "fifty",
+         "chad": {"arms": "leaf", "turn": 0.3, "look": (0.8, -0.6)},
+         "mom": {"arms": "pot_hip", "look": (0.9, 0.0), "brow": 0.4, "lid": 0.2}},
+        {"who": "mom", "cam": "mom", "key": "who",
+         "mom": {"lid": 0.55, "brow": -0.5, "look": (0.9, -0.1)}, "chad": {"arms": "cart", "look": (0, 0)}},
+        {"who": "chad", "cam": "chad", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "mom": {"lid": 0.6, "brow": -0.3}},
+        {"who": "mom", "cam": "mom_push", "key": "first",
+         "mom": {"arms": "pot_out", "lid": 0.35, "brow": 0.1, "smile": 0.1, "look": (1.0, -0.1)},
+         "chad": {"arms": "cart"}},
+        {"stunt": 2.4, "cam": "tag", "lead": 0.45,
+         "chad": {"arms": "leaf", "turn": 0.3, "look": (0.8, -0.7)},
+         "mom": {"arms": "pot_hip", "lid": 0.5, "look": (1.0, -0.2), "smile": 0.0}},
+    ],
+    "tail": 0.15,
+}
+
+MOM_AT = (300, 1660)
+CHAD_CART = (800, 1300)
+CAMS_POIN = {"mom_open": ((330, 830, 1.7), (332, 822, 1.76)),
+             "mom": ((320, 940, 1.9), (322, 932, 1.96)),
+             "chad": ((800, 1000, 2.0), (802, 992, 2.06)),
+             "pull": ((790, 1000, 2.0), (540, 980, 1.0)),
+             "mom_push": ((330, 930, 1.8), (318, 880, 2.3)),
+             "tag": ((600, 990, 1.05), (650, 960, 1.22))}
+
+
+def cart(ink, x, y):
+    """A shopping cart seen from the front with its handle at (x, y), the basket full of groceries."""
+    poly, smooth, rrect, ellipse, capsule, lin = T.poly, T.smooth, T.rrect, T.ellipse, T.capsule, T.lin
+    hx0, hx1 = x - 215, x + 215
+    for sgn in (-1, 1):                                                       # handle uprights
+        ink.part(poly([(x + sgn * 206, y), (x + sgn * 196, y), (x + sgn * 200, y + 60), (x + sgn * 212, y + 60)]),
+                 "#a4a8b0", k=0.5, shade=0.1)
+    # groceries above the rim: cereal box, milk jug, bread, a baguette
+    ink.part(poly([(x - 170, y - 10), (x - 70, y - 20), (x - 66, y + 120), (x - 166, y + 126)]), "#f2c14e", k=0.7,
+             shade=0.1, hi=0.05)
+    ink.fill(ellipse(x - 118, y + 40, 30, 26), "#c8452e")
+    ink.part(smooth([(x - 40, y + 10), (x - 30, y - 60), (x + 10, y - 80), (x + 50, y - 60), (x + 60, y + 10),
+                     (x + 60, y + 120), (x - 40, y + 120)], corners={5, 6}), "#f6f6f2", k=0.7, shade=0.08, hi=0.05)
+    ink.part(rrect(x - 4, y - 100, x + 24, y - 76, 5), "#2f6fd6", k=0.4, shade=0.1)
+    ink.part(smooth([(x + 80, y + 20), (x + 100, y - 30), (x + 180, y - 34), (x + 196, y + 20), (x + 190, y + 120),
+                     (x + 84, y + 120)], corners={4, 5}), "#d9a35c", k=0.7, shade=0.1, hi=0.06)
+    # the basket: wire mesh in front of everything below the rim
+    bk = poly([(x - 250, y + 50), (x + 250, y + 50), (x + 230, y + 330), (x - 230, y + 330)])
+    ink.fill(bk, "#4b4f58")
+    ink.fill(bk, "#2f3238", shader=lin(0, y + 50, 0, y + 330, ["#5b606b", "#30333a"]))
+    c = ink.c
+    c.save()
+    c.clipPath(bk, doAntiAlias=True)
+    for k in range(-14, 15):
+        ink.line(poly([(x + k * 34, y + 40), (x + k * 31, y + 340)], closed=False), 0.35, "#c9ccd3")
+    for j in range(9):
+        ink.line(poly([(x - 260, y + 66 + j * 32), (x + 260, y + 66 + j * 32)], closed=False), 0.35, "#c9ccd3")
+    c.restore()
+    ink.line(bk, 0.9)
+    ink.part(rrect(x - 258, y + 40, x + 258, y + 62, 10), "#b9bdc5", k=0.6, shade=0.1, hi=0.1)          # rim
+    ink.part(rrect(x - 120, y + 120, x + 120, y + 200, 10), "#c42f37", k=0.5, shade=0.05)                # the brand plate
+    # lower rack, legs, wheels
+    ink.part(poly([(x - 220, y + 400), (x + 220, y + 400), (x + 210, y + 440), (x - 210, y + 440)]), "#9ea2aa", k=0.6,
+             shade=0.1)
+    ink.part(rrect(x - 150, y + 330, x + 40, y + 402, 8), "#7a5a3a", k=0.6, shade=0.1)                   # a case of water
+    for sgn in (-1, 1):
+        ink.part(poly([(x + sgn * 228, y + 330), (x + sgn * 214, y + 330), (x + sgn * 196, y + 480), (x + sgn * 210, y + 480)]),
+                 "#a4a8b0", k=0.5, shade=0.1)
+        ink.part(ellipse(x + sgn * 204, y + 500, 26, 26), "#2a2a2e", k=0.7, shade=0.1)
+    # the red handle bar over his fists
+    ink.part(rrect(hx0, y - 16, hx1, y + 16, 14), "#c42f37", k=0.9, shade=0.1, hi=0.1)
+
+
+def render_poinsettia(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["mom"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_POIN, ("pull", "mom_push", "tag"))
+    su = _stunt_u(ep, t)
+    door = 0.0 if su is None else max(0.0, min(1.0, (su - 0.35) / 0.6))
+    door = door * door * (3 - 2 * door)
+    if not hasattr(render_poinsettia, "fonts"):
+        render_poinsettia.fonts = common.font("Bricolage-800", 52)
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    grocery_front(ink, t, door, font=render_poinsettia.fonts)
+    T.boil(key, 1.7 / z)
+    pc = P["chad"]
+    chad(ink, CHAD_CART[0], CHAD_CART[1], pc)
+    T.boil(key, 1.2 / z)
+    cart(ink, CHAD_CART[0], CHAD_CART[1] - 122)
+    T.boil(key, 1.7 / z)
+    mom(ink, MOM_AT[0], MOM_AT[1], P["mom"])
+    T.boil(key, 0.0)
+    grocery_light(ink, t, door)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ All-Nighter (Dec 6): finals week, 3:40 am
+
+# Script: render_cutscene.EPISODES["chad_allnighter"]. A library study room in the middle of the night, lit by one
+# green banker's lamp and the friend's laptop. The friend is pulling an all-nighter; the chad, there for the snacks,
+# says 24 hours awake is like a 0.10 blood alcohol and the legal limit is 0.08 (CDC NIOSH). "How long have you been
+# up?" "Two days." Tag: the friend shuts the laptop and the lamp clicks off; only the vending machine is left.
+EPISODES["toon_allnighter"] = {
+    "voice_from": "chad_allnighter",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "allnighter",
+    "chars": ("friend", "chad"),
+    "hook": "finals week\nwith the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_LATCH, 0.30, 0.35, 0.0, 0.6], [_SWITCH, 1.05, 0.55, 0.0, 0.5]],
+    "beats": [
+        {"who": "friend", "cam": "friend_open", "key": "all",
+         "friend": {"top": "hoodie", "arms": "can", "brow": 0.7, "lid": 0.0, "look": (0.2, 0.0), "turn": 0.2},
+         "chad": {"arms": "chips", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "drunk",
+         "chad": {"turn": -0.4, "lean": 0.2}, "friend": {"arms": "type", "look": (0.9, -0.1), "brow": 0.3}},
+        {"who": "friend", "cam": "friend", "key": "drink",
+         "friend": {"arms": "hands_up", "brow": 0.1, "lid": 0.35, "look": (0.9, -0.1)}, "chad": {"arms": "eat"}},
+        {"who": "chad", "cam": "pull", "key": "0.10", "cap": "24 hours awake is like 0.10 blood alcohol.",
+         "chad": {"arms": "two", "turn": -0.3, "lean": 0.1}, "friend": {"arms": "type", "lid": 0.2, "brow": 0.5}},
+        {"who": "chad", "cam": "two_shot", "key": "0.08", "cap": "Legal limit's 0.08.",
+         "chad": {"arms": "chips", "turn": -0.4}, "friend": {"look": (0.9, 0.0), "brow": 0.7, "lid": 0.0}},
+        {"who": "friend", "cam": "friend", "key": "who",
+         "friend": {"arms": "type", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1)}, "chad": {"arms": "chips"}},
+        {"who": "chad", "cam": "chad", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "friend": {"lid": 0.6, "brow": -0.3}},
+        {"who": "friend", "cam": "friend", "key": "long",
+         "friend": {"arms": "type", "lid": 0.5, "brow": 0.4, "look": (0.9, 0.0)}, "chad": {"arms": "chips"}},
+        {"who": "chad", "cam": "chad_push", "key": "two",
+         "chad": {"arms": "two", "turn": -0.1}, "friend": {"lid": 0.3, "brow": 0.9}},
+        {"stunt": 2.6, "cam": "tag", "lead": 0.5,
+         "friend": {"arms": "type", "lid": 0.7, "brow": 0.0, "look": (0.0, 0.4)}, "chad": {"arms": "chips", "turn": -0.4}},
+    ],
+    "tail": 0.15,
+}
+
+FRIEND_DESK = (290, 1990)
+CHAD_DESK = (800, 1470)
+CAMS_ALL = {"friend_open": ((300, 1060, 1.75), (302, 1050, 1.82)),
+            "friend": ((300, 1080, 1.9), (302, 1072, 1.96)),
+            "chad": ((800, 1060, 2.0), (802, 1052, 2.06)),
+            "pull": ((790, 1060, 2.0), (540, 1030, 1.05)),
+            "two_shot": ((540, 1030, 1.05), (545, 1025, 1.1)),
+            "chad_push": ((800, 1040, 1.9), (800, 1000, 2.5)),
+            "tag": ((540, 1020, 1.05), (540, 1000, 1.12))}
+
+
+def render_allnighter(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["friend"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_ALL, ("pull", "chad_push", "tag"))
+    su = _stunt_u(ep, t)
+    lid, lamp = 1.0, 1.0
+    if su is not None:                              # he shuts the laptop, then pulls the lamp chain
+        u = max(0.0, min(1.0, (su - 0.05) / 0.3))
+        lid = 1 - u * u
+        lamp = 0.0 if su >= 1.05 else 1.0
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    study_room(ink, t)
+    T.boil(key, 1.7 / z)
+    pc = P["chad"]
+    chad(ink, CHAD_DESK[0], CHAD_DESK[1], pc)
+    T.boil(key, 1.7 / z)
+    pf = P["friend"]
+    friend(ink, FRIEND_DESK[0], FRIEND_DESK[1], pf)
+    T.boil(key, 1.0 / z)
+    study_table(ink, t, lamp, lid, laptop_x=FRIEND_DESK[0] + 10)
+    T.boil(key, 0.0)
+    study_light(ink, t, lamp, lid, laptop_x=FRIEND_DESK[0] + 10)
+    if lamp < 0.5:                                  # in the dark, his sunglasses still catch the vending machine
+        hx = CHAD_DESK[0] + pc.get("lean", 0) * 18
+        hy = CHAD_DESK[1] - 330 - 168 - 24
+        for sgn in (-1, 1):
+            ink.fill(T.ellipse(hx + sgn * 40 + 14, hy - 4, 10, 4), "#d8f6ff", a=0.85, blur=2)
     c.restore()
     overlay(ep, c, t, beat)
 

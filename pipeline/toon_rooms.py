@@ -423,3 +423,377 @@ def tree_lot_light(ink, t=0.0, gust=0.0):
     ink.fill(full, "#000000", a=0.0, shader=radial(560, 980, 1100, [("#000000", 0.0), ("#0a1230", 0.6)], [0.35, 1.0]))
     ink.fill(full, "#ffffff", shader=lin(0, 0, 0, 1920, ["#c7cfee", "#fff0dc", "#e3e3f2"], [0.0, 0.45, 1.0]),
              mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ props shared by the Dec 6 episodes
+
+def poinsettia(ink, x, y, s=1.0, foil="#c9a640", rot=0.0, seed=0):
+    """A potted poinsettia: a foil-wrapped pot with (x, y) at its base, green leaves under a star of red bracts,
+    little yellow buds in the middle."""
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.rotate(rot)
+    c.scale(s, s)
+    pot = smooth([(-52, 0), (-64, -96), (-78, -112), (-40, -104), (0, -118), (40, -104), (78, -112), (64, -96), (52, 0)],
+                 corners={0, 2, 6, 8})
+    ink.part(pot, foil, k=0.7, shade=0.1, hi=0.06)
+    for k in range(-2, 3):                                            # foil crinkles
+        ink.line(smooth([(k * 22, -8), (k * 18 + 6, -50), (k * 24, -100)], closed=False), 0.25, shade_of(foil, 0.7))
+    rng = np.random.default_rng(seed)
+    for i in range(6):                                                # green leaves peeking out
+        a = math.radians(-180 + i * 36 + rng.uniform(-8, 8))
+        c.save()
+        c.translate(0, -126)
+        c.rotate(math.degrees(a) + 90)
+        ink.part(smooth([(0, 0), (16, -40), (0, -96), (-16, -40)], corners={0, 2}), "#2f6a3a", k=0.5, shade=0.12)
+        c.restore()
+    for ring, (n, L, w, cl) in enumerate(((7, 104, 30, "#c4202f"), (6, 76, 24, "#d93240"), (5, 46, 16, "#e8495a"))):
+        for i in range(n):
+            a = i * 360 / n + ring * 23 + rng.uniform(-6, 6)
+            c.save()
+            c.translate(0, -150)
+            c.rotate(a)
+            br = smooth([(0, 0), (w, -L * 0.42), (0, -L), (-w, -L * 0.42)], corners={0, 2})
+            ink.part(br, cl, k=0.5, shade=0.12, hi=0.05)
+            ink.line(poly([(0, -6), (0, -L * 0.85)], closed=False), 0.2, shade_of(cl, 0.6))
+            c.restore()
+    for i in range(5):
+        ink.part(ellipse(-12 + (i % 3) * 12, -156 + (i // 3) * 12, 5, 5), "#e7c43a", k=0.3, shade=0.2)
+    c.restore()
+
+
+def bract(ink, x, y, rot=0.0, s=1.0):
+    """One red poinsettia leaf held up by its stem at (x, y)."""
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.rotate(rot)
+    c.scale(s, s)
+    ink.line(poly([(0, 0), (0, -26)], closed=False), 0.5, "#3c6a2f")
+    br = smooth([(0, -20), (34, -70), (0, -150), (-34, -70)], corners={0, 2})
+    ink.part(br, "#d22b3a", k=0.7, shade=0.12, hi=0.06)
+    ink.line(poly([(0, -26), (0, -136)], closed=False), 0.3, "#8e1824")
+    for k in (-1, 1):
+        for j in range(3):
+            ink.line(poly([(0, -50 - j * 28), (k * 22, -72 - j * 26)], closed=False), 0.2, "#8e1824")
+    c.restore()
+
+
+# ------------------------------------------------------------------ grocery store front, holiday flowers (Dec 6, toon_poinsettia)
+
+STORE_FLOOR = 1180
+SLIDE = (360, 520, 740, STORE_FLOOR)      # the automatic doors, back wall
+
+
+def grocery_front(ink, t=0.0, door=0.0, font=None):
+    """Inside a grocery store's front doors in December: fluorescent ceiling panels, the automatic sliding doors
+    with a snowy parking lot at dusk behind them (they slide open on the tag), a tiered stand of poinsettias in
+    foil pots on the left, checkout lanes on the right, a glossy tile floor. door: 0 shut, 1 open."""
+    bl = lambda p, k=0.5: ink.line(p, k, LINE_BG)
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    # ceiling: acoustic tiles and light panels in perspective
+    ink.fill(full, "#e4e2da")
+    vx, vy = 540, 700
+    for r in range(5):
+        y0, y1 = -360 + r * 140, -300 + r * 140
+        for k in range(-3, 4):
+            cx = 540 + k * (380 - r * 46)
+            w = 120 - r * 14
+            pnl = poly([(cx - w, y0), (cx + w, y0), (cx + w * 0.95, y1), (cx - w * 0.95, y1)])
+            ink.fill(pnl, "#fbfbf3")
+            ink.fill(pnl, "#ffffff", a=0.7, blur=18)
+            bl(pnl, 0.3)
+    # back wall: pale sage, a red seasonal banner, then the front windows and doors
+    ink.fill(poly([(-400, 300), (1480, 300), (1480, STORE_FLOOR), (-400, STORE_FLOOR)]), "#d9dcc8",
+             shader=lin(0, 300, 0, STORE_FLOOR, ["#cfd3bd", "#e3e4d3"]))
+    ink.part(poly([(-400, 300), (1480, 300), (1480, 330), (-400, 330)]), "#bfc3ad", k=0.4, shade=0.0, line_color=LINE_BG)
+    ink.part(smooth([(120, 360), (960, 360), (940, 450), (540, 470), (140, 450)], corners={0, 1}), "#b8323b", k=0.6,
+             shade=0.06, line_color=LINE_BG)
+    if font is not None:
+        p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.98, 0.95, 0.86, 1))
+        txt = "HOLIDAY FLOWERS"
+        ink.c.drawString(txt, 540 - font.measureText(txt) / 2, 432, font, p)
+    # front windows either side of the doors: dusk outside
+    dx0, dy0, dx1, dy1 = SLIDE
+    for (a, b) in ((-400, dx0 - 30), (dx1 + 30, 1480)):
+        win = poly([(a, 500), (b, 500), (b, 1000), (a, 1000)])
+        ink.fill(win, "#2a3a5e", shader=lin(0, 500, 0, 1000, ["#1b2648", "#3d5583", "#8fa6c8"]))
+        ink.c.save()
+        ink.c.clipPath(win, doAntiAlias=True)
+        ink.fill(poly([(a, 930), (b, 910), (b, 1000), (a, 1000)]), "#dfe6f2")                 # snow in the lot
+        for lx in range(a + 60, b, 260):                                                    # lot lamps
+            ink.fill(ellipse(lx, 620, 40, 40), "#ffcf86", a=0.7, blur=18)
+            ink.line(poly([(lx, 630), (lx, 930)], closed=False), 0.5, "#141c33")
+        _snow(ink, t, a, 500, b, 1000, n=20, seed=int(a) & 7, size=(1.5, 3), a=0.7)
+        ink.c.restore()
+        ink.line(win, 0.6, LINE_BG)
+        for xm in range(int(a) + 200, int(b), 200):
+            ink.line(poly([(xm, 500), (xm, 1000)], closed=False), 0.6, "#3a3d44")
+    # the doorway: dark frame, outside view, two glass panels that part
+    out = poly([(dx0, dy0), (dx1, dy0), (dx1, dy1), (dx0, dy1)])
+    ink.fill(out, "#2a3a5e", shader=lin(0, dy0, 0, dy1, ["#18223f", "#3a507c", "#9db0d0"]))
+    ink.c.save()
+    ink.c.clipPath(out, doAntiAlias=True)
+    ink.fill(poly([(dx0, 1040), (dx1, 1020), (dx1, dy1), (dx0, dy1)]), "#e2e8f3")
+    ink.part(rrect(dx0 + 60, 960, dx0 + 260, 1050, 26), "#7b2e33", k=0.5, shade=0.1)          # a parked car
+    ink.fill(ellipse(dx0 + 250, 1000, 30, 14), "#ffd9a0", a=0.8, blur=8)
+    _snow(ink, t, dx0, dy0, dx1, dy1, n=28, seed=5, size=(1.5, 3.5), a=0.8)
+    ink.c.restore()
+    half = (dx1 - dx0) / 2
+    for sgn, x0 in ((-1, dx0), (1, dx0 + half)):
+        off = sgn * door * (half - 20)
+        g = poly([(x0 + off, dy0), (x0 + half + off, dy0), (x0 + half + off, dy1), (x0 + off, dy1)])
+        ink.fill(g, "#bfd3ea", a=0.22)
+        ink.line(g, 0.9, "#4a4f58")
+        ink.line(poly([(x0 + off + 30, dy0 + 40), (x0 + off + 70, dy0 + 140)], closed=False), 0.6, "#ffffff", a=0.6)
+    ink.part(poly([(dx0 - 30, dy0 - 40), (dx1 + 30, dy0 - 40), (dx1 + 30, dy0), (dx0 - 30, dy0)]), "#4a4f58", k=0.6,
+             shade=0.0)                                                                       # door header
+    ink.fill(ellipse((dx0 + dx1) / 2, dy0 - 20, 14, 8), "#7dff9a" if door < 0.05 else "#ffb35c")  # sensor light
+    # checkout lanes, right: conveyor, register screen, lane light (soft, out of focus)
+    for k, lx in enumerate((860, 1160)):
+        ink.part(poly([(lx - 90, 900), (lx + 70, 900), (lx + 70, STORE_FLOOR), (lx - 90, STORE_FLOOR)]), "#8b8f98", k=0.5,
+                 shade=0.08, line_color=LINE_BG)
+        ink.part(poly([(lx - 100, 880), (lx + 80, 880), (lx + 80, 904), (lx - 100, 904)]), "#2c2d33", k=0.5, shade=0.0)
+        ink.part(rrect(lx + 10, 790, lx + 70, 850, 6), "#26272d", k=0.5, shade=0.0)
+        ink.fill(rrect(lx + 18, 798, lx + 62, 842, 4), "#7fd0ff", a=0.9)
+        ink.line(poly([(lx - 60, 900), (lx - 60, 640)], closed=False), 0.7, "#55585f")
+        ink.part(rrect(lx - 86, 600, lx - 34, 650, 10), "#f2f2f2", k=0.5, shade=0.05)
+        ink.fill(ellipse(lx - 60, 625, 50, 50), "#fff5c8", a=0.5, blur=20)
+        for j in range(4):                                                                   # candy rack
+            ink.fill(rrect(lx - 150, 940 + j * 50, lx - 96, 980 + j * 50, 4),
+                     ["#e8564b", "#f2c14e", "#4b8fe8", "#7bd36b"][(j + k) % 4], a=0.85)
+    # floor: glossy white tiles, perspective joints, reflections of the panels
+    fl = poly([(-400, STORE_FLOOR), (1480, STORE_FLOOR), (1480, 2400), (-400, 2400)])
+    ink.fill(fl, "#e9e7df", shader=lin(0, STORE_FLOOR, 0, 1920, ["#d6d4ca", "#f1efe8"]))
+    for i in range(-14, 15):
+        x0 = 540 + i * 160
+        ink.line(poly([(vx + (x0 - vx) * (STORE_FLOOR - vy) / (2400 - vy), STORE_FLOOR), (x0, 2400)], closed=False), 0.25,
+                 "#c4c1b6")
+    for j in range(8):
+        yy = STORE_FLOOR + (j + 1) ** 1.7 * 22
+        ink.line(poly([(-400, yy), (1480, yy)], closed=False), 0.25, "#c4c1b6")
+    ink.fill(poly([(dx0 + 20, STORE_FLOOR), (dx1 - 20, STORE_FLOOR), (dx1 + 160, 1750), (dx0 - 160, 1750)]), "#ffffff",
+             a=0.25, blur=30)                                                                # door light on the tiles
+    ink.part(poly([(dx0 - 10, STORE_FLOOR + 4), (dx1 + 10, STORE_FLOOR + 4), (dx1 + 60, 1290), (dx0 - 60, 1290)]),
+             "#3d4047", k=0.4, shade=0.0, line_color=LINE_BG)                                # entry mat
+    # the poinsettia stand, left: three green-skirted tiers stepping back
+    for tier, (ty, x0, x1, n) in enumerate(((930, -360, 300, 5), (1060, -380, 360, 5), (1190, -400, 420, 6))):
+        ink.part(poly([(x0, ty), (x1, ty), (x1 + 10, ty + 140), (x0 - 10, ty + 140)]), "#2d5a3a", k=0.6, shade=0.06,
+                 line_color=LINE_BG)
+        for k in range(1, 9):
+            xk = x0 + (x1 - x0) * k / 9
+            ink.line(smooth([(xk, ty + 6), (xk - 4, ty + 80), (xk + 2, ty + 136)], closed=False), 0.25, "#1f412a")
+        ink.part(poly([(x0, ty - 10), (x1, ty - 10), (x1, ty + 6), (x0, ty + 6)]), "#e9e2cf", k=0.4, shade=0.0,
+                 line_color=LINE_BG)
+        for k in range(n):
+            px = x0 + 50 + (x1 - x0 - 100) * k / max(1, n - 1)
+            if tier == 2 and k == n - 1:
+                continue                         # the gap mom took hers from
+            poinsettia(ink, px, ty - 6, 0.78 + 0.08 * tier, foil=["#c9a640", "#b8323b", "#c9a640"][(k + tier) % 3],
+                       seed=tier * 10 + k)
+    # price sign on a stake
+    ink.part(rrect(330, 1080, 470, 1160, 8), "#fdfbf3", k=0.6, shade=0.04)
+    if font is not None:
+        p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.72, 0.12, 0.14, 1))
+        ink.c.drawString("$12.99", 344, 1134, font, p)
+
+
+def grocery_light(ink, t=0.0, door=0.0):
+    """Cool-white fluorescent wash from overhead, cold dusk light through the doors (stronger when they part),
+    falloff at the edges, a cool-to-warm multiply."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffffff", a=0.0, shader=radial(540, -100, 1400, [("#f4fbff", 0.16), ("#f4fbff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    dx0, dy0, dx1, dy1 = SLIDE
+    ink.fill(poly([(dx0, 600), (dx1, 600), (dx1 + 420, 1920), (dx0 - 420, 1920)]), "#8fb4ee", a=0.10 + 0.22 * door,
+             blur=40, mode=skia.BlendMode.kScreen)
+    if door > 0:
+        _snow(ink, t, dx0 - 200 * door, 700, dx1 + 200 * door, 1700, n=int(40 * door), seed=31, size=(3, 6),
+              speed=(120, 220), a=0.8 * door)
+    ink.fill(full, "#000000", a=0.0, shader=radial(560, 960, 1150, [("#000000", 0.0), ("#1a2030", 0.5)], [0.4, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffe9e0", "#f4f1ea", "#dfe6f6"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ library study room at 3:40 am (Dec 6, toon_allnighter)
+
+DESK_Y = 1320
+LAMP_AT = (560, DESK_Y + 10)          # banker's lamp base on the table
+
+
+def study_room(ink, t=0.0, font=None):
+    """A campus library study room in the middle of the night: dark wood panelling, two tall black windows with a
+    far campus lamp and light snow, a wall clock at 3:40, bookshelves, and through the glass door on the right the
+    hallway with a vending machine glowing at its end."""
+    bl = lambda p, k=0.5: ink.line(p, k, LINE_BG)
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#4a5a52", shader=lin(0, -400, 0, DESK_Y, ["#2e3a36", "#4f6058", "#3f4d47"], [0, 0.6, 1]))
+    ink.fill(poly([(-400, 840), (1480, 840), (1480, DESK_Y + 40), (-400, DESK_Y + 40)]), "#4a2f22",
+             shader=lin(0, 840, 0, DESK_Y, ["#5a3a28", "#3e271c"]))                       # panelling
+    for x in range(-380, 1480, 170):
+        bl(rrect(x + 14, 870, x + 150, DESK_Y + 20, 6), 0.35)
+    ink.part(poly([(-400, 826), (1480, 826), (1480, 848), (-400, 848)]), "#6b4630", k=0.5, shade=0.0, line_color=LINE_BG)
+    # two tall windows, night
+    for wx in (-60, 640):
+        win = smooth([(wx, 800), (wx, 300), (wx + 60, 200), (wx + 160, 170), (wx + 260, 200), (wx + 320, 300),
+                      (wx + 320, 800)], corners={0, 6})
+        ink.part(win, "#e9e1cf", k=0.7, shade=0.0, line_color=LINE_BG)
+        glass = moved(xf_scale(win, wx + 160, 500, 0.86, 0.94), 0, 10)
+        ink.fill(glass, "#0e1426", shader=lin(0, 170, 0, 800, ["#070b18", "#141d38", "#1f2a48"]))
+        ink.c.save()
+        ink.c.clipPath(glass, doAntiAlias=True)
+        ink.fill(ellipse(wx + 220, 560, 26, 26), "#ffcf86", a=0.8, blur=10)
+        ink.fill(ellipse(wx + 220, 560, 70, 70), "#ffcf86", a=0.25, blur=26)
+        ink.fill(poly([(wx, 740), (wx + 320, 720), (wx + 320, 800), (wx, 800)]), "#1c2540")
+        _snow(ink, t, wx, 170, wx + 320, 800, n=16, seed=wx & 15, size=(1.2, 2.6), speed=(30, 60), a=0.55)
+        ink.c.restore()
+        ink.line(poly([(wx + 160, 190), (wx + 160, 800)], closed=False), 0.9, "#e9e1cf")
+        ink.line(poly([(wx + 20, 480), (wx + 300, 480)], closed=False), 0.9, "#e9e1cf")
+    # wall clock between them: 3:40
+    cx, cy = 450, 470
+    ink.part(ellipse(cx, cy, 78, 78), "#f6f2e6", k=0.8, shade=0.05)
+    ink.line(ellipse(cx, cy, 70, 70), 0.4, "#9a9586")
+    for i in range(12):
+        a = math.radians(i * 30)
+        ink.line(poly([(cx + 58 * math.sin(a), cy - 58 * math.cos(a)), (cx + 66 * math.sin(a), cy - 66 * math.cos(a))],
+                      closed=False), 0.5)
+    hm = math.radians((3 + 40 / 60) * 30)
+    mm = math.radians(40 * 6 + t * 0.1)
+    ink.line(poly([(cx, cy), (cx + 36 * math.sin(hm), cy - 36 * math.cos(hm))], closed=False), 1.2)
+    ink.line(poly([(cx, cy), (cx + 56 * math.sin(mm), cy - 56 * math.cos(mm))], closed=False), 0.8)
+    ink.fill(ellipse(cx, cy, 5, 5), INK)
+    # bookshelf, far left, and the glass door with the hallway, right
+    ink.part(poly([(-400, 220), (-80, 220), (-80, DESK_Y + 40), (-400, DESK_Y + 40)]), "#3b2519", k=0.6, shade=0.0,
+             line_color=LINE_BG)
+    rng = np.random.default_rng(8)
+    for sy in (300, 480, 660, 840, 1020, 1200):
+        ink.fill(poly([(-400, sy), (-80, sy), (-80, sy + 14), (-400, sy + 14)]), "#2a1a12")
+        x = -390
+        while x < -100:
+            w = rng.uniform(16, 30)
+            h = rng.uniform(110, 160)
+            ink.fill(poly([(x, sy), (x + w, sy), (x + w, sy - h), (x, sy - h)]),
+                     ["#6b2d2d", "#2d4a6b", "#5f5a2a", "#3d5a3a", "#7a5a3a"][int(rng.integers(5))], a=0.85)
+            x += w + 2
+    gx0, gx1 = 980, 1480
+    ink.part(poly([(gx0 - 20, 200), (gx1, 200), (gx1, DESK_Y + 40), (gx0 - 20, DESK_Y + 40)]), "#3a2a20", k=0.6,
+             shade=0.0, line_color=LINE_BG)
+    hall = poly([(gx0, 230), (gx1, 230), (gx1, DESK_Y + 40), (gx0, DESK_Y + 40)])
+    ink.fill(hall, "#1a2226", shader=lin(gx0, 0, gx1, 0, ["#141b1f", "#233036"]))
+    ink.c.save()
+    ink.c.clipPath(hall, doAntiAlias=True)
+    ink.fill(poly([(gx0, 1000), (gx1, 960), (gx1, 1400), (gx0, 1400)]), "#20292c")          # hallway floor
+    vm = rrect(1150, 640, 1290, 990, 8)                                                       # the vending machine
+    ink.fill(vm, "#1d1f24")
+    ink.fill(rrect(1166, 660, 1250, 940, 4), "#bff0ff", a=0.85)
+    for j in range(6):
+        ink.line(poly([(1170, 690 + j * 42), (1246, 690 + j * 42)], closed=False), 0.4, "#5b8fa8")
+    ink.fill(ellipse(1220, 820, 260, 300), "#9fe6ff", a=0.35, blur=50)
+    ink.fill(poly([(1120, 1000), (1320, 980), (1420, 1300), (1040, 1320)]), "#9fe6ff", a=0.12, blur=30)
+    ink.c.restore()
+    ink.fill(hall, "#c9e4ee", a=0.10)
+    ink.line(poly([(gx0 + 40, 300), (gx0 + 120, 520)], closed=False), 0.6, "#ffffff", a=0.35)
+    ink.part(rrect(gx0 + 30, 760, gx0 + 46, 860, 6), "#c9a24a", k=0.4, shade=0.2)               # door handle
+
+
+def xf_scale(path, cx, cy, sx, sy):
+    m = skia.Matrix()
+    m.setScale(sx, sy, cx, cy)
+    q = skia.Path(path)
+    q.transform(m)
+    return q
+
+
+def banker_lamp(ink, x, y, on=1.0):
+    """A brass banker's lamp with a green glass shade; (x, y) is its base on the table."""
+    ink.part(ellipse(x, y, 90, 22), "#b08a3c", k=0.6, shade=0.15, hi=0.08)
+    ink.part(poly([(x - 10, y - 10), (x + 10, y - 10), (x + 10, y - 150), (x - 10, y - 150)]), "#b08a3c", k=0.5,
+             shade=0.15)
+    shade = smooth([(x - 120, y - 120), (x - 96, y - 180), (x + 96, y - 180), (x + 120, y - 120)], corners={0, 3})
+    ink.part(shade, "#1f6b45", k=0.8, shade=0.08, hi=0.10)
+    ink.fill(ellipse(x, y - 160, 70, 10), "#ffffff", a=0.18)
+    if on > 0:
+        ink.fill(poly([(x - 116, y - 120), (x + 116, y - 120), (x + 106, y - 110), (x - 106, y - 110)]), "#fff1c2",
+                 a=on)
+        ink.fill(ellipse(x, y - 100, 160, 40), "#ffd88a", a=0.6 * on, blur=20)
+    ink.line(poly([(x + 60, y - 120), (x + 60, y - 60)], closed=False), 0.3, "#b08a3c")       # pull chain
+    ink.fill(ellipse(x + 60, y - 56, 5, 5), "#b08a3c")
+
+
+def study_table(ink, t=0.0, lamp=1.0, lid=1.0, laptop_x=300, font=None):
+    """The table in the foreground (it hides everyone from the chest down): dark oak with grain, textbooks, the
+    laptop seen from behind (lid: 1 open, 0 shut), energy drink cans, highlighters, the banker's lamp."""
+    top = poly([(-400, DESK_Y), (1480, DESK_Y), (1480, 2400), (-400, 2400)])
+    ink.fill(top, "#5a3a26", shader=lin(0, DESK_Y, 0, 1920, ["#6e472d", "#4a2f1f"]))
+    rng = np.random.default_rng(2)
+    for _ in range(26):
+        y0 = rng.uniform(DESK_Y + 20, 1920)
+        x0 = rng.uniform(-300, 1300)
+        ink.line(smooth([(x0, y0), (x0 + 220, y0 + rng.uniform(-6, 6)), (x0 + 460, y0 + rng.uniform(-8, 8))],
+                        closed=False), 0.25, "#3c2618", a=0.7)
+    ink.line(poly([(-400, DESK_Y), (1480, DESK_Y)], closed=False), 0.8)
+    # lamp light pooled on the table
+    if lamp > 0:
+        ink.fill(ellipse(LAMP_AT[0], DESK_Y + 120, 420, 160), "#ffcf86", a=0.35 * lamp, blur=60,
+                 mode=skia.BlendMode.kScreen)
+    # textbooks stacked at left, an open one in front of the friend
+    for k, (h, cl) in enumerate(((44, "#7a1f2b"), (36, "#2a4d7a"), (52, "#d9b44a"), (40, "#3d6b4a"))):
+        y1 = DESK_Y + 40 - sum((44, 36, 52, 40)[:k])
+        ink.part(poly([(-120 + k * 6, y1 - h), (130 + k * 6, y1 - h), (140 + k * 6, y1), (-110 + k * 6, y1)]), cl, k=0.6,
+                 shade=0.1, hi=0.05)
+        ink.fill(poly([(-104 + k * 6, y1 - h + 8), (124 + k * 6, y1 - h + 8), (128 + k * 6, y1 - 6), (-100 + k * 6, y1 - 6)]),
+                 "#efe8d6", a=0.0)
+    ink.part(poly([(200, 1520), (640, 1500), (660, 1640), (180, 1660)]), "#f4efe2", k=0.6, shade=0.04)  # open book
+    ink.line(poly([(420, 1508), (420, 1650)], closed=False), 0.4, "#b9b09a")
+    for j in range(5):
+        ink.line(poly([(220, 1540 + j * 20), (400, 1534 + j * 20)], closed=False), 0.2, "#8a8370")
+        ink.fill(poly([(440, 1530 + j * 20), (620, 1524 + j * 20), (620, 1532 + j * 20), (440, 1538 + j * 20)]),
+                 "#f6e94a", a=0.55 if j % 2 == 0 else 0.0)                                   # highlighter stripes
+    ink.part(rrect(660, 1560, 820, 1584, 10), "#f6e94a", k=0.5, shade=0.1)                     # highlighter
+    ink.part(rrect(660, 1560, 700, 1584, 8), "#2b2b2b", k=0.4, shade=0.0)
+    # energy drink cans: one standing, one crushed on its side
+    for cx, cy, crushed in ((880, DESK_Y + 70, False), (1010, DESK_Y + 110, True)):
+        if crushed:
+            ink.part(smooth([(cx - 60, cy - 24), (cx - 10, cy - 30), (cx + 10, cy - 14), (cx + 60, cy - 26),
+                             (cx + 62, cy + 18), (cx - 58, cy + 20)]), "#2b5ad6", k=0.6, shade=0.1, hi=0.05)
+        else:
+            ink.part(rrect(cx - 30, cy - 130, cx + 30, cy, 10), "#2b5ad6", k=0.7, shade=0.12, hi=0.08)
+            ink.fill(poly([(cx - 30, cy - 90), (cx + 30, cy - 70), (cx + 30, cy - 56), (cx - 30, cy - 76)]), "#c7f04a")
+            ink.part(ellipse(cx, cy - 130, 28, 7), "#c9ccd2", k=0.4, shade=0.1)
+    # the laptop, seen from behind, its screen glow spilling over the lid onto him
+    lx = laptop_x
+    ink.part(poly([(lx - 150, DESK_Y + 30), (lx + 150, DESK_Y + 30), (lx + 170, DESK_Y + 60), (lx - 170, DESK_Y + 60)]),
+             "#8d9199", k=0.6, shade=0.1)                                                     # base
+    if lid > 0.02:
+        lh = 200 * lid
+        lidp = poly([(lx - 148, DESK_Y + 32 - lh), (lx + 148, DESK_Y + 32 - lh), (lx + 150, DESK_Y + 34),
+                     (lx - 150, DESK_Y + 34)])
+        ink.part(lidp, "#aab0b9", k=0.8, shade=0.06, hi=0.06)
+        ink.part(ellipse(lx, DESK_Y + 32 - lh * 0.55, 22 * lid + 4, 22 * lid + 4), "#d8dce2", k=0.4, shade=0.0)
+        ink.part(rrect(lx + 60, DESK_Y + 32 - lh * 0.8, lx + 120, DESK_Y + 32 - lh * 0.8 + 40 * lid, 6), "#e86a4b",
+                 k=0.4, shade=0.0)                                                             # a sticker
+    # banker's lamp, center
+    banker_lamp(ink, LAMP_AT[0], LAMP_AT[1], lamp)
+
+
+def study_light(ink, t=0.0, lamp=1.0, screen=1.0, laptop_x=300):
+    """After everything: the lamp's warm pool, the laptop's cold glow on the friend's face (a slow flicker as he
+    scrolls), the vending machine's cyan from the right, then darkness. With the lamp and screen off only the
+    vending machine is left."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffd59a", a=0.0, shader=radial(LAMP_AT[0], LAMP_AT[1] - 120, 650,
+                                                   [("#ffcf8a", 0.30 * lamp), ("#ffcf8a", 0.0)]), mode=skia.BlendMode.kScreen)
+    fl = 0.85 + 0.15 * math.sin(t * 7.0) * math.sin(t * 2.3)
+    ink.fill(full, "#9fd2ff", a=0.0, shader=radial(laptop_x, DESK_Y - 260, 380,
+                                                   [("#a9d8ff", 0.30 * screen * fl), ("#a9d8ff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#9fe6ff", a=0.0, shader=radial(1300, 820, 700, [("#9fe6ff", 0.10), ("#9fe6ff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    dark = 0.55 + 0.30 * (1 - lamp)
+    ink.fill(full, "#000000", a=0.0, shader=radial(LAMP_AT[0], 1000, 1000, [("#000000", 0.0), ("#05070f", dark)],
+                                                   [0.25 if lamp > 0.5 else 0.0, 1.0]))
+    if lamp < 1:
+        ink.fill(full, "#04060c", a=0.62 * (1 - lamp))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffe2c4", "#f2e6da", "#cfe6ef"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)

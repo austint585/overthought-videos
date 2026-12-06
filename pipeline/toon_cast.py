@@ -27,12 +27,41 @@ GEST = {
     "chest":  {"L": (-36, -232, "flat"), "R": (228, -16, "fist"), "shrug": 0.0},
     "scroll": {"L": (-70, -190, "phone"), "R": (228, -16, "fist"), "shrug": 0.0},
     "wave":   {"L": (-228, -16, "fist"), "R": (250, -300, "open"), "shrug": 0.0},
+    # Dec 6: behind a cart (Poinsettia) and at a library table (All-Nighter)
+    "cart":   {"L": (-196, -122, "fist"), "R": (196, -122, "fist"), "shrug": 0.0},
+    "leaf":   {"L": (-196, -122, "fist"), "R": (195, -330, "leaf"), "shrug": 0.0},
+    "cart_shrug": {"L": (-196, -122, "fist"), "R": (300, -250, "open"), "shrug": 0.6},
+    "chips":  {"L": (-110, -200, "chips"), "R": (228, -16, "fist"), "shrug": 0.0},
+    "eat":    {"L": (-110, -200, "chips"), "R": (-10, -372, "fist"), "shrug": 0.0},
+    "two":    {"L": (-110, -200, "chips"), "R": (230, -300, "open"), "shrug": 0.3},
 }
 
 
 def hand(ink, wx, wy, ang, kind, skin, sgn, t=0.0):
     """A hand at the wrist, pointing along the forearm (ang, degrees). sgn mirrors it so the thumb is on the
-    body's side. Kinds: fist (resting on the table edge), open (palm up), flat (on the chest), phone."""
+    body's side. Kinds: fist (resting on the table edge), open (palm up), flat (on the chest), phone, and fists that
+    hold a prop (Dec 6): chips (a foil snack bag), can (an energy drink), leaf (one red poinsettia leaf)."""
+    if kind in ("chips", "can", "leaf"):
+        a = math.radians(ang)
+        fx, fy = wx + 30 * math.cos(a), wy + 30 * math.sin(a)
+        if kind == "chips":
+            bag = smooth([(fx - 58, fy - 120), (fx + 58, fy - 126), (fx + 64, fy + 40), (fx - 62, fy + 46)],
+                         corners={0, 1, 2, 3})
+            ink.part(bag, "#e8762c", k=0.8, shade=0.1, hi=0.08)
+            ink.fill(ellipse(fx, fy - 30, 40, 30), "#f6d24a")
+            ink.part(poly([(fx - 60, fy - 132), (fx + 60, fy - 138), (fx + 58, fy - 116), (fx - 58, fy - 112)]),
+                     "#c95a1c", k=0.5, shade=0.0)
+            for k in range(-2, 3):
+                ink.line(poly([(fx + k * 22, fy - 108), (fx + k * 20 + 4, fy - 80)], closed=False), 0.25, "#a84a14")
+        elif kind == "can":
+            ink.part(rrect(fx - 30, fy - 150, fx + 30, fy + 10, 10), "#2b5ad6", k=0.7, shade=0.12, hi=0.08)
+            ink.fill(poly([(fx - 30, fy - 110), (fx + 30, fy - 90), (fx + 30, fy - 76), (fx - 30, fy - 96)]), "#c7f04a")
+            ink.part(ellipse(fx, fy - 150, 28, 7), "#c9ccd2", k=0.4, shade=0.1)
+        hand(ink, wx, wy, ang, "fist", skin, sgn, t)
+        if kind == "leaf":
+            from toon_rooms import bract
+            bract(ink, fx + 8, fy - 22, rot=8 + 6 * math.sin(t * 2.0), s=1.15)
+        return
     c = ink.c
     c.save()
     c.translate(wx, wy)
@@ -504,6 +533,11 @@ GEST_MOM = {
     "offer": {"L": (-172, -470, "fist"), "R": (235, -620, "hold")},     # hat held out, other fist on her hip
     "hip":   {"L": (-172, -470, "fist"), "R": (178, -470, "hold")},     # both on her hips, the hat in one
     "point": {"L": (-172, -470, "fist"), "R": (215, -720, "hold")},     # hat raised, about to make her point
+    # Dec 6 (Poinsettia): the pot in her right hand
+    "snatch":  {"L": (-80, -560, "fist"), "R": (40, -590, "pot")},     # hugged to her chest
+    "pot_hip": {"L": (-172, -470, "fist"), "R": (190, -520, "pot")},
+    "pot_up":  {"L": (-172, -470, "fist"), "R": (200, -700, "pot")},
+    "pot_out": {"L": (-172, -470, "fist"), "R": (270, -640, "pot")},    # held out to him: you go first
 }
 
 
@@ -593,6 +627,9 @@ def mom_arm(ink, sgn, wrist, kind, cardigan):
              k=0.7, shade=0.0)                                                        # ribbed cuff
     if kind == "hold":                                       # the beanie hangs from her fist by its cuff
         beanie(ink, w[0] + ux * 40, w[1] + uy * 40 + 10, 0.62, rot=ang - 90 if wrist[1] > -520 else 0)
+    if kind == "pot":                                        # a potted poinsettia sitting in her hand
+        from toon_rooms import poinsettia
+        poinsettia(ink, w[0] + ux * 30, w[1] + uy * 30 + 44, 0.92, foil="#b8323b", seed=77)
     hand(ink, w[0], w[1], ang, "fist", SKIN_M, sgn)
 
 
@@ -645,6 +682,11 @@ GEST_FRIEND = {
     "palms": {"L": (-250, -640, "open"), "R": (250, -640, "open")},    # "it's a tree"
     "rest":  {"L": (-160, -470, "fist"), "R": (160, -470, "fist")},
     "point": {"L": (-160, -470, "fist"), "R": (300, -760, "open")},    # at the chad, palm out
+    # Dec 6 (All-Nighter): seated behind the table and his laptop
+    "type":     {"L": (-110, -690, "fist"), "R": (110, -690, "fist")},
+    "can":      {"L": (-110, -690, "fist"), "R": (160, -830, "can")},
+    "hands_up": {"L": (-280, -900, "open"), "R": (280, -900, "open")},
+    "point_up": {"L": (-110, -690, "fist"), "R": (300, -820, "open")},
 }
 
 
@@ -694,12 +736,12 @@ def friend_face(ink, pose):
                         closed=False), 0.35, "#5a4436")
 
 
-def friend_arm(ink, sgn, wrist, kind, coat):
+def friend_arm(ink, sgn, wrist, kind, coat, puffer=True, t=0.0):
     S = (sgn * 150, -790)
     e, w = ik2(S[0], S[1], wrist[0], wrist[1], 190, 180, sgn)
-    ink.part(capsule(S, e, 60, 50, bulge=1.08), coat, shade=0.1, hi=0.04)
-    ink.part(capsule(e, w, 50, 40, bulge=1.06), coat, shade=0.1, hi=0.04)
-    for u in (0.35, 0.7):                                                    # puffer baffles across the sleeve
+    ink.part(capsule(S, e, 60 if puffer else 48, 50 if puffer else 40, bulge=1.08), coat, shade=0.1, hi=0.04)
+    ink.part(capsule(e, w, 50 if puffer else 40, 40 if puffer else 32, bulge=1.06), coat, shade=0.1, hi=0.04)
+    for u in ((0.35, 0.7) if puffer else ()):                               # puffer baffles across the sleeve
         for a, b in ((S, e), (e, w)):
             mx, my = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
             dx, dy = b[0] - a[0], b[1] - a[1]
@@ -708,7 +750,11 @@ def friend_arm(ink, sgn, wrist, kind, coat):
             ink.line(smooth([(mx - nx, my - ny), (mx + dx / L * 6, my + dy / L * 6), (mx + nx, my + ny)], closed=False),
                      0.35, shade_of(coat, 0.7))
     ang = math.degrees(math.atan2(w[1] - e[1], w[0] - e[0]))
-    hand(ink, w[0], w[1], ang, kind, SKIN_F, sgn)
+    if not puffer:                                                           # ribbed hoodie cuff
+        ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        ink.part(capsule((w[0] - ux * 20, w[1] - uy * 20), (w[0] - ux * 2, w[1] - uy * 2), 33, 33, cap=0.3),
+                 shade_of(coat, 0.9), k=0.7, shade=0.0)
+    hand(ink, w[0], w[1], ang, kind, SKIN_F, sgn, t)
 
 
 def friend(ink, x, y, pose=None, s=1.0):
@@ -729,20 +775,35 @@ def friend(ink, x, y, pose=None, s=1.0):
     breathe = pose.get("breathe", 0.0) * 4
     c.save()
     c.translate(sway, -breathe)
-    body = smooth([(-150, -820), (-190, -760), (-186, -560), (-170, -420), (-130, -400), (130, -400), (170, -420),
-                   (186, -560), (190, -760), (150, -820), (60, -840), (-60, -840)])
-    ink.part(body, coat, shade=0.07, hi=0.04)
-    for k in range(5):                                                       # quilted baffles
-        yy = -780 + k * 76
-        ink.line(smooth([(-182, yy), (0, yy + 10), (182, yy)], closed=False), 0.4, shade_of(coat, 0.7))
-    ink.line(poly([(0, -830), (0, -404)], closed=False), 0.6, shade_of(coat, 0.55))             # zip
-    ink.part(rrect(-70, -880, 70, -808, 26), "#4b4d55", shade=0.12)                            # scarf
-    ink.part(poly([(28, -822), (74, -818), (80, -716), (34, -720)]), "#4b4d55", k=0.8, shade=0.1)            # scarf end
-    for k in range(3):
-        ink.line(poly([(36, -740 + k * 8), (78, -738 + k * 8)], closed=False), 0.3, "#2f3036")
+    hoodie = pose.get("top") == "hoodie"           # Dec 6: indoors at 3 am, a grey hoodie instead of the puffer
+    if hoodie:
+        coat = "#7b818d"
+        body = smooth([(-140, -830), (-168, -770), (-160, -560), (-150, -420), (-120, -400), (120, -400), (150, -420),
+                       (160, -560), (168, -770), (140, -830), (60, -846), (-60, -846)])
+        ink.part(body, coat, shade=0.07, hi=0.04)
+        ink.part(smooth([(-96, -846), (-60, -900), (60, -900), (96, -846), (40, -820), (-40, -820)]), shade_of(coat, 0.85),
+                 k=0.8, shade=0.06)                                                            # the hood behind his neck
+        ink.part(poly([(-50, -890), (50, -890), (44, -846), (-44, -846)]), SKIN_F, k=0.0, shade=0.2, outline=False)
+        ink.line(smooth([(-70, -850), (0, -812), (70, -850)], closed=False), 0.8)
+        for sgn in (-1, 1):                                                                     # drawstrings
+            ink.line(smooth([(sgn * 24, -824), (sgn * 28, -760), (sgn * 22, -716)], closed=False), 0.5, "#e9e6df")
+        ink.part(rrect(-110, -560, 110, -470, 20), shade_of(coat, 0.92), k=0.5, shade=0.0)      # front pocket
+    else:
+        body = smooth([(-150, -820), (-190, -760), (-186, -560), (-170, -420), (-130, -400), (130, -400), (170, -420),
+                       (186, -560), (190, -760), (150, -820), (60, -840), (-60, -840)])
+        ink.part(body, coat, shade=0.07, hi=0.04)
+        for k in range(5):                                                       # quilted baffles
+            yy = -780 + k * 76
+            ink.line(smooth([(-182, yy), (0, yy + 10), (182, yy)], closed=False), 0.4, shade_of(coat, 0.7))
+        ink.line(poly([(0, -830), (0, -404)], closed=False), 0.6, shade_of(coat, 0.55))             # zip
+        ink.part(rrect(-70, -880, 70, -808, 26), "#4b4d55", shade=0.12)                            # scarf
+        ink.part(poly([(28, -822), (74, -818), (80, -716), (34, -720)]), "#4b4d55", k=0.8, shade=0.1)            # scarf end
+        for k in range(3):
+            ink.line(poly([(36, -740 + k * 8), (78, -738 + k * 8)], closed=False), 0.3, "#2f3036")
     for sgn, side in ((-1, "L"), (1, "R")):
         g = GEST_FRIEND["rest"][side]
-        friend_arm(ink, sgn, pose.get("w" + side, g[:2]), pose.get("h" + side, g[2]), coat)
+        friend_arm(ink, sgn, pose.get("w" + side, g[:2]), pose.get("h" + side, g[2]), coat, not hoodie,
+                   pose.get("t", 0.0))
     head(ink, sway * 1.2, -1010, pose, friend_face)
     c.restore()
     c.restore()

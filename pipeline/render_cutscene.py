@@ -371,6 +371,44 @@ EPISODES["chad_treelot"] = {
     ],
 }
 
+# Poinsettia (Dec 6, the 2D kit): mom pulls a poinsettia off the cart so the baby can't eat it; the chad says a
+# 50 lb kid would need about 500 leaves (POISINDEX, via Ohio State, Snopes and Missouri Extension). Rendered by
+# toon_episode.EPISODES["toon_poinsettia"].
+EPISODES["chad_poinsettia"] = {
+    "cast": [{"name": "mom", "voice": "mom_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "holiday shopping\nwith the reel guy",
+    "beats": [
+        {"who": "mom", "say": "[sharp] Not that one. The baby will eat it and die."},
+        {"who": "uncle", "say": "[casual] He'd need like five hundred leaves."},
+        {"who": "mom", "say": "[skeptical] Five hundred?"},
+        {"who": "uncle", "say": "[casual] For a fifty pound kid. Then maybe a stomach ache."},
+        {"who": "mom", "say": "[suspicious] Says who?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+        {"who": "mom", "say": "[dry] Great. You go first."},
+    ],
+}
+
+# All-Nighter (Dec 6, the 2D kit): finals week, 3:40 am in a library study room. The friend is pulling an
+# all-nighter; the chad says 24 hours awake is like a 0.10 blood alcohol (CDC NIOSH, from Dawson and Reid, Nature
+# 1997). Rendered by toon_episode.EPISODES["toon_allnighter"].
+EPISODES["chad_allnighter"] = {
+    "cast": [{"name": "suit", "voice": "friend_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "finals week\nwith the reel guy",
+    "beats": [
+        {"who": "suit", "say": "[wired] No sleep tonight. All-nighter."},
+        {"who": "uncle", "say": "[casual] So you'll take the exam drunk."},
+        {"who": "suit", "say": "[flat] I don't drink."},
+        {"who": "uncle", "say": "[casual] Twenty four hours awake is like point one blood alcohol."},
+        {"who": "uncle", "say": "Legal limit's point oh eight."},
+        {"who": "suit", "say": "[suspicious] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+        {"who": "suit", "say": "[tired] How long have you been up?"},
+        {"who": "uncle", "say": "[casual] Two days."},
+    ],
+}
+
 # Wrapped (Dec 2, the overnight rethink: ops/director.md, research_notes/2026-12-01_Rethink.md): the employed friend
 # drives the chad home at night and asks to see his Spotify Wrapped. car_scene.py builds the cabin, the streetlights
 # that sweep through it (period and phase in "streetlights", shared with the road sound in mix()) and the city behind.
