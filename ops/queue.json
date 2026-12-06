@@ -1220,16 +1220,17 @@
   {
     "id": "2026-12-06-collage-gavle-goat",
     "title": "The Gävle Goat",
-    "format": "2D paper collage (the @randomdailywikipedia look, on their track and its beat)",
+    "format": "2D paper collage (the @randomdailywikipedia look, on their track and its beat; real Commons photos in the polaroids)",
     "video": "videos/2026-12-6_The_Gavle_Goat.mp4",
     "caption": "Gävle in Sweden has built a giant straw goat every Christmas since 1966, and it has been burned 30 times. Send this to whoever you'd trust to guard it. #history #christmas #sweden",
-    "slot": "2026-12-06T15:30:00-05:00",
+    "slot": "2026-12-06T17:30:00-05:00",
     "trial": null,
-    "status": "held",
+    "status": "ready",
     "approved": "Austin in chat, Dec 6 2026: \"and then post it\"",
     "qa": "passed",
     "watched": "passed",
-    "held": "Austin in chat, Dec 6 15:3x: \"it doesnt bounce in the same way as the other ones do\"; remaking the bounce and adding real photos"
+    "held": null,
+    "remade": "Dec 6 16:13 ET, after Austin's \"it doenst bounce in the same way as the other ones do\" and \"you are allowed to download real pics off the internet for the real pic\": bounce rebuilt from frame-by-frame measurement (hero squash, ground dip, beat flash, the rest still), three Wikimedia Commons photos; QA passed again (64.47 s, 29.2 MB, -14.9 LUFS, -1.1 dBTP)"
   },
   {
     "id": "2026-12-06-chad-all-nighter",
