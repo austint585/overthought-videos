@@ -1225,10 +1225,11 @@
     "caption": "Gävle in Sweden has built a giant straw goat every Christmas since 1966, and it has been burned 30 times. Send this to whoever you'd trust to guard it. #history #christmas #sweden",
     "slot": "2026-12-06T15:30:00-05:00",
     "trial": null,
-    "status": "ready",
+    "status": "held",
     "approved": "Austin in chat, Dec 6 2026: \"and then post it\"",
     "qa": "passed",
-    "watched": "passed"
+    "watched": "passed",
+    "held": "Austin in chat, Dec 6 15:3x: \"it doesnt bounce in the same way as the other ones do\"; remaking the bounce and adding real photos"
   },
   {
     "id": "2026-12-06-chad-all-nighter",
