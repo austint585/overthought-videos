@@ -70,3 +70,13 @@ B8. Likely next note: the friend was in the last two 2D episodes with the chad; 
 B9. Follows the Dec 1 to Dec 5 notes.
 B10. Someone who saw the party hallway at 12:30 sees a mall at dusk, the friend and a flash.
 B11. Slot: 20:30 ET, nothing else queued for it.
+
+## QA
+
+- `qa_final.py chad_santa out/toon_santa/toon_santa.mp4`: PASS. 21.3 s, 28.5 MB, -14.0 LUFS, true peak -1.4 dBTP, no steady tones, every scripted word heard (Whisper writes "1931"; `qa_lines.spoken` now reads 1100 to 1999 as years, "nineteen thirty one").
+- Mix: the same bed gain and duck as All-Nighter and Mistletoe (0.045, duck 0.45). Effects: a light-switch click as the flash's shutter (no camera shutter in the Sonniss pack), cloth on the wave.
+- Watched: the frame sheet, the hook on frame 0, and the tag frame by frame (the flash washes the frame white at 19.0 s and fades by 19.4 s, then Santa waves).
+- Fixed on the way: the caption sat over a pale planter face (white on pale), so the planter is dark stone now. Santa waves with his far-side glove, because the chad's hair hid the other one.
+- **Found, not fixed kit-wide:** in every 2D room's light pass, a fill called with `a=0.0` and a gradient shader draws nothing (skia multiplies the shader by the paint's alpha). So the lamp pools, screen glows and vignettes in `study_light`, `party_light`, `grocery_light` and the rest have never shown; only the multiply grade does. Only this episode's flash uses `a=1.0`. Turning all of them on washed the frame out, so the look stays as posted until someone retunes the lights on purpose.
+
+Caption: "Santa wore red decades before Coca-Cola's first Santa ad in 1931. Send this to the friend who says Coke made him red. #christmas #santa #funfacts"

@@ -986,7 +986,7 @@ def party_light(ink, t=0.0, door=0.0):
 
 # ------------------------------------------------------------------ Santa's Red Suit (Dec 7): the mall Santa line
 
-SANTA_AT = (560, 905)                     # Santa's lap on the throne, far back on the stage
+SANTA_AT = (540, 905)                     # Santa's lap on the throne, far back on the stage
 MALL_FLOOR = 1030
 
 
@@ -1026,11 +1026,11 @@ def santa_far(ink, x, y, t=0.0, wave=0.0):
     ink.part(ellipse(x + 48, y - 140, 8, 8), "#f6f4ee", k=0.4, shade=0.0)
     ink.fill(rrect(x - 50, y - 10, x + 50, y - 2, 3), "#f6f4ee")                                  # coat hem trim
     # arms: left glove on his knee, right one lifts to wave
-    ink.line(smooth([(x - 46, y - 84), (x - 60, y - 40), (x - 38, y - 12)], closed=False), 2.6, "#c8262f")
-    ink.fill(ellipse(x - 36, y - 10, 9, 8), "#f6f4ee")
+    ink.line(smooth([(x + 46, y - 84), (x + 60, y - 40), (x + 38, y - 12)], closed=False), 2.6, "#c8262f")
+    ink.fill(ellipse(x + 36, y - 10, 9, 8), "#f6f4ee")
     wy = y - 40 - 100 * wave
-    wx = x + 60 + 6 * math.sin(t * 14) * wave
-    ink.line(smooth([(x + 46, y - 84), (x + 66, y - 70 - 40 * wave), (wx, wy)], closed=False), 2.6, "#c8262f")
+    wx = x - 60 + 6 * math.sin(t * 14) * wave
+    ink.line(smooth([(x - 46, y - 84), (x - 66, y - 70 - 40 * wave), (wx, wy)], closed=False), 2.6, "#c8262f")
     ink.fill(ellipse(wx, wy - 4, 9, 9), "#f6f4ee")
 
 
@@ -1129,13 +1129,14 @@ def mall_planter(ink, x, y):
 
 def mall_planter_front(ink, x, y):
     """The planter's front face, drawn over everything below the ledge."""
-    ink.part(rrect(x - 320, y - 14, x + 320, y + 18, 6), "#e8e2d6", k=0.7, shade=0.05, hi=0.05)
+    ink.part(rrect(x - 320, y - 14, x + 320, y + 18, 6), "#a89c88", k=0.7, shade=0.05, hi=0.05)
     face = poly([(x - 310, y + 18), (x + 310, y + 18), (x + 310, y + 500), (x - 310, y + 500)])
-    ink.part(face, "#b9ad9c", k=0.8, shade=0.04)
+    ink.part(face, "#5f564a", k=0.8, shade=0.04)
+    ink.fill(face, "#000000", shader=lin_a(0, y + 18, 0, y + 500, [("#000000", 0.0), ("#000000", 0.4)]))
     for k in range(-5, 6):
-        ink.line(poly([(x + k * 56, y + 18), (x + k * 56, y + 500)], closed=False), 0.3, "#8f8473")
+        ink.line(poly([(x + k * 56, y + 18), (x + k * 56, y + 500)], closed=False), 0.3, "#4a4238")
     for j in range(1, 6):
-        ink.line(poly([(x - 310, y + 18 + j * 80), (x + 310, y + 18 + j * 80)], closed=False), 0.3, "#8f8473")
+        ink.line(poly([(x - 310, y + 18 + j * 80), (x + 310, y + 18 + j * 80)], closed=False), 0.3, "#4a4238")
 
 
 def mall_light(ink, t=0.0, flash=0.0):
@@ -1145,7 +1146,7 @@ def mall_light(ink, t=0.0, flash=0.0):
     sx, sy = SANTA_AT
     ink.fill(full, "#ffe2b0", a=0.0, shader=radial(sx, sy - 60, 520, [("#ffe2b0", 0.30), ("#ffe2b0", 0.0)]),
              mode=skia.BlendMode.kScreen)
-    ink.fill(full, "#ffffff", a=0.0, shader=radial(sx + 170, 745, 1500, [("#ffffff", 0.85 * flash), ("#ffffff", 0.0)]),
+    ink.fill(full, "#ffffff", a=1.0, shader=radial(sx + 170, 745, 1500, [("#ffffff", 0.85 * flash), ("#ffffff", 0.0)]),
              mode=skia.BlendMode.kScreen)
     ink.fill(full, "#ffcf8a", a=0.0, shader=radial(130, 700, 520, [("#ffcf8a", 0.12), ("#ffcf8a", 0.0)]),
              mode=skia.BlendMode.kScreen)

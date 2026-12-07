@@ -1140,7 +1140,7 @@ EPISODES["toon_santa"] = {
     "chars": ("friend", "chad"),
     "hook": "waiting in the santa line\nwith the reel guy",
     "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
-    "stunt_sfx": [[_CLOTH, 0.25, 0.3, 0.0, 0.5]],
+    "stunt_sfx": [[_SWITCH, 0.13, 0.35, 0.0, 0.4], [_CLOTH, 0.45, 0.3, 0.0, 0.5]],   # the flash's click, the wave
     "beats": [
         {"who": "friend", "cam": "friend_open", "key": "red",
          "friend": {"arms": "point", "brow": 0.6, "lid": 0.05, "smile": 0.25, "look": (0.9, -0.1), "turn": 0.3},

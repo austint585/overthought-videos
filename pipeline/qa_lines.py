@@ -59,6 +59,8 @@ def spoken(tok):
     if m:
         a = spell_int(m.group(1)) if m.group(1) and int(m.group(1)) else []
         return a + ["point"] + ["oh" if d == "0" else ONES[int(d)] for d in m.group(2)]
+    if re.fullmatch(r"1[1-9]\d\d", t) and int(t[2:]):        # Dec 7: a year, "1931" -> nineteen thirty one
+        return spell_int(t[:2]) + (["oh"] + spell_int(t[3]) if t[2] == "0" else spell_int(t[2:]))
     if re.fullmatch(r"\d+", t) and int(t) < 10000:
         return spell_int(t)
     return [t]
