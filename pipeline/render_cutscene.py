@@ -409,6 +409,44 @@ EPISODES["chad_allnighter"] = {
     ],
 }
 
+# Santa's Red Suit (Dec 7, the 2D kit): in line for the mall Santa. The friend says Coca-Cola made Santa red; the
+# chad says Coke's first Santa ad was 1931, red Santas are older (Nast 1881, Puck 1902: Public Domain Review), and
+# Coke's own FAQ says it didn't create Santa. Rendered by toon_episode.EPISODES["toon_santa"].
+EPISODES["chad_santa"] = {
+    "cast": [{"name": "suit", "voice": "friend_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "waiting in the santa line\nwith the reel guy",
+    "beats": [
+        {"who": "suit", "say": "[proud] Fun fact. Coca-Cola made Santa red."},
+        {"who": "uncle", "say": "[casual] He was red before Coke."},
+        {"who": "suit", "say": "[scoffing] No he wasn't."},
+        {"who": "uncle", "say": "[casual] Coke's first Santa ad was nineteen thirty one. Red Santas are way older."},
+        {"who": "uncle", "say": "Coke's own website says they didn't make him."},
+        {"who": "suit", "say": "[suspicious] Where'd you learn that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
+# Mistletoe (Dec 7, the 2D kit): a hallway at a holiday party, a sprig of mistletoe over the doorway. His girlfriend
+# says "look up"; the chad says birds eat the berries and poop the seeds onto branches, which is how mistletoe grows
+# (Audubon). Rendered by toon_episode.EPISODES["toon_mistletoe"].
+EPISODES["chad_mistletoe"] = {
+    "cast": [{"name": "gf", "voice": "gf_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "never stand under\nmistletoe with the reel guy",
+    "beats": [
+        {"who": "gf", "say": "[soft, smiling] Look up."},
+        {"who": "uncle", "say": "[casual] Bird poop."},
+        {"who": "gf", "say": "[confused] What?"},
+        {"who": "uncle", "say": "[casual] Birds eat the berries, then poop the seeds onto branches."},
+        {"who": "uncle", "say": "That's how it grows."},
+        {"who": "gf", "say": "[flat] So I'm standing under poop."},
+        {"who": "uncle", "say": "[casual] Pretty much."},
+        {"who": "gf", "say": "[suspicious] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
 # Wrapped (Dec 2, the overnight rethink: ops/director.md, research_notes/2026-12-01_Rethink.md): the employed friend
 # drives the chad home at night and asks to see his Spotify Wrapped. car_scene.py builds the cabin, the streetlights
 # that sweep through it (period and phase in "streetlights", shared with the road sound in mix()) and the city behind.
@@ -469,6 +507,10 @@ DESIGNED = {
     # candidate 1 of 3: median pitch 204 Hz, 12 to 16 kHz at -32 dB)
     "mom_v1": ("Okay, you're not leaving this house like that. It's freezing out. Put a coat on, take your keys, and "
                "text me when you get there."),
+    # Dec 7: "a woman in her mid twenties, warm, clear voice, a little dry" (design_voice.py, candidate 1 of 4:
+    # median pitch about 259 Hz, 12 to 16 kHz at -31 dB)
+    "gf_v1": ("Okay, come here. No, stand right here. Look at me. Why are you being weird? It's a party, just relax "
+              "for one second."),
     "gp_v1": ("Alright, let's take a look at your chart. Blood pressure is fine. Heart rate is fine. Now, I'm going to "
               "ask you a few questions, and I need you to be honest with me."),   # "a weary sixty-five year old doctor"
 }

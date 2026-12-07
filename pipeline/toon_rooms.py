@@ -797,3 +797,359 @@ def study_light(ink, t=0.0, lamp=1.0, screen=1.0, laptop_x=300):
         ink.fill(full, "#04060c", a=0.62 * (1 - lamp))
     ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffe2c4", "#f2e6da", "#cfe6ef"], [0.0, 0.5, 1.0]),
              mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ Mistletoe (Dec 7): an apartment hallway, holiday party
+
+PARTY_DOOR = (150, 250, 600, 1180)        # the doorway into the party room (x0, y0, x1, y1)
+STAIR_WIN = (800, 270, 1040, 690)         # frosted window to the stairwell, cold light
+MISTLE_AT = (390, 252)                    # where the ribbon hangs from the top of the door frame
+HALL_FLOOR = 1180
+BULB_COLS = ["#ffcf6b", "#ff6b5e", "#7fe0a0", "#7fb8ff", "#ffcf6b", "#ff9f5e"]
+
+
+def _bulbs_on(t, i):
+    """String lights around the doorway: a slow chase, two out of three on at any time."""
+    return 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * 1.6 - i * 0.9))
+
+
+def mistletoe(ink, x, y, t=0.0, s=1.0):
+    """A sprig hanging on a red ribbon from (x, y): paired leathery leaves, white berries, a bow on top."""
+    sw = 4 * math.sin(t * 1.3)                    # a slow swing in the draught from the stairwell
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.rotate(sw)
+    c.scale(s, s)
+    ink.line(poly([(0, 0), (0, 120)], closed=False), 1.0, "#b8232f")
+    for sgn in (-1, 1):                                                   # the bow
+        ink.part(smooth([(0, 120), (sgn * 34, 100), (sgn * 40, 128), (0, 130)]), "#c42a36", k=0.6, shade=0.1)
+    ink.part(poly([(-6, 126), (-16, 168), (-4, 164)]), "#c42a36", k=0.5, shade=0.0)
+    ink.part(poly([(6, 126), (16, 170), (4, 166)]), "#c42a36", k=0.5, shade=0.0)
+    for k, (ang, ln) in enumerate(((-58, 110), (-22, 130), (14, 128), (52, 108), (90, 96), (-95, 92))):
+        a = math.radians(ang + 90)
+        ex, ey = 110 * 0 + ln * math.cos(a) * 0.9, 130 + ln * math.sin(a) * 0.9
+        ink.line(smooth([(0, 132), (ex * 0.5, 132 + (ey - 132) * 0.55 + 6), (ex, ey)], closed=False), 0.55, "#7d8a44")
+        for sgn in (-1, 1):                                               # a pair of long leaves at each tip
+            la = a + sgn * 0.5
+            lx, ly = ex + 46 * math.cos(la), ey + 46 * math.sin(la)
+            mx, my = (ex + lx) / 2, (ey + ly) / 2
+            nx, ny = -(ly - ey) / 46 * 13, (lx - ex) / 46 * 13
+            ink.part(smooth([(ex, ey), (mx + nx, my + ny), (lx, ly), (mx - nx, my - ny)], corners={0, 2}),
+                     "#8a9b4a", k=0.55, shade=0.12, hi=0.06)
+        for j in range(3):                                                # berries in the fork
+            bx = ex * 0.85 + (j - 1) * 9
+            by = ey * 0.85 + 132 * 0.15 + (j % 2) * 8
+            ink.part(ellipse(bx, by, 8, 8), "#f4f1e2", k=0.45, shade=0.15, hi=0.2)
+    c.restore()
+
+
+def party_hall(ink, t=0.0, door=0.0):
+    """An apartment hallway during a holiday party: the open doorway into the party room on the left (warm light,
+    blurred guests, a tree), string lights chasing around its frame, the mistletoe on a ribbon at the top of the
+    frame, coats piled on hooks, and a frosted window to the stairwell on the right letting in cold blue light.
+    door 0..1 swings the party door shut."""
+    bl = lambda p, k=0.55: ink.line(p, k, LINE_BG)
+    F = HALL_FLOOR
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, F), (-400, F)]), "#7d8f8c",
+             shader=lin(0, 0, 1080, 0, ["#8b8a76", "#7f8f8a", "#6b7f86"], [0, 0.5, 1]))
+    for i in range(-6, 24):                                               # faint damask stripes
+        x = i * 58
+        ink.fill(poly([(x, -400), (x + 4, -400), (x + 4, F), (x, F)]), "#5f6f6c", a=0.35)
+    ink.fill(poly([(-400, F - 120), (1480, F - 120), (1480, F), (-400, F)]), "#e9e2d2")     # baseboard band
+    ink.part(poly([(-400, F - 128), (1480, F - 128), (1480, F - 112), (-400, F - 112)]), "#f3eddf", k=0.4, shade=0.0,
+             line_color=LINE_BG)
+    # floor: worn hardwood in perspective
+    ink.fill(poly([(-400, F), (1480, F), (1480, 2400), (-400, 2400)]), "#8a5f40",
+             shader=lin(0, F, 0, 1920, ["#6f4a31", "#9c6c48"]))
+    vx, vy = 540, 600
+    for i in range(-12, 13):
+        x0 = 540 + i * 120
+        ink.line(poly([(vx + (x0 - vx) * (F - vy) / (2400 - vy), F), (x0, 2400)], closed=False), 0.3, "#5a3a26")
+    ink.fill(poly([(-400, F), (1480, F), (1480, F + 14), (-400, F + 14)]), "#4a3324")
+    # the party room through the doorway
+    x0, y0, x1, y1 = PARTY_DOOR
+    ink.part(poly([(x0 - 30, y0 - 30), (x1 + 30, y0 - 30), (x1 + 30, y1), (x0 - 30, y1)]), "#efe8d8", k=0.6, shade=0.0,
+             line_color=LINE_BG)
+    room = poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    ink.fill(room, "#c98a4a", shader=lin(0, y0, 0, y1, ["#8a5a32", "#e0a45c", "#b27840"], [0, 0.55, 1]))
+    c = ink.c
+    c.save()
+    c.clipPath(room, doAntiAlias=True)
+    ink.fill(ellipse(x0 + 120, y0 + 380, 160, 220), "#ffd89a", a=0.55, blur=40)          # a lamp in the room
+    tx = x1 - 110                                                                      # a tree, soft and far
+    ink.fill(smooth([(tx, y0 + 260), (tx + 90, y1 - 200), (tx - 90, y1 - 200)]), "#2f5a3d", a=0.85, blur=6)
+    for k in range(9):
+        ink.fill(ellipse(tx - 60 + (k * 37) % 120, y0 + 380 + (k * 53) % 360, 9, 9), BULB_COLS[k % 6], a=0.9, blur=4)
+    for k, (gx, gh, gc) in enumerate(((x0 + 70, 520, "#3a2b30"), (x0 + 200, 560, "#2c3346"), (x0 + 330, 500, "#43302a"))):
+        bob = 6 * math.sin(t * 1.1 + k * 2)                                           # guests, out of focus
+        ink.fill(ellipse(gx, y1 - gh + 60 + bob, 44, 54), gc, a=0.75, blur=12)
+        ink.fill(smooth([(gx - 80, y1), (gx - 70, y1 - gh + 160), (gx, y1 - gh + 110), (gx + 70, y1 - gh + 160),
+                         (gx + 80, y1)]), gc, a=0.7, blur=12)
+    ink.fill(room, "#ffcf8a", a=0.12)
+    c.restore()
+    ink.line(room, 0.8, LINE_BG)
+    # the door itself, hinged on the left jamb: a sliver flat to the room when open, across the opening when shut
+    w = (x1 - x0) * max(0.03, door)
+    dpoly = poly([(x0, y0 + 4), (x0 + w, y0 + 4 + 18 * (1 - door)), (x0 + w, y1 - 18 * (1 - door)), (x0, y1)])
+    ink.part(dpoly, "#e6dfcf", k=0.8, shade=0.06, line_color=LINE_BG)
+    if door > 0.3:
+        for (a0, b0, a1, b1) in ((0.12, 60, 0.88, 420), (0.12, 470, 0.88, 860)):
+            bl(rrect(x0 + w * a0, y0 + b0, x0 + w * a1, y0 + b1, 6), 0.4)
+        ink.part(ellipse(x0 + w - 40, y0 + 500, 13, 13), "#c9a24a", k=0.5, shade=0.2, hi=0.1)
+    # string lights stapled around the frame
+    pts = [(x0 - 24, y1 - 40 - k * 80) for k in range(11)] + [(x0 + k * 82, y0 - 26) for k in range(6)] + \
+          [(x1 + 24, y0 + 40 + k * 80) for k in range(11)]
+    ink.line(smooth([(x0 - 24, y1 - 40), (x0 - 24, y0 - 26), (x1 + 24, y0 - 26), (x1 + 24, y1 - 40)], closed=False),
+             0.35, "#2a3a2a")
+    for i, (bx, by) in enumerate(pts):
+        on = _bulbs_on(t, i)
+        colr = BULB_COLS[i % 6]
+        ink.fill(ellipse(bx, by, 22, 22), colr, a=0.35 * on, blur=10)
+        ink.part(ellipse(bx, by + 6, 7, 10), mix("#5a5a5a", colr, on), k=0.35, shade=0.0)
+    # coat hooks between the doorway and the window, coats piled on them
+    ink.part(poly([(660, 560), (1060, 560), (1060, 588), (660, 588)]), "#6e4a30", k=0.5, shade=0.1, line_color=LINE_BG)
+    for k, (cx_, colr) in enumerate(((710, "#2f3b55"), (800, "#7a2e2e"), (890, "#4a4f3a"), (975, "#2a2a30"))):
+        ink.part(smooth([(cx_, 596), (cx_ - 70, 640), (cx_ - 84, 820), (cx_ - 60, 940), (cx_ + 60, 940), (cx_ + 84, 820),
+                         (cx_ + 70, 640)]), colr, k=0.7, shade=0.1, hi=0.03)
+        ink.line(smooth([(cx_ - 20, 610), (cx_ + 4, 760), (cx_ - 8, 930)], closed=False), 0.35, shade_of(colr, 0.6))
+    ink.part(smooth([(860, 600), (842, 680), (850, 900), (880, 912), (892, 680)]), "#e0b23e", k=0.6, shade=0.1)  # scarf
+    # the stairwell window, frosted, cold light behind it
+    a0, b0, a1, b1 = STAIR_WIN
+    ink.part(poly([(a0 - 18, b0 - 18), (a1 + 18, b0 - 18), (a1 + 18, b1 + 18), (a0 - 18, b1 + 18)]), "#efe8d8", k=0.5,
+             shade=0.0, line_color=LINE_BG)
+    win = poly([(a0, b0), (a1, b0), (a1, b1), (a0, b1)])
+    ink.fill(win, "#bcd6f2", shader=lin(0, b0, 0, b1, ["#e3f0ff", "#9fbfe6", "#7898c8"]))
+    ink.line(poly([((a0 + a1) / 2, b0), ((a0 + a1) / 2, b1)], closed=False), 1.0, "#efe8d8")
+    ink.line(poly([(a0, (b0 + b1) / 2), (a1, (b0 + b1) / 2)], closed=False), 1.0, "#efe8d8")
+    ink.line(win, 0.6, LINE_BG)
+    # mistletoe on its ribbon from the top of the frame
+    mistletoe(ink, MISTLE_AT[0], MISTLE_AT[1], t)
+
+
+def party_table(ink, x, y, t=0.0):
+    """A folding table along the right wall with the party's drinks: red cups, a punch bowl, a bowl of chips, a
+    tub of ice with bottles. (x, y) is the middle of the near edge of the top."""
+    ink.part(poly([(x - 300, y - 40), (x + 330, y - 40), (x + 330, y), (x - 300, y)]), "#d9d2c2", k=0.8, shade=0.06,
+             hi=0.04)                                                             # tabletop
+    cloth = poly([(x - 310, y - 6), (x + 340, y - 6), (x + 340, y + 760), (x - 310, y + 760)])
+    ink.part(cloth, "#9e2a33", k=0.9, shade=0.06, hi=0.03)                       # a red cloth to the floor
+    for k in range(-5, 7):
+        ink.line(smooth([(x + k * 54, y + 10), (x + k * 54 + 8, y + 380), (x + k * 54 - 4, y + 750)], closed=False),
+                 0.3, "#7a1d26")
+    ink.part(poly([(x - 310, y - 6), (x + 340, y - 6), (x + 340, y + 40), (x - 310, y + 40)]), "#f2ead8", k=0.5,
+             shade=0.0)                                                          # white trim with a snowflake print
+    for k in range(-5, 7):
+        ink.line(poly([(x + k * 54 - 8, y + 17), (x + k * 54 + 8, y + 17)], closed=False), 0.4, "#9e2a33")
+    # punch bowl
+    ink.part(smooth([(x - 230, y - 60), (x - 70, y - 60), (x - 90, y + 4), (x - 210, y + 4)], corners={0, 1}),
+             "#e9f2f4", k=0.7, shade=0.08, hi=0.15)
+    ink.fill(ellipse(x - 150, y - 60, 80, 14), "#c8324a")
+    ink.line(smooth([(x - 120, y - 64), (x - 96, y - 150), (x - 80, y - 150)], closed=False), 0.8, "#8a8d94")  # ladle
+    for k in range(4):                                                            # red cups, a stack and singles
+        cx_ = x - 20 + k * 70
+        ink.part(poly([(cx_ - 24, y - 92), (cx_ + 24, y - 92), (cx_ + 18, y - 4), (cx_ - 18, y - 4)]), "#d22f3c",
+                 k=0.6, shade=0.1, hi=0.08)
+        ink.fill(ellipse(cx_, y - 92, 24, 5), "#f2ece2")
+    ink.part(smooth([(x + 250, y - 40), (x + 260, y - 80), (x + 330, y - 84), (x + 340, y - 40)]), "#e9a63a", k=0.5,
+             shade=0.1)                                                           # a bowl of chips at the end
+
+
+def party_light(ink, t=0.0, door=0.0):
+    """After everything: the party's warm light spilling out of the doorway across the floor and the left side of
+    everyone (gone when the door shuts), the string lights' coloured glow, the stairwell's cold blue from the right,
+    then darkness at the edges."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    x0, y0, x1, y1 = PARTY_DOOR
+    warm = 1.0 - door
+    ink.fill(full, "#ffd59a", a=0.0, shader=radial((x0 + x1) / 2, y1 - 200, 900,
+                                                   [("#ffc983", 0.34 * warm), ("#ffc983", 0.0)]), mode=skia.BlendMode.kScreen)
+    ink.fill(poly([(x0, y1), (x1, y1), (x1 + 260, 1920), (x0 - 200, 1920)]), "#ffcf8a", a=0.20 * warm, blur=24,
+             mode=skia.BlendMode.kScreen)
+    pulse = 0.5 + 0.5 * math.sin(t * 1.6)
+    ink.fill(full, "#ff8a6b", a=0.0, shader=radial(x0, y0 + 200, 420, [("#ff7a6b", 0.08 + 0.05 * pulse), ("#ff7a6b", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#7fe0a0", a=0.0, shader=radial(x1, y0 + 300, 420, [("#7fe0a0", 0.10 - 0.04 * pulse), ("#7fe0a0", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    a0, b0, a1, b1 = STAIR_WIN
+    ink.fill(full, "#9fc0ff", a=0.0, shader=radial((a0 + a1) / 2, (b0 + b1) / 2 + 200, 820,
+                                                   [("#9fc0ff", 0.22 + 0.08 * door), ("#9fc0ff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    dark = 0.50 + 0.25 * door
+    ink.fill(full, "#000000", a=0.0, shader=radial(500, 950, 1150, [("#000000", 0.0), ("#0a0c18", dark)], [0.3, 1.0]))
+    if door > 0:
+        ink.fill(full, "#060a18", a=0.38 * door)
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, [mix("#ffe0bf", "#c9d6f0", door), "#f2e8e0", "#cad8f0"],
+                                         [0.0, 0.5, 1.0]), mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ Santa's Red Suit (Dec 7): the mall Santa line
+
+SANTA_AT = (560, 905)                     # Santa's lap on the throne, far back on the stage
+MALL_FLOOR = 1030
+
+
+def flash_level(t, tag_at=None):
+    """The photographer's flash at the throne: a pop every ~3.4 s (the light that moves), and the big one in the tag."""
+    v = 0.0
+    ph = (t + 1.3) % 3.4
+    if ph < 0.18:
+        v = 0.55 * (1 - ph / 0.18)
+    if tag_at is not None and t >= tag_at:
+        u = t - tag_at
+        v = max(v, 1.0 * max(0.0, 1 - u / 0.35))
+    return v
+
+
+def santa_far(ink, x, y, t=0.0, wave=0.0):
+    """A mall Santa on his throne, small and far: red suit, white fur trim and beard, black belt and boots. A costume
+    drawn from scratch, no character art. wave 0..1 raises his right glove."""
+    ink.part(smooth([(x - 70, y + 20), (x - 80, y - 120), (x - 40, y - 190), (x + 40, y - 190), (x + 80, y - 120),
+                     (x + 70, y + 20)]), "#7a1e28", k=0.6, shade=0.05)                          # throne back
+    ink.part(rrect(x - 84, y - 10, x + 84, y + 40, 10), "#c9a24a", k=0.5, shade=0.1)              # gold seat
+    ink.part(smooth([(x - 48, y - 4), (x - 52, y - 92), (x, y - 108), (x + 52, y - 92), (x + 48, y - 4)]), "#c8262f",
+             k=0.55, shade=0.08)                                                                  # coat
+    ink.fill(rrect(x - 50, y - 46, x + 50, y - 34, 3), "#1b1b1f")                                  # belt
+    ink.fill(rrect(x - 8, y - 48, x + 8, y - 32, 2), "#d8b24a")
+    for sgn in (-1, 1):
+        ink.part(poly([(x + sgn * 10, y), (x + sgn * 38, y), (x + sgn * 36, y + 56), (x + sgn * 12, y + 56)]),
+                 "#c8262f", k=0.5, shade=0.08)                                                    # legs
+        ink.part(rrect(x + sgn * 6 - (14 if sgn < 0 else 0), y + 52, x + sgn * 6 + (14 if sgn > 0 else 0) + sgn * 28,
+                       y + 72, 6), "#1b1b1f", k=0.4, shade=0.1)                                   # boots
+    ink.part(ellipse(x, y - 128, 24, 24), "#f1c9a8", k=0.5, shade=0.1)                           # face
+    ink.part(smooth([(x - 28, y - 126), (x - 30, y - 90), (x, y - 66), (x + 30, y - 90), (x + 28, y - 126),
+                     (x, y - 112)]), "#f6f4ee", k=0.5, shade=0.08)                               # beard
+    ink.part(smooth([(x - 28, y - 140), (x - 10, y - 176), (x + 34, y - 168), (x + 46, y - 140)]), "#c8262f", k=0.5,
+             shade=0.05)                                                                          # hat
+    ink.part(rrect(x - 30, y - 148, x + 30, y - 136, 5), "#f6f4ee", k=0.4, shade=0.0)
+    ink.part(ellipse(x + 48, y - 140, 8, 8), "#f6f4ee", k=0.4, shade=0.0)
+    ink.fill(rrect(x - 50, y - 10, x + 50, y - 2, 3), "#f6f4ee")                                  # coat hem trim
+    # arms: left glove on his knee, right one lifts to wave
+    ink.line(smooth([(x - 46, y - 84), (x - 60, y - 40), (x - 38, y - 12)], closed=False), 2.6, "#c8262f")
+    ink.fill(ellipse(x - 36, y - 10, 9, 8), "#f6f4ee")
+    wy = y - 40 - 100 * wave
+    wx = x + 60 + 6 * math.sin(t * 14) * wave
+    ink.line(smooth([(x + 46, y - 84), (x + 66, y - 70 - 40 * wave), (wx, wy)], closed=False), 2.6, "#c8262f")
+    ink.fill(ellipse(wx, wy - 4, 9, 9), "#f6f4ee")
+
+
+def mall_concourse(ink, t=0.0, flash=0.0, wave=0.0):
+    """A mall at dusk: skylights going dark overhead, dark glass storefronts on two levels, a big ornament tree, and
+    at the back a fake-snow stage with Santa's throne behind a velvet-rope line. A small photo booth light stand next
+    to the throne fires the flash."""
+    bl = lambda p, k=0.5: ink.line(p, k, LINE_BG)
+    F = MALL_FLOOR
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, F), (-400, F)]), "#4b4a5c",
+             shader=lin(0, -400, 0, F, ["#1d2340", "#3a3f5e", "#57546a"], [0, 0.45, 1]))
+    # the skylight: a long glass vault, dusk outside
+    for k in range(-3, 9):
+        x0 = k * 150
+        ink.fill(poly([(x0, -100), (x0 + 140, -100), (x0 + 130, 120), (x0 + 10, 120)]), "#3a4c86",
+                 shader=lin(0, -100, 0, 120, ["#1c2a5a", "#5a5f9a", "#c98a7a"]))
+    ink.fill(poly([(-400, 120), (1480, 120), (1480, 140), (-400, 140)]), "#2a2a36")
+    # upper level: storefronts behind a glass rail
+    for k in range(-2, 8):
+        x0 = k * 200 - 60
+        ink.fill(rrect(x0 + 10, 170, x0 + 190, 360, 4), "#1e2230")
+        ink.fill(rrect(x0 + 24, 200, x0 + 176, 350, 3), ["#f2d39a", "#a8d0f2", "#f2a6a6", "#c8f2b0"][k % 4], a=0.35)
+        ink.fill(rrect(x0 + 40, 176, x0 + 160, 196, 3), "#f6efe0", a=0.75)                       # shop sign, no names
+    ink.fill(poly([(-400, 360), (1480, 360), (1480, 400), (-400, 400)]), "#d8d4cc")
+    ink.fill(poly([(-400, 400), (1480, 400), (1480, 440), (-400, 440)]), "#9fb8c8", a=0.35)
+    # ground level storefronts, dark glass with warm displays
+    for k in range(-2, 8):
+        x0 = k * 220 - 80
+        ink.fill(rrect(x0 + 10, 470, x0 + 210, F - 10, 4), "#232637")
+        ink.fill(rrect(x0 + 26, 500, x0 + 194, F - 30, 3), ["#e8c48a", "#9ec4e8", "#e89e9e", "#b8e0a0"][(k + 1) % 4],
+                 a=0.22)
+        ink.fill(rrect(x0 + 50, 478, x0 + 170, 494, 3), "#f6efe0", a=0.6)
+    # polished floor
+    ink.fill(poly([(-400, F), (1480, F), (1480, 2400), (-400, 2400)]), "#cfc6b8",
+             shader=lin(0, F, 0, 1920, ["#a9a294", "#ddd4c4"]))
+    for i in range(-10, 11):
+        ink.line(poly([(540 + (i * 160) * 0.25, F), (540 + i * 160, 2400)], closed=False), 0.25, "#9c9486")
+    for j, yy in enumerate((1080, 1170, 1300, 1480, 1720)):
+        ink.line(poly([(-400, yy), (1480, yy)], closed=False), 0.25, "#9c9486")
+    # the big ornament tree, left back
+    tx, ty = 130, 980
+    ink.part(smooth([(tx, ty - 760), (tx + 230, ty), (tx - 230, ty)]), "#2b5a3e", k=0.8, shade=0.08)
+    for k in range(22):
+        ox = tx + ((k * 97) % 360 - 180) * (0.2 + 0.8 * ((k * 41) % 100) / 100)
+        oy = ty - 60 - ((k * 61) % 640)
+        if abs(ox - tx) < (ty - oy) * 0.28:
+            ink.part(ellipse(ox, oy, 13, 13), ["#c8262f", "#e0b54a", "#f2f0e8", "#3a6ec8"][k % 4], k=0.35, shade=0.15,
+                     hi=0.25)
+    ink.part(poly([(tx - 30, ty), (tx + 30, ty), (tx + 30, ty + 40), (tx - 30, ty + 40)]), "#6b4428", k=0.5, shade=0.1)
+    # the stage: fake snow, a backdrop of candy-striped arches, the throne
+    sx = SANTA_AT[0]
+    ink.part(smooth([(sx - 300, F + 30), (sx - 290, F - 30), (sx - 120, F - 50), (sx + 120, F - 48), (sx + 290, F - 30),
+                     (sx + 300, F + 30)]), "#f4f6fb", k=0.6, shade=0.06, hi=0.05)
+    ink.part(smooth([(sx - 260, F - 40), (sx - 250, 650), (sx, 560), (sx + 250, 650), (sx + 260, F - 40)],
+                    corners={0, 4}), "#2a4a8a", k=0.6, shade=0.05)                              # backdrop
+    for k in range(14):
+        ink.fill(ellipse(sx - 220 + k * 34, 700 + 40 * abs(k - 6.5) ** 1.1 / 6, 4, 4), "#f6f4ee", a=0.8)
+    for sgn in (-1, 1):                                                                         # candy-cane posts
+        px = sx + sgn * 230
+        ink.part(rrect(px - 12, 640, px + 12, F - 30, 6), "#f6f4ee", k=0.5, shade=0.1)
+        for j in range(8):
+            ink.fill(poly([(px - 12, 660 + j * 46), (px + 12, 648 + j * 46), (px + 12, 664 + j * 46),
+                           (px - 12, 676 + j * 46)]), "#c8262f")
+    # the photographer's light on a stand, right of the throne
+    lx = sx + 170
+    ink.line(poly([(lx, F - 40), (lx, 760)], closed=False), 0.7, "#2a2a30")
+    ink.part(rrect(lx - 30, 720, lx + 30, 770, 6), "#2a2a30", k=0.5, shade=0.1)
+    ink.fill(rrect(lx - 22, 728, lx + 22, 762, 4), "#ffffff", a=0.25 + 0.75 * min(1.0, flash * 2))
+    santa_far(ink, sx, SANTA_AT[1], t, wave)
+    # the velvet-rope line, mid ground
+    posts = [(-200, 1150), (60, 1150), (320, 1150), (580, 1150), (840, 1150), (1100, 1150)]
+    for i in range(len(posts) - 1):
+        (a0, b0), (a1, b1) = posts[i], posts[i + 1]
+        ink.line(smooth([(a0, b0 - 150), ((a0 + a1) / 2, b0 - 100), (a1, b1 - 150)], closed=False), 2.0, "#8a1424")
+    for (px, py) in posts:
+        ink.part(rrect(px - 8, py - 170, px + 8, py, 4), "#c9a24a", k=0.5, shade=0.12, hi=0.15)
+        ink.part(ellipse(px, py - 174, 14, 14), "#d8b24a", k=0.4, shade=0.15, hi=0.2)
+        ink.part(ellipse(px, py, 34, 9), "#b8923a", k=0.4, shade=0.1)
+
+
+def mall_planter(ink, x, y):
+    """A long planter ledge the chad sits on: a tiled box with a hedge of poinsettias behind him. (x, y) is the
+    middle of the ledge top."""
+    ink.part(smooth([(x - 300, y - 10), (x - 280, y - 140), (x - 160, y - 190), (x, y - 170), (x + 160, y - 200),
+                     (x + 290, y - 150), (x + 300, y - 10)]), "#2f5a3d", k=0.6, shade=0.08)
+    for k in range(9):
+        bx, by = x - 260 + k * 65, y - 150 + 24 * math.sin(k * 1.7)
+        for j in range(5):
+            a = j / 5 * 2 * math.pi + k
+            ink.part(smooth([(bx, by), (bx + 30 * math.cos(a - 0.3), by + 30 * math.sin(a - 0.3)),
+                             (bx + 48 * math.cos(a), by + 48 * math.sin(a)),
+                             (bx + 30 * math.cos(a + 0.3), by + 30 * math.sin(a + 0.3))], corners={0, 2}),
+                     "#c42a36", k=0.4, shade=0.1)
+        ink.fill(ellipse(bx, by, 6, 6), "#e0c040")
+
+
+def mall_planter_front(ink, x, y):
+    """The planter's front face, drawn over everything below the ledge."""
+    ink.part(rrect(x - 320, y - 14, x + 320, y + 18, 6), "#e8e2d6", k=0.7, shade=0.05, hi=0.05)
+    face = poly([(x - 310, y + 18), (x + 310, y + 18), (x + 310, y + 500), (x - 310, y + 500)])
+    ink.part(face, "#b9ad9c", k=0.8, shade=0.04)
+    for k in range(-5, 6):
+        ink.line(poly([(x + k * 56, y + 18), (x + k * 56, y + 500)], closed=False), 0.3, "#8f8473")
+    for j in range(1, 6):
+        ink.line(poly([(x - 310, y + 18 + j * 80), (x + 310, y + 18 + j * 80)], closed=False), 0.3, "#8f8473")
+
+
+def mall_light(ink, t=0.0, flash=0.0):
+    """Cool dusk from the skylight, warm shop light from the storefronts, the stage's spot, the flash from the
+    throne (white, washing everything for a frame), then dark edges."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    sx, sy = SANTA_AT
+    ink.fill(full, "#ffe2b0", a=0.0, shader=radial(sx, sy - 60, 520, [("#ffe2b0", 0.30), ("#ffe2b0", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#ffffff", a=0.0, shader=radial(sx + 170, 745, 1500, [("#ffffff", 0.85 * flash), ("#ffffff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#ffcf8a", a=0.0, shader=radial(130, 700, 520, [("#ffcf8a", 0.12), ("#ffcf8a", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", a=0.0, shader=radial(560, 1000, 1150, [("#000000", 0.0), ("#0b0d1c", 0.5 * (1 - flash))],
+                                                   [0.35, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, -400, 0, 1920, ["#b8c0e8", "#f4e8dc", "#f0e4d8"], [0.0, 0.45, 1.0]),
+             mode=skia.BlendMode.kMultiply)

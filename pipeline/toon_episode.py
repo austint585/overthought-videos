@@ -20,10 +20,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import toon2d as T                                        # noqa: E402
 from toon_cast import (chad, gp, chad_flag, dropped_board, falling_board, impact, GEST, GEST_MOM, mom,  # noqa: E402
-                       beanie, friend, GEST_FRIEND, price_tag)
-GESTS = {"chad": GEST, "mom": GEST_MOM, "friend": GEST_FRIEND}
+                       beanie, friend, GEST_FRIEND, price_tag, gf, GEST_GF)
+GESTS = {"chad": GEST, "mom": GEST_MOM, "friend": GEST_FRIEND, "gf": GEST_GF}
 from toon_rooms import (exam_room, evening_light, ROD_X, entryway, entry_light, porch_night, porch_light,  # noqa: E402
-                        tree_lot, tree_lot_light, grocery_front, grocery_light, study_room, study_table, study_light)
+                        tree_lot, tree_lot_light, grocery_front, grocery_light, study_room, study_table, study_light,
+                        party_hall, party_table, party_light, MISTLE_AT, mall_concourse, mall_planter,
+                        mall_planter_front, mall_light, flash_level)
 import common                                              # noqa: E402
 
 FPS = 30
@@ -1034,6 +1036,170 @@ def render_allnighter(ep, t, f, tracks, surf):
     overlay(ep, c, t, beat)
 
 
+# ------------------------------------------------------------------ Mistletoe (Dec 7): a hallway at a holiday party
+
+# Script: render_cutscene.EPISODES["chad_mistletoe"]. His girlfriend stops him under the mistletoe in the doorway:
+# "Look up." He says birds eat the berries and poop the seeds onto branches, which is how it grows (Audubon). "So
+# I'm standing under poop." "Pretty much." "Who told you that?" "Saw it on a reel." Tag (the big moment): she walks
+# back into the party and the door shuts; the warm light goes with her and he's left in the stairwell's blue,
+# looking up at the sprig.
+_DOOR_SHUT = "InMotionAudio - USA Hotel/DOORMetl_StairWellDoor01_InMotionAudio_USAHotel.wav"
+EPISODES["toon_mistletoe"] = {
+    "voice_from": "chad_mistletoe",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "mistletoe",
+    "chars": ("gf", "chad"),
+    "hook": "never stand under mistletoe\nwith the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_CLOTH, 0.05, 0.3, 0.0, 0.5], [_DOOR_SHUT, 1.05, 0.45, 0.0, 1.0]],
+    "beats": [
+        {"who": "gf", "cam": "gf_open", "key": "up",
+         "gf": {"arms": "point_up", "look": (0.3, -1.0), "smile": 0.35, "lid": 0.05, "brow": 0.5, "turn": 0.3},
+         "chad": {"arms": "cart", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "poop",
+         "chad": {"turn": -0.4}, "gf": {"arms": "clasp", "look": (0.9, -0.2), "smile": 0.3, "brow": 0.3}},
+        {"who": "gf", "cam": "gf", "key": "what",
+         "gf": {"arms": "palm", "brow": 1.0, "lid": 0.0, "smile": -0.15, "look": (0.9, -0.2)}},
+        {"who": "chad", "cam": "pull", "key": "seeds",
+         "chad": {"arms": "cart_shrug", "turn": -0.3, "lean": 0.2}, "gf": {"arms": "rest", "brow": 0.6, "smile": -0.1}},
+        {"who": "chad", "cam": "two_shot", "key": "grows",
+         "chad": {"arms": "up", "turn": -0.2, "lean": 0.0}, "gf": {"look": (0.3, -1.0), "brow": 0.8}},
+        {"who": "gf", "cam": "gf_up", "key": "poop",
+         "gf": {"arms": "rest", "look": (0.2, -1.0), "brow": 0.9, "lid": 0.0, "smile": -0.35}, "chad": {"arms": "cart"}},
+        {"who": "chad", "cam": "chad", "key": "pretty", "chad": {"turn": -0.35},
+         "gf": {"look": (0.9, -0.1), "lid": 0.45, "brow": -0.3, "smile": -0.2}},
+        {"who": "gf", "cam": "gf", "key": "who",
+         "gf": {"arms": "hip", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1), "smile": -0.1}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "gf": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.8, "cam": "tag", "lead": 0.45,
+         "chad": {"arms": "cart", "turn": -0.6}, "gf": {"arms": "rest", "lid": 0.4, "look": (-1.0, 0.0), "turn": -0.6}},
+    ],
+    "tail": 0.15,
+}
+
+GF_AT = (330, 1680)
+CHAD_TABLE = (800, 1300)
+CAMS_MIST = {"gf_open": ((360, 640, 1.75), (362, 630, 1.8)),
+             "gf": ((330, 760, 1.9), (332, 752, 1.96)),
+             "gf_up": ((350, 700, 1.9), (380, 520, 2.15)),
+             "chad": ((800, 1000, 2.0), (802, 992, 2.06)),
+             "pull": ((790, 1000, 2.0), (540, 960, 1.0)),
+             "two_shot": ((540, 960, 1.0), (545, 955, 1.05)),
+             "chad_push": ((800, 980, 1.9), (800, 940, 2.45)),
+             "tag": ((540, 960, 1.0), (620, 900, 1.18))}
+
+
+def render_mistletoe(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["gf"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_MIST, ("pull", "gf_up", "chad_push", "tag"))
+    su = _stunt_u(ep, t)
+    gx, door, walk, gone = GF_AT[0], 0.0, 0.0, False
+    if su is not None:                     # she walks left out of frame into the party, then the door swings shut
+        u = max(0.0, min(1.0, (su - 0.1) / 0.85))
+        gx = GF_AT[0] - 520 * u * u * (3 - 2 * u) * 0 - 560 * u
+        walk = (math.floor(su * TWOS) / TWOS) * 1.6 if u < 1 else 0.0
+        gone = u >= 1
+        d = max(0.0, min(1.0, (su - 0.8) / 0.25))
+        door = d * d
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    party_hall(ink, t, door)
+    T.boil(key, 1.7 / z)
+    pc = P["chad"]
+    if su is not None and su > 1.2:        # alone under it, he looks up
+        pc = {**pc, "tilt": pc.get("tilt", 0) - 9 * min(1.0, (su - 1.2) / 0.4), "head_dy": pc.get("head_dy", 0) - 6}
+    chad(ink, CHAD_TABLE[0], CHAD_TABLE[1], pc)
+    T.boil(key, 1.2 / z)
+    party_table(ink, CHAD_TABLE[0] + 30, CHAD_TABLE[1] - 122, t)
+    if not gone:
+        T.boil(key, 1.7 / z)
+        gf(ink, gx, GF_AT[1], {**P["gf"], "walk": walk})
+    T.boil(key, 0.0)
+    party_light(ink, t, door)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ Santa's Red Suit (Dec 7): the mall Santa line
+
+# Script: render_cutscene.EPISODES["chad_santa"]. In line for the mall Santa at dusk. The friend says Coca-Cola made
+# Santa red; the chad, sitting on a planter ledge by the rope line, says Coke's first Santa ad was 1931 and red
+# Santas are older (Nast 1881, Puck 1902, via The Public Domain Review), and Coke's own FAQ says it didn't create
+# Santa. The photographer's flash at the throne pops every few seconds (the moving light). Tag: the big flash,
+# Santa waves at them, the chad waves back.
+EPISODES["toon_santa"] = {
+    "voice_from": "chad_santa",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "santa",
+    "chars": ("friend", "chad"),
+    "hook": "waiting in the santa line\nwith the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_CLOTH, 0.25, 0.3, 0.0, 0.5]],
+    "beats": [
+        {"who": "friend", "cam": "friend_open", "key": "red",
+         "friend": {"arms": "point", "brow": 0.6, "lid": 0.05, "smile": 0.25, "look": (0.9, -0.1), "turn": 0.3},
+         "chad": {"arms": "rest", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "before",
+         "chad": {"turn": -0.4, "lean": 0.2}, "friend": {"arms": "rest", "look": (0.9, -0.2), "smile": 0.1}},
+        {"who": "friend", "cam": "friend", "key": "wasn't",
+         "friend": {"arms": "palms", "brow": -0.2, "lid": 0.3, "smile": 0.0, "look": (0.9, -0.1)}},
+        {"who": "chad", "cam": "pull", "key": "1931", "cap": "Coke's first Santa ad was 1931. Red Santas are way older.",
+         "chad": {"arms": "shrug", "turn": -0.3, "lean": 0.1}, "friend": {"arms": "rest", "brow": 0.3, "lid": 0.2}},
+        {"who": "chad", "cam": "two_shot", "key": "didn't",
+         "chad": {"arms": "chest", "turn": -0.4, "lean": 0.0}, "friend": {"look": (0.9, 0.0), "brow": 0.9, "lid": 0.0}},
+        {"who": "friend", "cam": "friend", "key": "learn",
+         "friend": {"arms": "rest", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1)}, "chad": {"arms": "rest"}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "friend": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.4, "cam": "tag", "lead": 0.45,
+         "chad": {"arms": "wave", "turn": -0.2}, "friend": {"arms": "rest", "lid": 0.75, "look": (-0.6, -0.3), "turn": -0.4}},
+    ],
+    "tail": 0.15,
+}
+
+CHAD_LEDGE = (810, 1260)
+CAMS_SANTA = {"friend_open": ((390, 740, 1.7), (392, 730, 1.76)),
+              "chad": ((800, 860, 2.0), (802, 850, 2.06)),
+              "friend": ((320, 760, 1.9), (322, 750, 1.96)),
+              "pull": ((790, 860, 2.0), (540, 960, 1.0)),
+              "two_shot": ((540, 960, 1.0), (545, 955, 1.05)),
+              "chad_push": ((800, 840, 1.9), (800, 800, 2.45)),
+              "tag": ((560, 960, 1.0), (560, 860, 1.35))}
+
+
+def render_santa(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["friend"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_SANTA, ("pull", "chad_push", "tag"))
+    st = next(b for b in ep["beats"] if "stunt" in b)
+    su = _stunt_u(ep, t)
+    flash = flash_level(t, st["t0"] + 0.15)
+    wave = 0.0 if su is None else max(0.0, min(1.0, (su - 0.45) / 0.3))
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    mall_concourse(ink, t, flash, wave)
+    T.boil(key, 1.2 / z)
+    mall_planter(ink, CHAD_LEDGE[0], CHAD_LEDGE[1])
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_LEDGE[0], CHAD_LEDGE[1], P["chad"])
+    T.boil(key, 1.2 / z)
+    mall_planter_front(ink, CHAD_LEDGE[0], CHAD_LEDGE[1] + 60)
+    T.boil(key, 1.7 / z)
+    friend(ink, FRIEND_AT[0], FRIEND_AT[1], P["friend"])
+    T.boil(key, 0.0)
+    mall_light(ink, t, flash)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
 def main():
     name = sys.argv[1]
     mode = sys.argv[2] if len(sys.argv) > 2 else "video"
@@ -1068,6 +1234,7 @@ def main():
     mp4 = os.path.join(out_dir, f"{name}.mp4")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{T.W}x{T.H}",
            "-r", str(FPS), "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+           "-threads", "4", "-x264-params", "rc-lookahead=20",     # Dec 7: ~1 GB less; the laptop's commit limit is tight
            "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart",
            "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", mp4]
     enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)

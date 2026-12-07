@@ -34,6 +34,8 @@ GEST = {
     "chips":  {"L": (-110, -200, "chips"), "R": (228, -16, "fist"), "shrug": 0.0},
     "eat":    {"L": (-110, -200, "chips"), "R": (-10, -372, "fist"), "shrug": 0.0},
     "two":    {"L": (-110, -200, "chips"), "R": (230, -300, "open"), "shrug": 0.3},
+    # Dec 7 (Mistletoe): behind the party table, one finger-up "that's how it grows"
+    "up":     {"L": (-196, -122, "fist"), "R": (172, -560, "open"), "shrug": 0.0},
 }
 
 
@@ -823,4 +825,130 @@ def price_tag(ink, x, y, rot, text="$90", font=None):
         p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.62, 0.1, 0.1, 1))
         wdt = font.measureText(text)
         c.drawString(text, -wdt / 2, 86, font, p)
+    c.restore()
+
+
+# ------------------------------------------------------------------ girlfriend (Dec 7, toon_mistletoe)
+
+# The chad's girlfriend: mid twenties, long dark-brown hair off a centre part past her shoulders, small gold hoops, a
+# camel wool coat open over a deep red sweater, a cream knit scarf, dark jeans, black ankle boots. Standing; origin on
+# the floor between her feet. Wrist targets in local coordinates, L is screen left.
+SKIN_GF = "#efc3a0"
+GEST_GF = {
+    "rest":     {"L": (-168, -470, "fist"), "R": (168, -470, "fist")},
+    "point_up": {"L": (-168, -470, "fist"), "R": (170, -1110, "open")},    # "look up": at the mistletoe
+    "palm":     {"L": (-168, -470, "fist"), "R": (260, -650, "open")},     # "what?"
+    "hip":      {"L": (-176, -490, "fist"), "R": (182, -480, "fist")},     # hands on her hips
+    "clasp":    {"L": (-34, -560, "fist"), "R": (34, -560, "fist")},       # hands together in front
+}
+
+
+def gf_face(ink, pose):
+    turn = pose.get("turn", 0.0)
+    fx = turn * 16
+    hair = "#3b2620"
+    ink.part(smooth([(-128, -100), (-76, -160), (0, -170), (76, -160), (128, -100), (136, 40), (-136, 40)]), hair,
+             shade=0.05)                                                   # the crown (the long back is behind the body)
+    face = smooth([(-92, -84), (-64, -132), (0, -146), (64, -132), (92, -84), (96, -6), (80, 62), (44, 108), (0, 122),
+                   (-44, 108), (-80, 62), (-96, -6)])
+    ink.part(face, SKIN_GF, shade=0.07, hi=0.03)
+    for sgn in (-1, 1):                                                    # small gold hoops
+        ink.line(ellipse(sgn * 96, 62, 9, 12), 0.7, "#d9ae45")
+    ink.c.save()
+    ink.c.translate(fx, 0)
+    for sgn in (-1, 1):
+        ink.fill(ellipse(sgn * 56, 40, 22, 12), "#ee8a86", a=0.28, blur=6)      # cheeks (it's cold in the hall)
+    lid = min(1.0, pose.get("lid", 0.1) + pose.get("blink", 0.0))
+    lx, ly = pose.get("look", (0, 0))
+    bb = pose.get("brow", 0.0) * 9
+    for sgn in (-1, 1):
+        ex, ey = sgn * 37, -22
+        eye = ellipse(ex, ey, 19, 22)
+        ink.fill(eye, "#fbfbf7")
+        ink.fill(ellipse(ex + lx * 7, ey + 2 + ly * 6, 9, 10), "#4a2c1c")
+        ink.fill(ellipse(ex + lx * 7 + 2.5, ey - 2 + ly * 6, 2.8, 2.8), "#ffffff")
+        lidp = inter(eye, poly([(ex - 30, ey - 30), (ex + 30, ey - 30), (ex + 30, ey - 22 + 44 * lid),
+                                (ex - 30, ey - 22 + 44 * lid)]))
+        ink.fill(lidp, mix(SKIN_GF, "#c98e74", 0.3))
+        ink.line(poly([(ex - 20, ey - 22 + 44 * lid), (ex + 20, ey - 22 + 44 * lid)], closed=False), 1.1)
+        ink.line(eye, 0.6)
+        for k in (0, 1):                                                   # two lashes at the outer corner
+            ink.line(poly([(ex + sgn * (14 + 4 * k), ey - 16 + 32 * lid - 3 * k),
+                           (ex + sgn * (26 + 4 * k), ey - 24 + 32 * lid - 3 * k)], closed=False), 0.75)
+        ink.line(smooth([(ex - 22, ey - 33 - bb), (ex, ey - 41 - bb), (ex + 22, ey - 35 - bb)], closed=False), 1.15,
+                 "#3b2620")
+    ink.line(smooth([(-2, -4), (-7, 28), (2, 35), (10, 31)], closed=False), 0.55)          # nose
+    o, r, w = viseme(pose)
+    mouth(ink, 0, 74, 40 * w, o, r, smile=pose.get("smile", 0.0), lip="#c0505e", k=0.75)
+    ink.c.restore()
+    # centre part, hair falling either side of the face to past the shoulders
+    for sgn in (-1, 1):
+        ink.part(smooth([(sgn * 4, -152), (sgn * 70, -150), (sgn * 118, -110), (sgn * 140, -20), (sgn * 146, 120),
+                         (sgn * 152, 250), (sgn * 112, 270), (sgn * 104, 120), (sgn * 98, 0), (sgn * 84, -82),
+                         (sgn * 40, -118)]), hair, shade=0.06, hi=0.05)
+        for k in range(3):
+            ink.line(smooth([(sgn * (20 + k * 22), -146), (sgn * (90 + k * 14), -96), (sgn * (118 + k * 8), 60 + k * 50)],
+                            closed=False), 0.35, shade_of(hair, 0.7))
+
+
+def gf_arm(ink, sgn, wrist, kind, coat):
+    S = (sgn * 140, -770)
+    e, w = ik2(S[0], S[1], wrist[0], wrist[1], 190, 180, sgn)
+    ink.part(capsule(S, e, 40, 31, bulge=1.05), coat, shade=0.1, hi=0.03)
+    ink.part(capsule(e, w, 31, 24, bulge=1.02), coat, shade=0.1, hi=0.03)
+    ang = math.degrees(math.atan2(w[1] - e[1], w[0] - e[0]))
+    ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    ink.part(capsule((w[0] - ux * 14, w[1] - uy * 14), (w[0] - ux * 2, w[1] - uy * 2), 25, 25, cap=0.3), "#8a2232",
+             k=0.6, shade=0.0)                                             # the sweater cuff peeking out
+    hand(ink, w[0], w[1], ang, kind, SKIN_GF, sgn)
+
+
+def gf(ink, x, y, pose=None, s=1.0):
+    """The girlfriend, standing (origin on the floor between her feet). pose["wL"/"wR"] wrists, "hL"/"hR" hands,
+    "walk" (0..1 phase while she walks, 0 standing)."""
+    pose = pose or {}
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.scale(s, s)
+    coat = "#c39566"
+    ink.fill(ellipse(0, 6, 140, 20), "#000000", a=0.2, blur=14)
+    walk = pose.get("walk", 0.0)
+    for sgn in (-1, 1):
+        dx = 26 * math.sin(walk * 2 * math.pi) * sgn
+        ink.part(smooth([(sgn * 8 + dx * 0.3, -470), (sgn * 90 + dx * 0.3, -470), (sgn * 82 + dx, -250),
+                         (sgn * 66 + dx, -60), (sgn * 20 + dx, -60), (sgn * 18 + dx * 0.5, -250)]), "#2a3142",
+                 shade=0.08, hi=0.03)                                               # jeans
+        ink.part(smooth([(sgn * 16 + dx, -110), (sgn * 74 + dx, -110), (sgn * 92 + dx, -20), (sgn * 76 + dx, 6),
+                         (sgn * 10 + dx, 6), (sgn * 12 + dx, -60)]), "#1e1c20", shade=0.12, hi=0.05)  # ankle boots
+    sway = pose.get("lean", 0.0) * 12
+    breathe = pose.get("breathe", 0.0) * 4
+    bob = 8 * abs(math.sin(walk * 2 * math.pi))
+    c.save()
+    c.translate(sway, -breathe - bob)
+    c.save()                                                                                    # long hair, behind
+    c.translate(sway * 1.2 + pose.get("head_dx", 0), -978 + pose.get("head_dy", 0))
+    c.rotate(pose.get("tilt", 0) * 0.5)
+    ink.part(smooth([(-140, -60), (140, -60), (158, 80), (170, 230), (156, 300), (60, 290), (-60, 290), (-156, 300),
+                     (-170, 230), (-158, 80)]), "#3b2620", shade=0.05)
+    c.restore()
+    ink.part(poly([(-46, -812), (46, -812), (40, -470), (-40, -470)]), "#8a2232", shade=0.05)     # red sweater
+    for k in range(6):
+        ink.line(poly([(-38 + k * 15, -790), (-34 + k * 14, -480)], closed=False), 0.25, "#6e1a27")
+    for sgn in (-1, 1):                                                                         # open camel coat
+        half = smooth([(sgn * 40, -818), (sgn * 140, -796), (sgn * 166, -700), (sgn * 158, -560), (sgn * 172, -330),
+                       (sgn * 118, -316), (sgn * 30, -318), (sgn * 36, -600)], corners={0, 6, 7})
+        ink.part(half, coat, shade=0.07, hi=0.03)
+        ink.part(poly([(sgn * 40, -818), (sgn * 86, -808), (sgn * 54, -700), (sgn * 36, -700)]), shade_of(coat, 0.88),
+                 k=0.6, shade=0.0)                                                              # lapel
+        ink.part(ellipse(sgn * 70, -520, 7, 7), "#4a3524", k=0.4, shade=0.2)                    # button
+    ink.part(rrect(-66, -870, 66, -800, 26), "#efe7d6", shade=0.1)                              # knit scarf
+    ink.part(poly([(-30, -812), (8, -812), (2, -660), (-34, -664)]), "#efe7d6", k=0.8, shade=0.1)
+    for k in range(-4, 5):
+        ink.line(poly([(k * 13, -864), (k * 13, -806)], closed=False), 0.25, "#cfc4ad")
+    for sgn, side in ((-1, "L"), (1, "R")):
+        g = GEST_GF["rest"][side]
+        gf_arm(ink, sgn, pose.get("w" + side, g[:2]), pose.get("h" + side, g[2]), coat)
+    head(ink, sway * 1.2, -978, pose, gf_face)
+    c.restore()
     c.restore()
