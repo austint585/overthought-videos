@@ -1252,5 +1252,21 @@
     "permalink": "https://www.instagram.com/reel/DgoRTX7h_WL/",
     "media_id": "17960310345319568",
     "error": null
+  },
+  {
+    "id": "2026-12-07-chad-mistletoe",
+    "title": "Saw It On A Reel: Mistletoe",
+    "format": "2D cut-out (timely: holiday party season)",
+    "video": "videos/2026-12-7_Mistletoe.mp4",
+    "caption": "Mistletoe grows from seeds that birds poop onto tree branches. Send this to whoever hung it up this year. #christmas #mistletoe #funfacts",
+    "slot": "2026-12-07T12:30:00-05:00",
+    "trial": null,
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null
   }
 ]
