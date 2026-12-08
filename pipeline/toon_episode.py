@@ -25,7 +25,9 @@ GESTS = {"chad": GEST, "mom": GEST_MOM, "friend": GEST_FRIEND, "gf": GEST_GF}
 from toon_rooms import (exam_room, evening_light, ROD_X, entryway, entry_light, porch_night, porch_light,  # noqa: E402
                         tree_lot, tree_lot_light, grocery_front, grocery_light, study_room, study_table, study_light,
                         party_hall, party_table, party_light, MISTLE_AT, mall_concourse, mall_planter,
-                        mall_planter_front, mall_light, flash_level)
+                        mall_planter_front, mall_light, flash_level, town_square, square_bench,
+                        square_bench_front, square_light, SQ_BENCH, reindeer_pen, pen_log_front, pen_light,
+                        PEN_LOG)
 import common                                              # noqa: E402
 
 FPS = 30
@@ -344,6 +346,8 @@ def draw_text_block(c, lines, cx, y, size, key=None, alpha=1.0, scale=1.0, font=
 def wrap(text, max_words=3, max_chars=21):
     """Two balanced lines for a short line; a long one (Dec 3: "Wear a hat. You lose most of your heat through
     your head." ran off both edges) is filled greedily to max_chars a line."""
+    if "|" in text:                       # Dec 8: a beat's "cap" may set its own line breaks with |
+        return text.split("|")
     ws = text.split()
     if len(ws) <= max_words:
         return [text]
@@ -534,7 +538,7 @@ def overlay(ep, c, t, beat):
     """The hook for the first 2.7 s, then the line being said, popping in on its first word."""
     if t < 2.7:
         al = min(1, (2.7 - t) / 0.2)            # full from frame 0: frame 0 is the cover (Dec 5)
-        draw_text_block(c, ep["hook"].split("\n"), T.W / 2, 250, 66, alpha=al, font="Bricolage-700")
+        draw_text_block(c, re.split(r"\n|\|", ep["hook"]), T.W / 2, 250, 66, alpha=al, font="Bricolage-700")
     if "text" in beat and beat["t0"] - 0.05 <= t:
         pop = min(1, (t - beat["t0"] + 0.05) / 0.1)
         draw_text_block(c, wrap(beat["text"]), T.W / 2, 1440, 84, key=beat.get("key"),
@@ -1196,6 +1200,177 @@ def render_santa(ep, t, f, tracks, surf):
     friend(ink, FRIEND_AT[0], FRIEND_AT[1], P["friend"])
     T.boil(key, 0.0)
     mall_light(ink, t, flash)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ Spiked Cocoa (Dec 8): the town tree lighting
+
+# Script: render_cutscene.EPISODES["chad_cocoa"]. The town square at night, waiting for the tree lighting. Mom holds
+# out a thermos of cocoa "with a little something"; the chad, on a snowy park bench, says alcohol opens the blood
+# vessels in your skin, so you feel warm while your core cools, and the CDC says not to give it to someone with
+# hypothermia. "Who told you that?" "Saw it on a reel." "Great. More for me." Tag (the big moment): the town tree
+# lights up behind them, the whole frame goes warm, mom raises the thermos to it.
+_CROWD = "Epic Stock Media - Public Spaces - Storms Lakes Parks and Rural Nature Exteriors/AMBPark_Berlin City Humboldthain Park Strong Wind On Trees Foliage Traffic Wash 03_ESM_CPS.wav"
+EPISODES["toon_cocoa"] = {
+    "voice_from": "chad_cocoa",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "cocoa",
+    "chars": ("mom", "chad"),
+    "hook": "the town tree lighting\nwith the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_SWITCH, 0.30, 0.5, 0.0, 0.4], [_CLOTH, 0.55, 0.3, 0.0, 0.5]],    # the lighting's switch, her toast
+    "beats": [
+        {"who": "mom", "cam": "mom_open", "key": "warms", "cap": "Cocoa with a|little something.|Warms you up.",
+         "mom": {"arms": "cocoa_out", "turn": 0.5, "look": (0.8, 0.1), "brow": 0.4, "lid": 0.1, "smile": 0.3},
+         "chad": {"arms": "rest", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "colder",
+         "chad": {"turn": -0.4, "lean": 0.2}, "mom": {"arms": "cocoa_hip", "brow": 0.3, "smile": 0.1}},
+        {"who": "mom", "cam": "mom", "key": "warmer",
+         "mom": {"arms": "cocoa_up", "lid": 0.35, "brow": 0.5, "smile": 0.25, "look": (0.9, -0.1)},
+         "chad": {"arms": "rest", "lean": 0.0}},
+        {"who": "chad", "cam": "pull", "key": "skin",
+         "chad": {"arms": "shrug", "turn": -0.3, "lean": 0.1}, "mom": {"arms": "cocoa_hip", "brow": 0.2, "lid": 0.2,
+                                                                       "smile": 0.0}},
+        {"who": "chad", "cam": "two_shot", "key": "core",
+         "chad": {"arms": "chest", "turn": -0.4}, "mom": {"look": (0.9, 0.0), "brow": 0.8, "lid": 0.0}},
+        {"who": "chad", "cam": "chad", "key": "CDC",
+         "chad": {"arms": "rest", "turn": -0.35}, "mom": {"look": (0.3, 0.6), "brow": 0.6}},
+        {"who": "mom", "cam": "mom", "key": "who",
+         "mom": {"lid": 0.55, "brow": -0.5, "look": (0.9, -0.1), "smile": -0.1}, "chad": {"arms": "rest"}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "mom": {"lid": 0.6, "brow": -0.3}},
+        {"who": "mom", "cam": "mom_push", "key": "more",
+         "mom": {"arms": "cocoa_chest", "lid": 0.35, "brow": 0.1, "smile": 0.2, "look": (1.0, -0.1)},
+         "chad": {"arms": "rest"}},
+        {"stunt": 2.6, "cam": "tag", "lead": 0.45,
+         "chad": {"arms": "rest", "turn": 0.0, "look": (-0.3, -0.8)},
+         "mom": {"arms": "cocoa_up", "lid": 0.1, "look": (0.1, -0.9), "smile": 0.35, "turn": 0.0, "brow": 0.6}},
+    ],
+    "tail": 0.15,
+}
+
+MOM_SQ = (300, 1660)
+CAMS_COCOA = {"mom_open": ((330, 830, 1.7), (332, 822, 1.76)),
+              "mom": ((320, 900, 1.9), (322, 892, 1.96)),
+              "chad": ((800, 860, 2.0), (802, 850, 2.06)),
+              "pull": ((790, 860, 2.0), (540, 960, 1.0)),
+              "two_shot": ((540, 960, 1.0), (545, 955, 1.05)),
+              "chad_push": ((800, 840, 1.9), (800, 800, 2.45)),
+              "mom_push": ((330, 880, 1.8), (318, 830, 2.3)),
+              "tag": ((540, 980, 1.0), (560, 880, 1.25))}
+
+
+def render_cocoa(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["mom"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_COCOA, ("pull", "chad_push", "mom_push", "tag"))
+    su = _stunt_u(ep, t)
+    lit = 0.0 if su is None else max(0.0, min(1.0, (su - 0.3) / 0.12))
+    if not hasattr(render_cocoa, "fonts"):
+        render_cocoa.fonts = common.font("Bricolage-800", 46)
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    town_square(ink, t, lit, font=render_cocoa.fonts)
+    T.boil(key, 1.2 / z)
+    square_bench(ink, SQ_BENCH[0], SQ_BENCH[1])
+    T.boil(key, 1.7 / z)
+    chad(ink, SQ_BENCH[0], SQ_BENCH[1], P["chad"])
+    T.boil(key, 1.2 / z)
+    square_bench_front(ink, SQ_BENCH[0], SQ_BENCH[1])
+    T.boil(key, 1.7 / z)
+    mom(ink, MOM_SQ[0], MOM_SQ[1], P["mom"])
+    T.boil(key, 0.0)
+    square_light(ink, t, lit)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ Santa's Reindeer (Dec 8): the market reindeer pen
+
+# Script: render_cutscene.EPISODES["chad_reindeer"]. A Christmas market at nightfall, at the reindeer pen. His
+# girlfriend coos at "Santa's boys"; the chad, sitting on a log by the fence, says male reindeer drop their antlers
+# in early winter and females keep theirs till spring (PBS NewsHour, Discover Wildlife), so antlered reindeer in
+# December are girls, "or a neutered boy" (castrated males keep theirs too). Tag (the big moment): the big reindeer
+# leans over the fence, stares at him, and licks his hair. He doesn't move.
+_LICK = "InMotionAudio - Foley T-Shirt/FOLYClth_ClothMovement24_InMotionAudio_FoleyT-Shirt.wav"
+EPISODES["toon_reindeer"] = {
+    "voice_from": "chad_reindeer",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "reindeer",
+    "chars": ("gf", "chad"),
+    "hook": "visiting santa's reindeer|with the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_CLOTH, 0.25, 0.3, 0.0, 0.5], [_LICK, 1.35, 0.35, 0.0, 0.4]],
+    "beats": [
+        {"who": "gf", "cam": "gf_open", "key": "boys",
+         "gf": {"arms": "clasp", "look": (0.4, -0.5), "smile": 0.45, "lid": 0.1, "brow": 0.6, "turn": 0.3},
+         "chad": {"arms": "rest", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "girls",
+         "chad": {"turn": -0.4, "lean": 0.2}, "gf": {"arms": "clasp", "look": (0.9, -0.2), "smile": 0.3, "brow": 0.3}},
+        {"who": "gf", "cam": "gf", "key": "what",
+         "gf": {"arms": "palm", "brow": 1.0, "lid": 0.0, "smile": -0.15, "look": (0.9, -0.2)}},
+        {"who": "chad", "cam": "pull", "key": "drop",
+         "chad": {"arms": "shrug", "turn": -0.3, "lean": 0.1}, "gf": {"arms": "rest", "brow": 0.6, "smile": -0.1}},
+        {"who": "chad", "cam": "two_shot", "key": "spring",
+         "chad": {"arms": "rest", "turn": -0.4}, "gf": {"look": (0.4, -0.5), "brow": 0.8}},
+        {"who": "gf", "cam": "gf", "key": "Rudolph",
+         "gf": {"arms": "hip", "look": (0.9, -0.1), "brow": 0.9, "lid": 0.2, "smile": -0.2}, "chad": {"arms": "rest"}},
+        {"who": "chad", "cam": "chad", "key": "neutered", "chad": {"turn": -0.35, "lean": 0.1},
+         "gf": {"lid": 0.45, "brow": -0.3, "smile": -0.2}},
+        {"who": "gf", "cam": "gf", "key": "who",
+         "gf": {"arms": "hip", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1), "smile": -0.1}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "gf": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.8, "cam": "tag", "lead": 0.45,
+         "chad": {"arms": "scroll", "turn": -0.15}, "gf": {"arms": "clasp", "lid": 0.0, "brow": 1.0, "look": (0.9, -0.3),
+                                                           "smile": 0.2}},
+    ],
+    "tail": 0.15,
+}
+
+GF_PEN = (300, 1680)
+CAMS_DEER = {"gf_open": ((420, 700, 1.45), (424, 692, 1.5)),
+             "gf": ((330, 760, 1.9), (332, 752, 1.96)),
+             "chad": ((790, 860, 2.0), (792, 850, 2.06)),
+             "pull": ((790, 860, 2.0), (540, 960, 1.0)),
+             "two_shot": ((540, 960, 1.0), (545, 955, 1.05)),
+             "chad_push": ((790, 840, 1.9), (790, 800, 2.45)),
+             "tag": ((640, 900, 1.35), (720, 820, 1.75))}
+
+
+def render_reindeer(ep, t, f, tracks, surf):
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["gf"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_DEER, ("pull", "chad_push", "tag"))
+    su = _stunt_u(ep, t)
+    lean, lick = 0.0, 0.0
+    if su is not None:                       # the reindeer leans over the fence, holds, then two licks
+        u = max(0.0, min(1.0, (su - 0.2) / 0.7))
+        lean = u * u * (3 - 2 * u)
+        if su > 1.3:
+            lick = max(0.0, math.sin((su - 1.3) * math.pi / 0.35)) if su < 2.0 else 0.0
+    sq = math.floor(su * TWOS) / TWOS if su is not None else None
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    reindeer_pen(ink, tc, lean if sq is None else min(1.0, lean), lick)
+    T.boil(key, 1.7 / z)
+    pc = P["chad"]
+    if lick > 0:                             # his hair lifts a touch where it's licked; he doesn't react
+        pc = {**pc, "tilt": pc.get("tilt", 0) + 2 * lick}
+    chad(ink, PEN_LOG[0], PEN_LOG[1], pc)
+    T.boil(key, 1.2 / z)
+    pen_log_front(ink, PEN_LOG[0], PEN_LOG[1])
+    T.boil(key, 1.7 / z)
+    gf(ink, GF_PEN[0], GF_PEN[1], P["gf"])
+    T.boil(key, 0.0)
+    pen_light(ink, t)
     c.restore()
     overlay(ep, c, t, beat)
 

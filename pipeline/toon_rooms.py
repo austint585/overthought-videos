@@ -1154,3 +1154,367 @@ def mall_light(ink, t=0.0, flash=0.0):
                                                    [0.35, 1.0]))
     ink.fill(full, "#ffffff", shader=lin(0, -400, 0, 1920, ["#b8c0e8", "#f4e8dc", "#f0e4d8"], [0.0, 0.45, 1.0]),
              mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ Spiked Cocoa (Dec 8): the town tree lighting
+
+SQ_GROUND = 1080
+TOWN_TREE = (560, SQ_GROUND)          # base of the big tree, centre back
+SQ_LAMP = (70, 470)                   # the old iron street lamp, left: the warm named source before the lighting
+TREE_BULBS = ["#ff5a5a", "#ffd35a", "#6ad0ff", "#8cff8a", "#ffffff", "#ff9a3c"]
+
+
+def _tree_pts(x, y, h, w):
+    """The town tree's outline: five stacked tiers, widest at the bottom."""
+    pts_l, pts_r = [], []
+    for k in range(5):
+        top = y - h + k * h * 0.19
+        half = w * (0.22 + 0.17 * k)
+        pts_l += [(x - half * 0.55, top + h * 0.06), (x - half, top + h * 0.21)]
+        pts_r += [(x + half * 0.55, top + h * 0.06), (x + half, top + h * 0.21)]
+    return [(x, y - h)] + pts_r + list(reversed(pts_l))
+
+
+def tree_bulbs(x, y, h, w, n=70):
+    """Bulb positions on the tree, seeded so they stay put frame to frame."""
+    rng = np.random.default_rng(11)
+    out = []
+    while len(out) < n:
+        v = rng.uniform(0.05, 0.98)
+        half = w * (0.15 + 0.85 * v) * 0.95
+        out.append((x + rng.uniform(-half, half) * 0.92, y - h + v * h * 0.97, len(out) % len(TREE_BULBS)))
+    return out
+
+
+def town_square(ink, t=0.0, lit=0.0, font=None):
+    """A town square at night before the tree lighting: navy sky, brick shopfronts with warm windows and wreaths, a
+    banner, the big town tree still dark (lit 0..1 switches its bulbs and star on: the one big moment), a dark crowd
+    with a few phone screens up, snowy cobbles, the iron street lamp, and the park bench the chad sits on (the bench's
+    back only: the seat's front is drawn over him by square_bench_front)."""
+    bl = lambda p, k=0.5: ink.line(p, k, LINE_BG)
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    G = SQ_GROUND
+    ink.fill(full, "#141c36", shader=lin(0, -400, 0, G, ["#070b1c", "#18224a", "#2e3560"], [0, 0.6, 1]))
+    rng = np.random.default_rng(5)
+    for _ in range(40):                                                    # a few stars
+        ink.fill(ellipse(rng.uniform(-300, 1380), rng.uniform(-300, 250), 2, 2), "#e8ecff", a=rng.uniform(0.3, 0.8))
+    # brick shopfronts along the back, gabled, with lit windows and wreaths
+    fronts = [(-360, 260, "#6a2f2a"), (-120, 330, "#5a3a32"), (180, 230, "#713a2c"), (720, 300, "#5e332e"),
+              (1000, 250, "#6b3b2a"), (1240, 320, "#58302c")]
+    for i, (x0, top, colr) in enumerate(fronts):
+        x1 = x0 + 250
+        ink.part(poly([(x0, G), (x0, top + 60), ((x0 + x1) / 2, top), (x1, top + 60), (x1, G)]), colr, k=0.6,
+                 shade=0.04, line_color=LINE_BG)
+        ink.part(poly([(x0 - 10, top + 64), ((x0 + x1) / 2, top - 6), (x1 + 10, top + 64), (x1 + 10, top + 76),
+                       ((x0 + x1) / 2, top + 8), (x0 - 10, top + 76)]), "#e9eef8", k=0.4, shade=0.0, line_color=LINE_BG)
+        for r_ in range(2):
+            for c_ in range(2):
+                wx, wy = x0 + 40 + c_ * 110, top + 120 + r_ * 170
+                if wy + 110 > G - 200:
+                    continue
+                on = ((i * 3 + r_ * 2 + c_) % 4) != 0
+                ink.part(rrect(wx, wy, wx + 70, wy + 110, 4), "#ffcf7a" if on else "#232a48", k=0.4, shade=0.0,
+                         line_color=LINE_BG)
+                if on:
+                    bl(poly([(wx + 35, wy), (wx + 35, wy + 110)], closed=False), 0.3)
+        ink.part(rrect(x0 + 20, G - 190, x1 - 20, G - 10, 4), "#2a2230", k=0.5, shade=0.0, line_color=LINE_BG)  # shop
+        ink.fill(rrect(x0 + 34, G - 176, x1 - 34, G - 20, 3), "#ffc77a", a=0.45)
+        ink.part(ellipse((x0 + x1) / 2, G - 230, 34, 34), "#2f5a3d", k=0.45, shade=0.1, line_color=LINE_BG)  # wreath
+        ink.fill(ellipse((x0 + x1) / 2, G - 230, 16, 16), colr)
+        ink.fill(poly([((x0 + x1) / 2 - 8, G - 200), ((x0 + x1) / 2 + 8, G - 200), ((x0 + x1) / 2, G - 186)]), "#c42f37")
+    # the big tree, dark until it's lit
+    x, y = TOWN_TREE
+    h, w = 900, 300
+    ink.part(poly([(x - 26, y - 40), (x + 26, y - 40), (x + 26, y + 10), (x - 26, y + 10)]), "#4a3020", k=0.5, shade=0.1)
+    tree = smooth(_tree_pts(x, y - 30, h, w), corners=set(range(21)))
+    ink.part(tree, mix("#1d3a2c", "#2f6a45", lit), k=0.8, shade=0.07, line_color=LINE_BG)
+    for (bx, by_, ci) in tree_bulbs(x, y - 30, h, w):
+        ink.fill(ellipse(bx, by_, 7, 7), mix("#2a2d38", TREE_BULBS[ci], lit))
+    for k in range(4):                                                     # the unlit garland swags
+        yy = y - 30 - h * (0.25 + 0.17 * k)
+        half = w * (0.25 + 0.17 * (3 - k) * 0.9)
+        bl(smooth([(x - half * 0.8, yy), (x, yy + 40), (x + half * 0.8, yy + 10)], closed=False), 0.5)
+    star = [(x + (46 if i % 2 == 0 else 20) * math.sin(i * math.pi / 5),
+             y - 30 - h - 10 - (46 if i % 2 == 0 else 20) * math.cos(i * math.pi / 5)) for i in range(10)]
+    ink.part(poly(star), mix("#6a6040", "#ffe27a", lit), k=0.6, shade=0.05, line_color=LINE_BG)
+    # the banner strung between two shopfronts
+    by = 250
+    ban = smooth([(250, by), (540, by + 26), (830, by), (830, by + 86), (540, by + 112), (250, by + 86)], corners={0, 2, 3, 5})
+    ink.part(ban, "#b8323b", k=0.6, shade=0.06, line_color=LINE_BG)
+    bl(smooth([(120, by - 30), (250, by + 4)], closed=False), 0.4)
+    bl(smooth([(830, by + 4), (960, by - 30)], closed=False), 0.4)
+    if font is not None:
+        p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.97, 0.94, 0.86, 1))
+        txt = "TREE LIGHTING TONIGHT"
+        w_ = font.measureText(txt)
+        ink.c.drawString(txt, 540 - w_ / 2, by + 72, font, p)
+    # snowy cobbles
+    ink.fill(poly([(-400, G), (1480, G), (1480, 2400), (-400, 2400)]), "#b9c2d8",
+             shader=lin(0, G, 0, 1920, ["#8e98b4", "#d4dbea"]))
+    for j, yy in enumerate((1110, 1160, 1230, 1330, 1470, 1660, 1900)):
+        bl(poly([(-400, yy), (1480, yy)], closed=False), 0.22)
+        for i in range(-8, 12):
+            xx = i * (60 + j * 30) + (j % 2) * (30 + j * 15)
+            bl(poly([(xx, yy), (xx - 4, yy + 30 + j * 20)], closed=False), 0.18)
+    # the crowd: dark heads and shoulders across the middle, a few hats, a few phones up
+    rng = np.random.default_rng(8)
+    for row, (yy, sc, colr) in enumerate(((1120, 0.55, "#1b1f33"), (1180, 0.7, "#151829"))):
+        for i in range(-4, 20):
+            cx_ = i * 70 * sc / 0.55 + rng.uniform(-20, 20) - 40 * row
+            if 380 < cx_ < 740 and row == 0:
+                cx_ += 0                                                     # the tree's base shows between heads
+            hy = yy - 120 * sc + rng.uniform(-10, 10)
+            ink.fill(smooth([(cx_ - 60 * sc, yy + 80), (cx_ - 58 * sc, yy - 30 * sc), (cx_, yy - 60 * sc),
+                             (cx_ + 58 * sc, yy - 30 * sc), (cx_ + 60 * sc, yy + 80)]), colr)
+            ink.fill(ellipse(cx_, hy, 36 * sc, 40 * sc), colr)
+            if rng.uniform() < 0.25:
+                ink.fill(smooth([(cx_ - 38 * sc, hy - 10 * sc), (cx_, hy - 70 * sc), (cx_ + 38 * sc, hy - 10 * sc)]),
+                         ["#7a2630", "#2b4a6a", "#5a5a2a"][i % 3])
+            if rng.uniform() < 0.18:                                          # a phone up for the lighting
+                px_, py_ = cx_ + 30 * sc, hy - 90 * sc
+                ink.fill(rrect(px_ - 12 * sc, py_ - 22 * sc, px_ + 12 * sc, py_ + 22 * sc, 4), "#cfe8ff",
+                         a=0.55 + 0.4 * abs(math.sin(t * 1.3 + i)))
+    # the iron street lamp, left
+    lx, ly = SQ_LAMP
+    ink.part(poly([(lx - 12, ly + 40), (lx + 12, ly + 40), (lx + 20, 1500), (lx - 20, 1500)]), "#1c1e26", k=0.6, shade=0.1)
+    ink.part(rrect(lx - 44, 1480, lx + 44, 1530, 8), "#1c1e26", k=0.6, shade=0.1)
+    ink.part(poly([(lx - 50, ly - 70), (lx + 50, ly - 70), (lx + 34, ly + 44), (lx - 34, ly + 44)]), "#1c1e26", k=0.7,
+             shade=0.1)
+    ink.fill(poly([(lx - 38, ly - 58), (lx + 38, ly - 58), (lx + 26, ly + 34), (lx - 26, ly + 34)]), "#ffe6a8")
+    ink.part(poly([(lx - 62, ly - 70), (lx, ly - 118), (lx + 62, ly - 70)]), "#1c1e26", k=0.6, shade=0.1)
+    ink.fill(ellipse(lx, ly - 120, 60, 14), "#e9eef8")                          # snow on the cap
+    _snow(ink, t, -200, -300, 1300, 1300, n=60, seed=31, size=(2, 4.5), speed=(40, 90), a=0.6)
+
+
+SQ_BENCH = (810, 1260)
+
+
+def square_bench(ink, x, y):
+    """The park bench's back slats and iron arms, behind the chad. (x, y) is the middle of the seat."""
+    for k in range(3):
+        yy = y - 330 + k * 70
+        ink.part(rrect(x - 330, yy, x + 330, yy + 46, 8), "#6b4a30", k=0.7, shade=0.08, hi=0.05)
+        ink.fill(rrect(x - 330, yy, x + 330, yy + 10, 5), "#eef2fb", a=0.9)           # snow on each slat
+    for sgn in (-1, 1):
+        ink.part(rrect(x + sgn * 330 - 16, y - 360, x + sgn * 330 + 16, y + 20, 8), "#1c1e26", k=0.6, shade=0.1)
+
+
+def square_bench_front(ink, x, y):
+    """The seat's front edge and the cast-iron legs, drawn over the chad's lap so he sits on it."""
+    ink.part(rrect(x - 350, y + 40, x + 350, y + 78, 10), "#7a5636", k=0.8, shade=0.08, hi=0.06)
+    ink.fill(rrect(x - 350, y + 40, x + 350, y + 50, 5), "#eef2fb", a=0.9)
+    for sgn in (-1, 1):
+        lx = x + sgn * 300
+        ink.part(smooth([(lx - 20, y + 78), (lx + 20, y + 78), (lx + 26 * sgn + 16, y + 300), (lx + 26 * sgn - 16, y + 300)],
+                        corners={0, 1, 2, 3}), "#1c1e26", k=0.7, shade=0.1)
+        ink.line(smooth([(lx, y + 120), (lx - sgn * 40, y + 170), (lx, y + 220)], closed=False), 0.6, "#1c1e26")
+    for k in range(2):                                                     # snow piled against the legs
+        ink.fill(ellipse(x + (k * 2 - 1) * 300, y + 300, 90, 22), "#e4e9f5")
+
+
+def square_light(ink, t=0.0, lit=0.0):
+    """Warm street-lamp pool from the left; when the tree lights, its glow fills the frame from behind (the big
+    change); cold sky falloff at the edges; near snow."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    lx, ly = SQ_LAMP
+    ink.fill(full, "#ffffff", shader=radial(lx, ly, 820, [("#ffcf8a", 0.30), ("#ffcf8a", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    if lit > 0:
+        x, y = TOWN_TREE
+        ink.fill(full, "#ffffff", shader=radial(x, y - 500, 1100, [("#ffd890", 0.40 * lit), ("#ff9a6a", 0.12 * lit),
+                                                                   ("#ff9a6a", 0.0)], [0.0, 0.5, 1.0]),
+                 mode=skia.BlendMode.kScreen)
+        for (bx, by_, ci) in tree_bulbs(x, y - 30, 900, 300):                # bulb bloom
+            ink.fill(ellipse(bx, by_, 18, 18), TREE_BULBS[ci], a=0.35 * lit, blur=10)
+        ink.fill(ellipse(x, y - 30 - 900 - 10, 120, 120), "#ffe9a0", a=0.45 * lit, blur=40)
+    _snow(ink, t, -200, -200, 1300, 2200, n=40, seed=17, size=(5, 10), speed=(80, 150), a=0.8)
+    ink.fill(full, "#ffffff", shader=radial(560, 980, 1150, [("#000000", 0.0), ("#0a1230", 0.55 * (1 - 0.4 * lit))],
+                                            [0.35, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffe0b8", "#d8dcf0", "#b4c0e6"], [0.0, 0.45, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ Santa's Reindeer (Dec 8): the market reindeer pen
+
+PEN_GROUND = 1000
+DEER_AT = (560, 1190)                 # the big reindeer's feet, behind the fence between the two of them
+BARREL = (-10, 1320)                  # the fire barrel, front left: the flickering named light
+PEN_LOG = (810, 1260)
+
+
+def fire_level(t):
+    """The barrel fire's flicker, 0.75..1.0, a few incommensurate wobbles (the light that moves)."""
+    return 0.86 + 0.06 * math.sin(t * 7.3) + 0.05 * math.sin(t * 13.1 + 1.2) + 0.03 * math.sin(t * 23.7 + 0.4)
+
+
+def _antler(ink, x, y, sgn, s=1.0):
+    """One antler from its base at (x, y): a main beam sweeping up and back, a brow tine, three points on top.
+    Drawn as a thick dark stroke with a lighter one over it, so it reads as velvet bone with an outline."""
+    beam = [(x, y), (x + sgn * 30 * s, y - 70 * s), (x + sgn * 70 * s, y - 150 * s), (x + sgn * 70 * s, y - 230 * s),
+            (x + sgn * 40 * s, y - 300 * s)]
+    tines = [[(x + sgn * 22 * s, y - 50 * s), (x - sgn * 6 * s, y - 92 * s), (x - sgn * 24 * s, y - 104 * s)],
+             [(x + sgn * 62 * s, y - 130 * s), (x + sgn * 110 * s, y - 170 * s), (x + sgn * 128 * s, y - 214 * s)],
+             [(x + sgn * 72 * s, y - 210 * s), (x + sgn * 118 * s, y - 250 * s)],
+             [(x + sgn * 56 * s, y - 266 * s), (x + sgn * 78 * s, y - 320 * s)]]
+    for k, colr in ((3.6, "#2a1c14"), (2.4, "#a8896a")):
+        ink.line(smooth(beam, closed=False), k * s, colr)
+        for tn in tines:
+            ink.line(smooth(tn, closed=False), k * s * 0.8, colr)
+
+
+def reindeer(ink, x, y, s=1.0, t=0.0, lean=0.0, look=0.0, tongue=0.0, blink=0.0, flip=False):
+    """A reindeer standing side-on, head toward screen right (flip turns it left). (x, y) is the ground under its
+    body. lean 0..1 stretches the neck forward and down (over the fence); look turns the eye; tongue 0..1 licks."""
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.scale(-s if flip else s, s)
+    coat, belly, mane = "#7a5638", "#c9ab86", "#ece3d2"
+    ink.fill(ellipse(0, 4, 210, 22), "#000000", a=0.2, blur=12)
+    for lx, ph in ((-130, 0.0), (-90, 1.0), (110, 0.5), (150, 1.5)):                # legs
+        ink.part(smooth([(lx - 16, -260), (lx + 16, -260), (lx + 12, -60), (lx + 10, -14), (lx - 10, -14), (lx - 12, -60)]),
+                 coat, k=0.7, shade=0.1)
+        ink.part(smooth([(lx - 16, -26), (lx + 18, -26), (lx + 22, 2), (lx - 18, 2)], corners={0, 1, 2, 3}), "#2a2420",
+                 k=0.6, shade=0.1)
+    body = smooth([(-200, -300), (-150, -390), (40, -400), (170, -390), (220, -320), (210, -240), (120, -210),
+                   (-120, -210), (-205, -240)])
+    ink.part(body, coat, k=0.9, shade=0.07, hi=0.04)
+    ink.fill(inter(body, poly([(-220, -250), (230, -250), (230, -200), (-220, -200)])), belly)
+    ink.part(smooth([(-206, -320), (-232, -350), (-226, -300)]), mane, k=0.5, shade=0.1)          # tail tuft
+    # neck and head, reaching forward and down with lean
+    nx, ny = 210 + 90 * lean, -470 + 150 * lean
+    neck = smooth([(120, -390), (nx - 50, ny - 40), (nx + 30, ny - 20), (nx + 20, ny + 70), (200, -260), (150, -250)])
+    ink.part(neck, coat, k=0.8, shade=0.08)
+    ink.part(smooth([(130, -300), (nx - 20, ny + 30), (nx + 26, ny + 70), (nx + 10, ny + 140), (190, -220),
+                     (150, -230)]), mane, k=0.6, shade=0.08)                                    # the white shaggy bib
+    for k in range(5):
+        ink.line(smooth([(150 + k * 14, -280 + k * 10), (160 + k * 14, -240 + k * 10)], closed=False), 0.3, "#b9ad98")
+    hx, hy = nx + 40, ny - 20
+    c.save()
+    c.translate(hx, hy)
+    c.rotate(10 + 35 * lean)
+    for sgn in (-1, 1):                                                       # antlers, behind and in front
+        if sgn < 0:
+            _antler(ink, -10, -50, -1, 0.95)
+    ink.part(smooth([(-40, -60), (-60, -20), (-30, 40)]), coat, k=0.6, shade=0.1)               # far ear
+    head = smooth([(-50, -50), (10, -60), (70, -30), (130, 0), (150, 30), (130, 56), (60, 50), (-30, 50), (-60, 10)])
+    ink.part(head, coat, k=0.8, shade=0.08, hi=0.04)
+    ink.part(smooth([(90, 0), (140, 6), (156, 32), (138, 56), (92, 52)]), "#4a3628", k=0.6, shade=0.1)   # dark muzzle
+    ink.part(ellipse(146, 22, 14, 11), "#141012", k=0.5, shade=0.1, hi=0.2)                      # nose
+    if tongue > 0:
+        ink.part(smooth([(120, 50), (150, 52 + 40 * tongue), (130, 60 + 50 * tongue), (104, 56)]), "#d9636b", k=0.6,
+                 shade=0.1)
+    ink.line(smooth([(100, 52), (130, 56)], closed=False), 0.6)
+    ex, ey = 22, -14
+    ink.fill(ellipse(ex, ey, 15, 13), "#1a1210")
+    ink.fill(ellipse(ex + 4 + 5 * look, ey - 4, 4, 4), "#ffffff")
+    if blink > 0:
+        ink.fill(ellipse(ex, ey, 17, 15 * blink), coat)
+    ink.line(smooth([(ex - 18, ey - 16), (ex + 4, ey - 24), (ex + 20, ey - 16)], closed=False), 0.7)
+    ear = math.sin(t * 1.7) * 6
+    ink.part(smooth([(-30, -40), (-96, -70 + ear), (-70, -30 + ear * 0.5)]), coat, k=0.7, shade=0.1)  # near ear
+    _antler(ink, 6, -52, 1, 1.0)
+    c.restore()
+    # a red harness collar with one brass bell
+    ink.part(smooth([(150, -380 + 40 * lean), (nx - 10, ny + 40), (nx + 6, ny + 64), (176, -350 + 40 * lean)]),
+             "#b8323b", k=0.6, shade=0.08)
+    ink.part(ellipse(nx - 6, ny + 80, 16, 16), "#d8b24a", k=0.5, shade=0.15, hi=0.25)
+    c.restore()
+
+
+def reindeer_pen(ink, t=0.0, lean=0.0, lick=0.0):
+    """A Christmas market at nightfall: wooden huts with lit counters and garlands, string lights, a straw-floored
+    pen behind a split-rail fence with two reindeer (the big one in the middle leans over the fence in the tag), and
+    a fire barrel front left whose flicker is the light that moves."""
+    bl = lambda p, k=0.5: ink.line(p, k, LINE_BG)
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    G = PEN_GROUND
+    ink.fill(full, "#2a2448", shader=lin(0, -400, 0, G, ["#120e2a", "#33285a", "#6a4a6a"], [0, 0.6, 1]))
+    # market huts along the back
+    for i, x0 in enumerate((-380, -60, 260, 580, 900, 1220)):
+        x1 = x0 + 290
+        top = 520 + 40 * (i % 2)
+        ink.part(poly([(x0, G), (x0, top), (x1, top), (x1, G)]), ["#6a4228", "#5e3a24", "#734a2c"][i % 3], k=0.6,
+                 shade=0.05, line_color=LINE_BG)
+        for k in range(1, 6):
+            bl(poly([(x0 + k * 48, top), (x0 + k * 48, G)], closed=False), 0.25)
+        ink.part(poly([(x0 - 30, top + 6), ((x0 + x1) / 2, top - 120), (x1 + 30, top + 6)]), "#e9eef8", k=0.6,
+                 shade=0.0, line_color=LINE_BG)                                     # snowy peaked roof
+        ink.part(rrect(x0 + 24, top + 70, x1 - 24, top + 250, 4), "#2a1c18", k=0.5, shade=0.0, line_color=LINE_BG)
+        ink.fill(rrect(x0 + 34, top + 80, x1 - 34, top + 240, 3), "#ffc070", a=0.55)  # lit counter
+        ink.part(rrect(x0 + 14, top + 240, x1 - 14, top + 272, 4), "#8a5a34", k=0.5, shade=0.1, line_color=LINE_BG)
+        for k in range(9):                                                        # garland along the eave
+            ink.fill(ellipse(x0 + 10 + k * 34, top + 14 + 8 * math.sin(k), 20, 12), "#2f5a3d")
+    # string lights zigzag over the market
+    for j, (y0, y1) in enumerate(((180, 300), (300, 200), (430, 520))):
+        pts = [(-300 + i * 170, (y0 if i % 2 else y1) + 30 * math.sin(i)) for i in range(11)]
+        bl(smooth(pts, closed=False), 0.35)
+        for i in range(len(pts) - 1):
+            for u in (0.25, 0.5, 0.75):
+                bx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u
+                by = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u + 18 * math.sin(math.pi * u)
+                ink.fill(ellipse(bx, by, 6, 6), "#ffe2a0")
+    # the pen: trodden straw over snow
+    ink.fill(poly([(-400, G), (1480, G), (1480, 2400), (-400, 2400)]), "#cdb98a",
+             shader=lin(0, G, 0, 1920, ["#a8935e", "#d9c79a"]))
+    rng = np.random.default_rng(14)
+    for _ in range(160):
+        sx, sy = rng.uniform(-300, 1380), rng.uniform(G + 10, 1900)
+        ink.line(poly([(sx, sy), (sx + rng.uniform(-26, 26), sy + rng.uniform(-6, 10))], closed=False), 0.3, "#9a8450")
+    # the far reindeer (small, left, grazing) and the big one in the middle
+    reindeer(ink, 170, 1080, s=0.55, t=t + 2.0, flip=True)
+    blink = 1.0 if (t % 4.3) < 0.12 else 0.0
+    reindeer(ink, DEER_AT[0] - 180, DEER_AT[1], s=1.0, t=t, lean=lean, look=0.6 + 0.4 * lean, tongue=lick, blink=blink)
+    # split-rail fence across the middle ground, posts and two rails (covers the legs)
+    for yy in (1020, 1100):
+        ink.part(rrect(-400, yy, 1480, yy + 30, 10), "#8a6440", k=0.7, shade=0.12, hi=0.06)
+        ink.fill(rrect(-400, yy, 1480, yy + 8, 4), "#eef2fb", a=0.9)
+    for px in (-280, 60, 400, 740, 1080, 1420):
+        ink.part(rrect(px - 18, 960, px + 18, 1190, 6), "#6e4e32", k=0.7, shade=0.1)
+        ink.fill(ellipse(px, 962, 22, 8), "#eef2fb")
+    # the fire barrel, front left
+    bx, by = BARREL
+    f = fire_level(t)
+    for k in range(5):                                                        # flames
+        ph = t * 6 + k * 1.3
+        fh = (120 + 40 * math.sin(ph)) * f
+        fx = bx - 70 + k * 35
+        ink.fill(smooth([(fx - 26, by - 300), (fx + 6 * math.sin(ph * 1.3), by - 300 - fh), (fx + 26, by - 300)]),
+                 "#ffb347")
+        ink.fill(smooth([(fx - 12, by - 300), (fx + 4 * math.sin(ph * 1.7), by - 300 - fh * 0.6), (fx + 12, by - 300)]),
+                 "#fff0a0")
+    ink.part(poly([(bx - 110, by - 310), (bx + 110, by - 310), (bx + 100, by), (bx - 100, by)]), "#3a3634", k=0.8,
+             shade=0.1, hi=0.04)
+    for yy in (by - 230, by - 90):
+        ink.line(poly([(bx - 106, yy), (bx + 104, yy)], closed=False), 0.6, "#24201e")
+    ink.fill(ellipse(bx, by - 310, 110, 18), "#ff8a3a", a=0.8)
+
+
+def pen_log_front(ink, x, y):
+    """A big split log on its side that the chad sits on, drawn over his lap: bark, a cut end with rings, a dusting
+    of snow on top."""
+    ink.part(rrect(x - 330, y + 30, x + 300, y + 240, 60), "#5a3c26", k=0.9, shade=0.08, hi=0.04)
+    for k in range(9):
+        ink.line(smooth([(x - 300 + k * 70, y + 50), (x - 290 + k * 70, y + 140), (x - 300 + k * 70, y + 230)],
+                        closed=False), 0.35, "#3a2618")
+    ink.fill(rrect(x - 320, y + 30, x + 290, y + 48, 8), "#eef2fb", a=0.9)
+    ink.part(ellipse(x + 300, y + 135, 60, 105), "#d8b07a", k=0.8, shade=0.08)               # cut end
+    for r in (80, 56, 32):
+        ink.line(ellipse(x + 300, y + 135, r * 0.55, r), 0.35, "#a07a48")
+
+
+def pen_light(ink, t=0.0):
+    """The fire barrel's warm, flickering pool from the front left; the huts' warm glow behind; cold dusk at the
+    edges; flakes."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    f = fire_level(t)
+    bx, by = BARREL
+    ink.fill(full, "#ffffff", shader=radial(bx + 40, by - 360, 1050, [("#ffb05a", 0.34 * f), ("#ff9a4a", 0.10 * f),
+                                                                     ("#ff9a4a", 0.0)], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#ffffff", shader=radial(560, 800, 900, [("#ffc070", 0.12), ("#ffc070", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    _snow(ink, t, -200, -200, 1300, 2200, n=40, seed=23, size=(4, 9), speed=(60, 120), a=0.75)
+    ink.fill(full, "#ffffff", shader=radial(560, 980, 1150, [("#000000", 0.0), ("#140a26", 0.55)], [0.35, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffd8b0", "#e4dcf0", "#bcc0e8"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)

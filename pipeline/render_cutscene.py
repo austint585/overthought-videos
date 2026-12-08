@@ -427,6 +427,47 @@ EPISODES["chad_santa"] = {
     ],
 }
 
+# Spiked Cocoa (Dec 8, the 2D kit): the town tree lighting at night. Mom hands out cocoa "with a little something" to
+# warm up; the chad says alcohol opens the blood vessels in your skin, so you feel warm while your core cools, and
+# the CDC says not to give it to someone with hypothermia. Rendered by toon_episode.EPISODES["toon_cocoa"].
+EPISODES["chad_cocoa"] = {
+    "cast": [{"name": "mom", "voice": "mom_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "the town tree lighting\nwith the reel guy",
+    "beats": [
+        {"who": "mom", "say": "[warm] Cocoa with a little something. Warms you up."},
+        {"who": "uncle", "say": "[casual] It makes you colder."},
+        {"who": "mom", "say": "[scoffing] I feel warmer already."},
+        {"who": "uncle", "say": "[casual] It opens the blood vessels in your skin."},
+        {"who": "uncle", "say": "You feel warm while your core cools down."},
+        {"who": "uncle", "say": "The CDC says don't give it to someone with hypothermia."},
+        {"who": "mom", "say": "[suspicious] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+        {"who": "mom", "say": "[dry] Great. More for me."},
+    ],
+}
+
+# Santa's Reindeer (Dec 8, the 2D kit): a reindeer pen at a Christmas market. His girlfriend coos at "Santa's boys";
+# the chad says male reindeer drop their antlers in early winter and females keep theirs until spring (PBS NewsHour,
+# Discover Wildlife), so antlered reindeer at Christmas are girls, or neutered boys, which also keep theirs.
+# Rendered by toon_episode.EPISODES["toon_reindeer"].
+EPISODES["chad_reindeer"] = {
+    "cast": [{"name": "gf", "voice": "gf_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "visiting santa's reindeer\nwith the reel guy",
+    "beats": [
+        {"who": "gf", "say": "[soft, smiling] Aww. Santa's boys."},
+        {"who": "uncle", "say": "[casual] Those are girls."},
+        {"who": "gf", "say": "[confused] What?"},
+        {"who": "uncle", "say": "[casual] Boy reindeer drop their antlers in early winter."},
+        {"who": "uncle", "say": "Girls keep theirs till spring."},
+        {"who": "gf", "say": "[flat] So Rudolph's a girl."},
+        {"who": "uncle", "say": "[casual] Or a neutered boy."},
+        {"who": "gf", "say": "[suspicious] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
 # Mistletoe (Dec 7, the 2D kit): a hallway at a holiday party, a sprig of mistletoe over the doorway. His girlfriend
 # says "look up"; the chad says birds eat the berries and poop the seeds onto branches, which is how mistletoe grows
 # (Audubon). Rendered by toon_episode.EPISODES["toon_mistletoe"].

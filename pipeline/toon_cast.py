@@ -540,6 +540,11 @@ GEST_MOM = {
     "pot_hip": {"L": (-172, -470, "fist"), "R": (190, -520, "pot")},
     "pot_up":  {"L": (-172, -470, "fist"), "R": (200, -700, "pot")},
     "pot_out": {"L": (-172, -470, "fist"), "R": (270, -640, "pot")},    # held out to him: you go first
+    # Dec 8 (Spiked Cocoa): a travel thermos of cocoa "with a little something"
+    "cocoa_out":   {"L": (-172, -470, "fist"), "R": (275, -650, "thermos")},   # held out to him
+    "cocoa_hip":   {"L": (-172, -470, "fist"), "R": (190, -520, "thermos")},
+    "cocoa_chest": {"L": (-80, -560, "fist"), "R": (40, -590, "thermos")},     # pulled back: more for me
+    "cocoa_up":    {"L": (-172, -470, "fist"), "R": (215, -760, "thermos")},   # raised to the tree
 }
 
 
@@ -629,6 +634,12 @@ def mom_arm(ink, sgn, wrist, kind, cardigan):
              k=0.7, shade=0.0)                                                        # ribbed cuff
     if kind == "hold":                                       # the beanie hangs from her fist by its cuff
         beanie(ink, w[0] + ux * 40, w[1] + uy * 40 + 10, 0.62, rot=ang - 90 if wrist[1] > -520 else 0)
+    if kind == "thermos":                                    # a red travel thermos, steel cap, a wisp of steam
+        fx, fy = w[0] + ux * 26, w[1] + uy * 26
+        ink.part(rrect(fx - 34, fy - 190, fx + 34, fy + 30, 14), "#b8323b", k=0.8, shade=0.12, hi=0.08)
+        ink.fill(rrect(fx - 34, fy - 120, fx + 34, fy - 104, 2), "#f2e8d5")
+        ink.part(rrect(fx - 30, fy - 236, fx + 30, fy - 186, 10), "#c9ccd2", k=0.6, shade=0.12, hi=0.1)
+        ink.part(rrect(fx - 22, fy + 26, fx + 22, fy + 40, 4), "#c9ccd2", k=0.4, shade=0.1)
     if kind == "pot":                                        # a potted poinsettia sitting in her hand
         from toon_rooms import poinsettia
         poinsettia(ink, w[0] + ux * 30, w[1] + uy * 30 + 44, 0.92, foil="#b8323b", seed=77)
