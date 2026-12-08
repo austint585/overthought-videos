@@ -27,7 +27,7 @@ from toon_rooms import (exam_room, evening_light, ROD_X, entryway, entry_light, 
                         party_hall, party_table, party_light, MISTLE_AT, mall_concourse, mall_planter,
                         mall_planter_front, mall_light, flash_level, town_square, square_bench,
                         square_bench_front, square_light, SQ_BENCH, reindeer_pen, pen_log_front, pen_light,
-                        PEN_LOG)
+                        PEN_LOG, big_reindeer)
 import common                                              # noqa: E402
 
 FPS = 30
@@ -1355,11 +1355,10 @@ def render_reindeer(ep, t, f, tracks, surf):
         lean = u * u * (3 - 2 * u)
         if su > 1.3:
             lick = max(0.0, math.sin((su - 1.3) * math.pi / 0.35)) if su < 2.0 else 0.0
-    sq = math.floor(su * TWOS) / TWOS if su is not None else None
     c, ink = _begin(surf, cx, cy, z)
     key = int(tc * TWOS) % 3
     T.boil(key, 0.9 / z)
-    reindeer_pen(ink, tc, lean if sq is None else min(1.0, lean), lick)
+    reindeer_pen(ink, tc, lean, lick)
     T.boil(key, 1.7 / z)
     pc = P["chad"]
     if lick > 0:                             # his hair lifts a touch where it's licked; he doesn't react
@@ -1367,6 +1366,12 @@ def render_reindeer(ep, t, f, tracks, surf):
     chad(ink, PEN_LOG[0], PEN_LOG[1], pc)
     T.boil(key, 1.2 / z)
     pen_log_front(ink, PEN_LOG[0], PEN_LOG[1])
+    if lean > 0.05:                          # its head comes over his shoulder, in front of him
+        T.boil(key, 1.2 / z)
+        c.save()
+        c.clipRect(skia.Rect(470, -400, 1480, 1015))
+        big_reindeer(ink, tc, lean, lick)
+        c.restore()
     T.boil(key, 1.7 / z)
     gf(ink, GF_PEN[0], GF_PEN[1], P["gf"])
     T.boil(key, 0.0)

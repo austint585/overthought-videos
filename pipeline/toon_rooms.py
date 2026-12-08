@@ -1337,7 +1337,7 @@ def square_light(ink, t=0.0, lit=0.0):
 # ------------------------------------------------------------------ Santa's Reindeer (Dec 8): the market reindeer pen
 
 PEN_GROUND = 1000
-DEER_AT = (560, 1190)                 # the big reindeer's feet, behind the fence between the two of them
+DEER_AT = (330, 1100)                 # the big reindeer's feet, behind the fence; its head ends up between them
 BARREL = (-10, 1320)                  # the fire barrel, front left: the flickering named light
 PEN_LOG = (810, 1260)
 
@@ -1382,13 +1382,16 @@ def reindeer(ink, x, y, s=1.0, t=0.0, lean=0.0, look=0.0, tongue=0.0, blink=0.0,
     ink.fill(inter(body, poly([(-220, -250), (230, -250), (230, -200), (-220, -200)])), belly)
     ink.part(smooth([(-206, -320), (-232, -350), (-226, -300)]), mane, k=0.5, shade=0.1)          # tail tuft
     # neck and head, reaching forward and down with lean
-    nx, ny = 210 + 90 * lean, -470 + 150 * lean
-    neck = smooth([(120, -390), (nx - 50, ny - 40), (nx + 30, ny - 20), (nx + 20, ny + 70), (200, -260), (150, -250)])
+    nx, ny = 210 + 150 * lean, -470 - 70 * lean
+    neck = smooth([(110, -385), (nx - 50, ny - 40), (nx + 30, ny - 20), (nx + 20, ny + 60), (205, -265), (150, -250)])
     ink.part(neck, coat, k=0.8, shade=0.08)
-    ink.part(smooth([(130, -300), (nx - 20, ny + 30), (nx + 26, ny + 70), (nx + 10, ny + 140), (190, -220),
-                     (150, -230)]), mane, k=0.6, shade=0.08)                                    # the white shaggy bib
-    for k in range(5):
-        ink.line(smooth([(150 + k * 14, -280 + k * 10), (160 + k * 14, -240 + k * 10)], closed=False), 0.3, "#b9ad98")
+    bib = smooth([(176, -300), (nx - 4, ny + 44), (nx + 20, ny + 66), (nx - 4, ny + 96), (nx - 30, ny + 84),
+                  (200, -238)])
+    ink.part(bib, mane, k=0.6, shade=0.08)                                                     # the white shaggy bib
+    for k in range(4):
+        u = (k + 1) / 5
+        bx_, by_ = 186 + (nx - 186) * u, -280 + (ny + 70 + 280) * u
+        ink.line(smooth([(bx_ - 6, by_), (bx_ + 2, by_ + 26)], closed=False), 0.3, "#b9ad98")
     hx, hy = nx + 40, ny - 20
     c.save()
     c.translate(hx, hy)
@@ -1415,11 +1418,18 @@ def reindeer(ink, x, y, s=1.0, t=0.0, lean=0.0, look=0.0, tongue=0.0, blink=0.0,
     ink.part(smooth([(-30, -40), (-96, -70 + ear), (-70, -30 + ear * 0.5)]), coat, k=0.7, shade=0.1)  # near ear
     _antler(ink, 6, -52, 1, 1.0)
     c.restore()
-    # a red harness collar with one brass bell
-    ink.part(smooth([(150, -380 + 40 * lean), (nx - 10, ny + 40), (nx + 6, ny + 64), (176, -350 + 40 * lean)]),
-             "#b8323b", k=0.6, shade=0.08)
-    ink.part(ellipse(nx - 6, ny + 80, 16, 16), "#d8b24a", k=0.5, shade=0.15, hi=0.25)
+    # a thin red strap round the neck with one brass bell
+    ink.line(smooth([(nx - 52, ny - 18), (nx - 30, ny + 30), (nx + 6, ny + 62)], closed=False), 1.8, "#8a1e28")
+    ink.line(smooth([(nx - 52, ny - 18), (nx - 30, ny + 30), (nx + 6, ny + 62)], closed=False), 1.0, "#c8323b")
+    ink.part(ellipse(nx - 2, ny + 74, 13, 13), "#d8b24a", k=0.5, shade=0.15, hi=0.25)
     c.restore()
+
+
+def big_reindeer(ink, t=0.0, lean=0.0, lick=0.0):
+    """The pen's big reindeer. In the tag its neck reaches over the fence to the chad's hair, so render_reindeer
+    draws it a second time over him, clipped to above the fence and right of its shoulders."""
+    blink = 1.0 if (t % 4.3) < 0.12 else 0.0
+    reindeer(ink, DEER_AT[0], DEER_AT[1], s=0.85, t=t, lean=lean, look=0.6 + 0.4 * lean, tongue=lick, blink=blink)
 
 
 def reindeer_pen(ink, t=0.0, lean=0.0, lick=0.0):
@@ -1463,8 +1473,7 @@ def reindeer_pen(ink, t=0.0, lean=0.0, lick=0.0):
         ink.line(poly([(sx, sy), (sx + rng.uniform(-26, 26), sy + rng.uniform(-6, 10))], closed=False), 0.3, "#9a8450")
     # the far reindeer (small, left, grazing) and the big one in the middle
     reindeer(ink, 170, 1080, s=0.55, t=t + 2.0, flip=True)
-    blink = 1.0 if (t % 4.3) < 0.12 else 0.0
-    reindeer(ink, DEER_AT[0] - 180, DEER_AT[1], s=1.0, t=t, lean=lean, look=0.6 + 0.4 * lean, tongue=lick, blink=blink)
+    big_reindeer(ink, t, lean, lick)
     # split-rail fence across the middle ground, posts and two rails (covers the legs)
     for yy in (1020, 1100):
         ink.part(rrect(-400, yy, 1480, yy + 30, 10), "#8a6440", k=0.7, shade=0.12, hi=0.06)
