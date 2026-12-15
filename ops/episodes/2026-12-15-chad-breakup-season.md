@@ -82,3 +82,10 @@ B10. Someone who saw the reindeer post sees a different room, cast and light.
 B11. Slot: Dec 15 12:30 ET, nothing else queued for it.
 
 Caption: "Breakups on Facebook peak in the two weeks before Christmas. Send this to the friend who just got the can we talk text. #relationships #christmas #situationship"
+
+## QA
+
+- `qa_final.py chad_breakup out/toon_breakup/toon_breakup.mp4`: PASS. 15.7 s, 22.9 MB, -14.2 LUFS, true peak -1.5 dBTP, no steady tones, every scripted word heard. It first failed on "fifteenth" because Whisper writes "15th"; `qa_lines.spoken` now reads ordinals.
+- Voice against bed, measured on the toon mix itself: voice -24.3 dB, music and effects -40.0 dB while talking, a 15.7 dB gap. The sign's click sits under the voice.
+- Rendered with `toon_chunks.py`. Watched the frame sheet, frame 0 and the big moment (the sign stutters at about 9.1 s and is dark by 9.6 s).
+- Fixed on the way: the sign hung too high (cut off on frame 0, far from him in the big moment), so it hangs lower, right over his head; the phone moved off his cheek.
