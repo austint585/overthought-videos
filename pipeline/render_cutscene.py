@@ -447,6 +447,43 @@ EPISODES["chad_cocoa"] = {
     ],
 }
 
+# Breakup Season (Dec 15, the 2D kit): a late-night diner booth. The friend's girlfriend just texted "can we talk";
+# the chad, eating fries, says Facebook breakups peak in the two weeks before Christmas (the McCandless and Byron
+# chart of status updates; NPR, The Week). Rendered by toon_episode.EPISODES["toon_breakup"].
+EPISODES["chad_breakup"] = {
+    "cast": [{"name": "suit", "voice": "friend_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "she texted 'can we talk'|in december",
+    "beats": [
+        {"who": "suit", "say": "[nervous] She wants to talk."},
+        {"who": "uncle", "say": "[casual] It's December fifteenth."},
+        {"who": "suit", "say": "[confused] So?"},
+        {"who": "uncle", "say": "[casual] Facebook breakups peak the two weeks before Christmas."},
+        {"who": "suit", "say": "[quiet] Why?"},
+        {"who": "uncle", "say": "[dry] Nobody wants to bring you home."},
+        {"who": "suit", "say": "[flat] Where'd you hear that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
+# Too Cold To Snow (Dec 15, the 2D kit): a frosty driveway at 7 am. Mom, scraping the windshield, says at least it's
+# too cold to snow; the chad says it's never too cold, only too dry, and most heavy snow falls at about 15 F or
+# warmer (NSIDC). Rendered by toon_episode.EPISODES["toon_toocold"].
+EPISODES["chad_toocold"] = {
+    "cast": [{"name": "mom", "voice": "mom_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "mom says it's|too cold to snow",
+    "beats": [
+        {"who": "mom", "say": "[dry, satisfied] Well, at least it's too cold to snow."},
+        {"who": "uncle", "say": "[casual] It's never too cold to snow."},
+        {"who": "mom", "say": "[flat] Says who?"},
+        {"who": "uncle", "say": "[casual] Cold air is just dry. It can still snow."},
+        {"who": "uncle", "say": "Most big snows fall at fifteen degrees or warmer."},
+        {"who": "mom", "say": "[suspicious] Where'd you hear that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
 # Santa's Reindeer (Dec 8, the 2D kit): a reindeer pen at a Christmas market. His girlfriend coos at "Santa's boys";
 # the chad says male reindeer drop their antlers in early winter and females keep theirs until spring (PBS NewsHour,
 # Discover Wildlife), so antlered reindeer at Christmas are girls, or neutered boys, which also keep theirs.

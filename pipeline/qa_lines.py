@@ -55,6 +55,14 @@ def spoken(tok):
     """One Whisper token as the words a person says (Dec 5): "500" -> five hundred, "0.08" -> point oh eight,
     "24" -> twenty four, "50-pound" -> fifty pound. Anything else comes back as is."""
     t = tok.lower().replace("’", "'")
+    m = re.fullmatch(r"(\d{1,2})(st|nd|rd|th)", t)            # Dec 14: "15th" -> fifteenth (a date said aloud)
+    if m:
+        ORD = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth",
+               "twelve": "twelfth"}
+        w = spell_int(m.group(1))
+        last = w[-1]
+        w[-1] = ORD.get(last, (last[:-1] + "ieth") if last.endswith("y") else last + "th")
+        return [" ".join(w)] if len(w) > 1 else w
     m = re.fullmatch(r"(\d*)\.(\d+)", t)
     if m:
         a = spell_int(m.group(1)) if m.group(1) and int(m.group(1)) else []

@@ -36,6 +36,16 @@ GEST = {
     "two":    {"L": (-110, -200, "chips"), "R": (230, -300, "open"), "shrug": 0.3},
     # Dec 7 (Mistletoe): behind the party table, one finger-up "that's how it grows"
     "up":     {"L": (-196, -122, "fist"), "R": (172, -560, "open"), "shrug": 0.0},
+    # Dec 15 (Breakup Season): a diner booth, a plate of fries in front of him
+    "fries":  {"L": (-196, -122, "fist"), "R": (196, -150, "fry"), "shrug": 0.0},
+    "eat_fry": {"L": (-196, -122, "fist"), "R": (-10, -372, "fry"), "shrug": 0.0},
+    "fry_point": {"L": (-196, -122, "fist"), "R": (250, -300, "fry"), "shrug": 0.2},
+    "slide":  {"L": (-330, -110, "flat"), "R": (196, -150, "fist"), "shrug": 0.0},   # pushes his plate across
+    # Dec 15 (Too Cold To Snow): standing on the driveway with a mug of coffee
+    "mug":    {"L": (-228, -16, "fist"), "R": (150, -300, "mug"), "shrug": 0.0},
+    "mug_sip": {"L": (-228, -16, "fist"), "R": (-6, -380, "mug"), "shrug": 0.0},
+    "mug_shrug": {"L": (-300, -228, "open"), "R": (200, -260, "mug"), "shrug": 0.8},
+    "mug_scroll": {"L": (-70, -190, "phone"), "R": (170, -280, "mug"), "shrug": 0.0},
 }
 
 
@@ -43,6 +53,52 @@ def hand(ink, wx, wy, ang, kind, skin, sgn, t=0.0):
     """A hand at the wrist, pointing along the forearm (ang, degrees). sgn mirrors it so the thumb is on the
     body's side. Kinds: fist (resting on the table edge), open (palm up), flat (on the chest), phone, and fists that
     hold a prop (Dec 6): chips (a foil snack bag), can (an energy drink), leaf (one red poinsettia leaf)."""
+    if kind in ("text", "text_buzz"):                         # Dec 15: a phone held up with its screen to us
+        hand(ink, wx, wy, ang, "fist", skin, sgn, t)
+        jx = 5 * math.sin(t * 90) if kind == "text_buzz" else 0.0
+        c = ink.c
+        c.save()
+        c.translate(wx, wy)
+        c.scale(1.35, 1.35)
+        c.translate(-wx, -wy)
+        px, py = wx + 6 + jx, wy - 40
+        ph = rrect(px - 46, py - 150, px + 46, py + 10, 14)
+        ink.part(ph, "#24262e", k=0.8, shade=0.06, hi=0.05)
+        scr = rrect(px - 38, py - 140, px + 38, py, 9)
+        ink.fill(scr, "#f4f6fb")
+        ink.fill(ellipse(px, py - 70, 120, 140), "#cfe4ff", a=0.22, blur=30)      # its glow
+        ink.fill(rrect(px - 38, py - 140, px + 38, py - 118, 9), "#dfe3ec")
+        ink.fill(ellipse(px - 22, py - 129, 6, 6), "#9aa3b5")
+        bub = rrect(px - 32, py - 104, px + 24, py - 66, 12)
+        ink.fill(bub, "#e3e6ee")
+        for j, w_ in enumerate((40, 28)):
+            ink.fill(rrect(px - 26, py - 97 + j * 14, px - 26 + w_, py - 91 + j * 14, 3), "#6f7686")
+        if kind == "text_buzz":                                # the second text lands
+            ink.fill(rrect(px - 32, py - 58, px + 18, py - 30, 11), "#e3e6ee")
+            ink.fill(rrect(px - 26, py - 48, px + 8, py - 42, 3), "#6f7686")
+            for sx in (-1, 1):
+                ink.line(smooth([(px + sx * 58, py - 110), (px + sx * 66, py - 80), (px + sx * 58, py - 50)],
+                                closed=False), 0.5, "#ffffff", a=0.8)
+        c.restore()
+        hand(ink, wx, wy, ang, "fist", skin, sgn, t)
+        return
+    if kind in ("fry", "mug"):                                 # Dec 15: a single fry; a coffee mug
+        a = math.radians(ang)
+        fx, fy = wx + 30 * math.cos(a), wy + 30 * math.sin(a)
+        if kind == "fry":
+            ink.part(rrect(fx - 7, fy - 78, fx + 7, fy + 6, 4), "#f2c45a", k=0.5, shade=0.12, hi=0.08)
+        else:
+            body = rrect(fx - 44, fy - 96, fx + 44, fy + 24, 12)
+            ink.part(body, "#c8452f", k=0.8, shade=0.12, hi=0.06)
+            ink.part(ellipse(fx, fy - 96, 44, 10), "#5a3420", k=0.5, shade=0.0)
+            ink.fill(rrect(fx - 30, fy - 60, fx + 30, fy - 40, 4), "#f2e8d5", a=0.9)
+            for k in range(3):                                 # steam
+                ph = (t * 0.6 + k / 3) % 1
+                ink.line(smooth([(fx - 16 + k * 16, fy - 110 - ph * 90), (fx - 4 + k * 16 + 10 * math.sin(t * 2 + k),
+                                 fy - 140 - ph * 90), (fx - 14 + k * 16, fy - 170 - ph * 90)], closed=False),
+                         0.6, "#ffffff", a=0.45 * (1 - ph))
+        hand(ink, wx, wy, ang, "fist", skin, sgn, t)
+        return
     if kind in ("chips", "can", "leaf"):
         a = math.radians(ang)
         fx, fy = wx + 30 * math.cos(a), wy + 30 * math.sin(a)
@@ -545,6 +601,11 @@ GEST_MOM = {
     "cocoa_hip":   {"L": (-172, -470, "fist"), "R": (190, -520, "thermos")},
     "cocoa_chest": {"L": (-80, -560, "fist"), "R": (40, -590, "thermos")},     # pulled back: more for me
     "cocoa_up":    {"L": (-172, -470, "fist"), "R": (215, -760, "thermos")},   # raised to the tree
+    # Dec 15 (Too Cold To Snow): an ice scraper in her left hand, the car's windshield on her left
+    "scrape":       {"L": (-250, -800, "scraper"), "R": (172, -470, "fist")},
+    "scrape_hip":   {"L": (-190, -520, "scraper"), "R": (172, -470, "fist")},
+    "scrape_point": {"L": (-190, -520, "scraper"), "R": (240, -700, "fist")},
+    "scrape_up":    {"L": (-220, -780, "scraper"), "R": (172, -470, "fist")},
 }
 
 
@@ -640,6 +701,15 @@ def mom_arm(ink, sgn, wrist, kind, cardigan):
         ink.fill(rrect(fx - 34, fy - 120, fx + 34, fy - 104, 2), "#f2e8d5")
         ink.part(rrect(fx - 30, fy - 236, fx + 30, fy - 186, 10), "#c9ccd2", k=0.6, shade=0.12, hi=0.1)
         ink.part(rrect(fx - 22, fy + 26, fx + 22, fy + 40, 4), "#c9ccd2", k=0.4, shade=0.1)
+    if kind == "scraper":                                    # a blue ice scraper, blade out past her fist
+        fx, fy = w[0] + ux * 20, w[1] + uy * 20
+        ink.part(capsule((fx - ux * 30, fy - uy * 30), (fx + ux * 40, fy + uy * 40), 16, 16), "#2f6fd1", k=0.7,
+                 shade=0.12, hi=0.06)
+        bx, by = fx + ux * 70, fy + uy * 70
+        nx, ny = -uy, ux
+        ink.part(poly([(bx - nx * 52, by - ny * 52), (bx + nx * 52, by + ny * 52),
+                       (bx + nx * 46 + ux * 40, by + ny * 46 + uy * 40), (bx - nx * 46 + ux * 40, by - ny * 46 + uy * 40)]),
+                 "#4a8cf0", k=0.7, shade=0.1, hi=0.1)
     if kind == "pot":                                        # a potted poinsettia sitting in her hand
         from toon_rooms import poinsettia
         poinsettia(ink, w[0] + ux * 30, w[1] + uy * 30 + 44, 0.92, foil="#b8323b", seed=77)
@@ -700,6 +770,11 @@ GEST_FRIEND = {
     "can":      {"L": (-110, -690, "fist"), "R": (160, -830, "can")},
     "hands_up": {"L": (-280, -900, "open"), "R": (280, -900, "open")},
     "point_up": {"L": (-110, -690, "fist"), "R": (300, -820, "open")},
+    # Dec 15 (Breakup Season): his phone held up, screen to us
+    "phone":    {"L": (-110, -690, "fist"), "R": (70, -730, "text")},
+    "phone_low": {"L": (-110, -690, "fist"), "R": (110, -680, "text")},
+    "phone_buzz": {"L": (-110, -690, "fist"), "R": (70, -740, "text_buzz")},
+    "phone_up": {"L": (-280, -900, "open"), "R": (90, -720, "text")},
 }
 
 

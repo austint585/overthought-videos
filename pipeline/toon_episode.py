@@ -1380,6 +1380,202 @@ def render_reindeer(ep, t, f, tracks, surf):
     overlay(ep, c, t, beat)
 
 
+# ------------------------------------------------------------------ Breakup Season (Dec 15): a late-night diner booth
+
+# Script: render_cutscene.EPISODES["chad_breakup"]. 1 am at a diner. The friend's girlfriend just texted "can we
+# talk"; the chad, eating his fries, says Facebook breakups peak in the two weeks before Christmas (McCandless and
+# Byron's chart of status updates). "Why?" "Nobody wants to bring you home." The big moment: on that line the OPEN
+# sign behind the friend flickers and dies. Tag: his phone buzzes again; the chad slides his fries over to him.
+EPISODES["toon_breakup"] = {
+    "voice_from": "chad_breakup",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "breakup",
+    "chars": ("friend", "chad"),
+    "hook": "she texted 'can we talk'|in december",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_CLOTH, 0.55, 0.35, 0.0, 0.6]],
+    "beats": [
+        {"who": "friend", "cam": "friend_open", "key": "talk",
+         "friend": {"top": "hoodie", "arms": "phone", "brow": 0.9, "lid": 0.0, "look": (0.15, 0.7), "turn": 0.1,
+                    "smile": -0.3},
+         "chad": {"arms": "fries", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "December", "cap": "It's December 15th.",
+         "chad": {"arms": "eat_fry", "turn": -0.4, "lean": 0.1}, "friend": {"arms": "phone_low", "look": (0.9, -0.1),
+                                                                            "brow": 0.6}},
+        {"who": "friend", "cam": "friend", "key": "So",
+         "friend": {"arms": "phone_up", "brow": 0.7, "lid": 0.0, "look": (0.9, -0.1), "smile": -0.2},
+         "chad": {"arms": "fries"}},
+        {"who": "chad", "cam": "pull", "key": "Christmas", "cap": "Facebook breakups peak|the two weeks before|Christmas.",
+         "chad": {"arms": "fry_point", "turn": -0.3, "lean": 0.1},
+         "friend": {"arms": "phone_low", "brow": 0.8, "lid": 0.0, "look": (0.9, 0.0)}},
+        {"who": "friend", "cam": "friend", "key": "Why",
+         "friend": {"arms": "phone_low", "brow": 1.0, "lid": 0.1, "look": (0.9, -0.1), "smile": -0.35}},
+        {"who": "chad", "cam": "home", "key": "home",
+         "chad": {"arms": "fries", "turn": -0.35}, "friend": {"arms": "phone_low", "brow": 1.0, "lid": 0.3,
+                                                              "look": (0.2, 0.6), "smile": -0.4},
+         "sfx": [[_SWITCH, 0.95, 0.4, 0.0, 0.4]]},
+        {"who": "friend", "cam": "friend", "key": "hear",
+         "friend": {"arms": "phone_low", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1), "smile": -0.2}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "friend": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.6, "cam": "tag", "lead": 0.45,
+         "friend": {"arms": "phone_buzz", "lid": 0.0, "brow": 1.0, "look": (0.15, 0.7), "smile": -0.4},
+         "chad": {"arms": "slide", "turn": -0.4}},
+    ],
+    "tail": 0.15,
+}
+
+CAMS_BREAK = {"friend_open": ((310, 975, 1.75), (312, 967, 1.82)),
+              "friend": ((300, 1040, 1.9), (302, 1032, 1.96)),
+              "chad": ((800, 1040, 2.0), (802, 1032, 2.06)),
+              "pull": ((790, 1040, 2.0), (540, 1000, 1.05)),
+              "home": ((540, 960, 1.15), (500, 900, 1.38)),
+              "chad_push": ((800, 1030, 1.9), (800, 990, 2.45)),
+              "tag": ((540, 1020, 1.05), (520, 1040, 1.16))}
+
+
+def _neon(ep, t):
+    """The OPEN sign: steady, then on "Nobody wants to bring you home" it stutters and dies for good."""
+    b = next(b for b in ep["beats"] if b.get("key") == "home")
+    u = t - (b["t0"] + 0.55)
+    if u < 0:
+        return 1.0
+    if u > 0.42:
+        return 0.0
+    return 1.0 if int(u / 0.07) % 2 == 0 else 0.15
+
+
+def render_breakup(ep, t, f, tracks, surf):
+    from toon_rooms import diner_booth, diner_table, diner_light
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["friend"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_BREAK, ("pull", "home", "chad_push", "tag"))
+    su = _stunt_u(ep, t)
+    slide = 0.0 if su is None else max(0.0, min(1.0, (su - 0.5) / 0.6))
+    on = _neon(ep, t)
+    if not hasattr(render_breakup, "font"):
+        render_breakup.font = common.font("Bricolage-800", 96)
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    diner_booth(ink, t, on, font=render_breakup.font)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_DESK[0], CHAD_DESK[1], P["chad"])
+    T.boil(key, 1.7 / z)
+    pf = dict(P["friend"])
+    pf["t"] = t                                          # the buzz shakes every frame, not on twos
+    friend(ink, FRIEND_DESK[0], FRIEND_DESK[1], pf)
+    T.boil(key, 1.0 / z)
+    diner_table(ink, t, slide)
+    T.boil(key, 0.0)
+    diner_light(ink, t, on)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ Too Cold To Snow (Dec 15): a frosty driveway
+
+# Script: render_cutscene.EPISODES["chad_toocold"]. 7 am, deep cold. Mom scrapes the frost off the windshield: "Well,
+# at least it's too cold to snow." The chad, on the front steps in a t-shirt with his coffee: it's never too cold,
+# only too dry, and most heavy snow falls at about 15 F or warmer (NSIDC). Through the scene grey clouds slide over
+# the low sun. Tag (the big moment): the sun is gone, the light goes flat and cold, and it starts to snow. Mom looks
+# up. He keeps scrolling.
+EPISODES["toon_toocold"] = {
+    "voice_from": "chad_toocold",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "toocold",
+    "chars": ("mom", "chad"),
+    "hook": "mom says it's|too cold to snow",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_WIND, 0.35, 0.12, 4.0, 2.4], [_CLOTH, 0.9, 0.3, 0.0, 0.5]],
+    "beats": [
+        {"who": "mom", "cam": "mom_open", "key": "cold",
+         "mom": {"arms": "scrape", "turn": 0.45, "look": (0.8, 0.0), "brow": 0.3, "lid": 0.3, "smile": 0.3},
+         "chad": {"arms": "mug", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "never",
+         "chad": {"arms": "mug", "turn": -0.4, "lean": 0.15}, "mom": {"arms": "scrape", "look": (0.9, -0.1), "smile": 0.1}},
+        {"who": "mom", "cam": "mom", "key": "who",
+         "mom": {"arms": "scrape_hip", "brow": -0.4, "lid": 0.4, "look": (0.9, -0.1), "smile": -0.1}},
+        {"who": "chad", "cam": "pull", "key": "dry",
+         "chad": {"arms": "mug_shrug", "turn": -0.3, "lean": 0.1}, "mom": {"arms": "scrape_hip", "brow": 0.2, "lid": 0.2}},
+        {"who": "chad", "cam": "two_shot", "key": "15", "cap": "Most big snows fall at|15 degrees or warmer.",
+         "chad": {"arms": "mug", "turn": -0.4}, "mom": {"look": (0.9, 0.0), "brow": 0.7, "lid": 0.0}},
+        {"who": "mom", "cam": "mom", "key": "hear",
+         "mom": {"arms": "scrape_point", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1), "smile": -0.1}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "mug_scroll", "turn": -0.15},
+         "mom": {"arms": "scrape_hip", "lid": 0.6, "brow": -0.3}},
+        {"stunt": 3.0, "cam": "tag", "lead": 0.45,
+         "mom": {"arms": "scrape_up", "lid": 0.0, "brow": 1.0, "look": (0.2, -0.9), "turn": 0.1, "smile": -0.2},
+         "chad": {"arms": "mug_scroll", "turn": -0.15}},
+    ],
+    "tail": 0.15,
+}
+
+CAMS_COLD = {"mom_open": ((250, 960, 1.5), (256, 952, 1.56)),
+             "mom": ((340, 880, 1.9), (342, 872, 1.96)),
+             "chad": ((820, 900, 2.0), (822, 892, 2.06)),
+             "pull": ((820, 900, 2.0), (540, 960, 1.0)),
+             "two_shot": ((540, 960, 1.0), (545, 955, 1.05)),
+             "chad_push": ((820, 890, 1.9), (820, 850, 2.45)),
+             "tag": ((540, 960, 1.0), (540, 860, 0.9))}
+
+
+def _breath(ink, t, track, x, y, sgn):
+    """Breath fog: each frame the mouth was open in the last 0.8 s leaves a puff drifting out and up."""
+    o = track[0]
+    for k in range(1, 9):
+        dt = k * 0.1
+        f = int((t - dt) * FPS)
+        if 0 <= f < len(o) and o[f] > 0.25:
+            ink.fill(T.ellipse(x + sgn * (20 + 90 * dt), y - 50 * dt, 14 + 46 * dt, 10 + 30 * dt), "#ffffff",
+                     a=0.22 * (1 - dt / 0.9), blur=6 + 10 * dt)
+
+
+def render_toocold(ep, t, f, tracks, surf):
+    from toon_rooms import driveway, frosty_car, driveway_light, CHAD_STEP, MOM_DW
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["mom"][0]) - 1)
+    beat0, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_COLD, ("pull", "chad_push", "tag"))
+    su = _stunt_u(ep, t)
+    b3 = next(b for b in ep["beats"] if b.get("key") == "dry")
+    b6 = next(b for b in ep["beats"] if b.get("key") == "reel")
+    if su is None:
+        cover = 0.6 * max(0.0, min(1.0, (t - b3["t0"]) / max(0.1, b6["t1"] - b3["t0"])))
+        snow = 0.0
+    else:
+        cover = 0.6 + 0.4 * min(1.0, su / 0.6)
+        snow = max(0.0, min(1.0, (su - 0.45) / 1.4))
+    pm = dict(P["mom"])
+    if beat0.get("key") == "cold":                     # she scrapes through her first line
+        wl = pm.get("wL", (-270, -660))
+        pm["wL"] = (wl[0] + 34 * math.sin(tc * 11), wl[1] + 12 * math.sin(tc * 11))
+    cleared = min(1.0, 0.35 + t / 3.0)
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    driveway(ink, t, cover, 0.0)
+    T.boil(key, 1.2 / z)
+    frosty_car(ink, t, cleared)
+    T.boil(key, 1.7 / z)
+    pc = P["chad"]
+    chad(ink, CHAD_STEP[0], CHAD_STEP[1], pc)
+    T.boil(key, 1.7 / z)
+    mom(ink, MOM_DW[0], MOM_DW[1], pm)
+    T.boil(key, 0.0)
+    _breath(ink, t, tracks["mom"], MOM_DW[0] + 40, MOM_DW[1] - 900, 1)
+    _breath(ink, t, tracks["chad"], CHAD_STEP[0] - 40 + pc.get("lean", 0) * 18, CHAD_STEP[1] - 420, -1)
+    if snow > 0:
+        from toon_rooms import _snow
+        _snow(ink, t, -500, -500, 1580, 2000, n=int(150 * snow), seed=31, size=(3, 7), speed=(70, 150), a=0.95)
+    driveway_light(ink, t, cover)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
 def main():
     name = sys.argv[1]
     mode = sys.argv[2] if len(sys.argv) > 2 else "video"

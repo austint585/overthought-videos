@@ -1527,3 +1527,290 @@ def pen_light(ink, t=0.0):
     ink.fill(full, "#ffffff", shader=radial(560, 980, 1150, [("#000000", 0.0), ("#140a26", 0.55)], [0.35, 1.0]))
     ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffd8b0", "#e4dcf0", "#bcc0e8"], [0.0, 0.5, 1.0]),
              mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ late-night diner booth (Dec 15, toon_breakup)
+
+DINER_TABLE = 1320
+PENDANT = (560, 150)                      # the lamp shade over the table
+NEON = (300, 690)                         # the OPEN sign in the window, behind the friend
+DINER_BULBS = ["#ff5a5a", "#ffd35a", "#6ad0ff", "#8cff8a", "#ff9a3c"]
+
+
+def diner_booth(ink, t=0.0, open_on=1.0, font=None):
+    """A diner at about 1 am: a long red vinyl banquette, a wide window onto a snowy parking lot under one sodium
+    light, a strip of Christmas lights taped around the frame, the OPEN sign hanging in it, a pendant lamp."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#e8dcc2", shader=lin(0, -400, 0, DINER_TABLE, ["#c9b48f", "#efe3c8", "#dccaa4"], [0, 0.5, 1]))
+    # checker trim above the window
+    for i in range(-10, 30):
+        ink.fill(rrect(i * 60, 150, i * 60 + 30, 180, 2), "#2a2a2e" if i % 2 else "#f4efe2")
+    # the window
+    wx0, wy0, wx1, wy1 = -200, 200, 1280, 820
+    win = poly([(wx0, wy0), (wx1, wy0), (wx1, wy1), (wx0, wy1)])
+    ink.fill(win, "#0f1630", shader=lin(0, wy0, 0, wy1, ["#0a1024", "#18224a", "#26315a"]))
+    ink.c.save()
+    ink.c.clipPath(win, doAntiAlias=True)
+    ink.fill(poly([(wx0, 690), (wx1, 660), (wx1, wy1), (wx0, wy1)]), "#cfd8ea")                 # snow on the lot
+    ink.fill(poly([(wx0, 690), (wx1, 660), (wx1, 700), (wx0, 730)]), "#8e9cbc", a=0.6)
+    for k in range(5):                                                                              # parking lines
+        ink.line(poly([(80 + k * 230, 700), (40 + k * 250, wy1)], closed=False), 0.5, "#f4f2e6", a=0.5)
+    # the sodium pole, far right, and its cone of light
+    ink.fill(poly([(1010, 260), (1022, 260), (1026, 700), (1006, 700)]), "#2b2f3d")
+    ink.fill(poly([(960, 262), (1060, 262), (1050, 280), (970, 280)]), "#2b2f3d")
+    ink.fill(ellipse(1012, 290, 60, 18), "#ffc46b", a=0.9, blur=8)
+    ink.fill(poly([(970, 290), (1054, 290), (1220, 760), (800, 760)]), "#ffb35c", a=0.16, blur=24)
+    ink.fill(ellipse(1012, 730, 260, 60), "#ffc46b", a=0.35, blur=30)
+    # a parked car under it, snow on its roof
+    car = smooth([(760, 730), (790, 650), (860, 610), (1040, 610), (1110, 650), (1150, 700), (1150, 760), (760, 760)],
+                 corners={0, 7})
+    ink.fill(car, "#3a2730")
+    ink.fill(smooth([(860, 612), (1040, 612), (1030, 598), (870, 598)]), "#eef2fa")
+    ink.fill(poly([(880, 626), (950, 626), (950, 660), (850, 660)]), "#1b1f33")
+    ink.fill(poly([(970, 626), (1030, 626), (1080, 660), (970, 660)]), "#1b1f33")
+    _snow(ink, t, wx0, wy0, wx1, wy1, n=40, seed=21, size=(1.6, 3.2), speed=(40, 80), a=0.7)
+    ink.c.restore()
+    # mullions and the frame
+    for x in (300, 820):
+        ink.part(poly([(x - 10, wy0), (x + 10, wy0), (x + 10, wy1), (x - 10, wy1)]), "#c9ccd2", k=0.5, shade=0.1,
+                 hi=0.1, line_color=LINE_BG)
+    ink.part(minus(poly([(wx0 - 30, wy0 - 26), (wx1 + 30, wy0 - 26), (wx1 + 30, wy1 + 20), (wx0 - 30, wy1 + 20)]), win),
+             "#c9ccd2", k=0.6, shade=0.1, hi=0.1, line_color=LINE_BG)
+    ink.fill(win, "#ffffff", a=0.0, shader=lin(wx0, wy0, wx1, wy1, [col("#ffffff", 0.07), col("#ffffff", 0.0),
+                                                                      col("#ffffff", 0.05)], [0, 0.5, 1]))
+    # Christmas lights taped around the frame, every third one blinking
+    pts = []
+    n = 26
+    for i in range(n):
+        u = i / (n - 1)
+        pts.append((wx0 + 40 + u * (wx1 - wx0 - 80), wy0 + 6 + 16 * math.sin(u * math.pi * 6) ** 2))
+    ink.line(smooth(pts, closed=False), 0.35, "#1f3322")
+    for i, (bx, by) in enumerate(pts):
+        on = 1.0 if i % 3 else (0.35 + 0.65 * (math.sin(t * 3 + i) > 0))
+        cl = DINER_BULBS[i % len(DINER_BULBS)]
+        ink.fill(ellipse(bx, by + 14, 7, 11), cl, a=0.5 + 0.5 * on)
+        ink.fill(ellipse(bx, by + 14, 20, 20), cl, a=0.35 * on, blur=10)
+    for k in range(4):                                                                              # tape
+        tx = wx0 + 120 + k * 380
+        ink.fill(poly([(tx - 18, wy0 - 6), (tx + 18, wy0 - 10), (tx + 20, wy0 + 12), (tx - 16, wy0 + 16)]), "#efe6c8",
+                 a=0.8)
+    # the OPEN sign on two chains
+    nx, ny = NEON
+    for sx in (-1, 1):
+        ink.line(poly([(nx + sx * 120, wy0), (nx + sx * 110, ny - 60)], closed=False), 0.4, "#8a8a92")
+    ink.fill(rrect(nx - 150, ny - 64, nx + 150, ny + 64, 18), "#14151c", a=0.85)
+    tube = "#ff4f6d"
+    if font is not None:
+        p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(*[v / 255 for v in (
+            (255, 79, 109) if open_on > 0.5 else (90, 40, 52))], 1.0))
+        if open_on > 0.5:
+            ink.fill(rrect(nx - 140, ny - 50, nx + 140, ny + 50, 30), tube, a=0.5 * open_on, blur=26)
+        w = font.measureText("OPEN")
+        ink.c.drawString("OPEN", nx - w / 2, ny + 30, font, p)
+    ink.line(rrect(nx - 136, ny - 52, nx + 136, ny + 52, 26), 0.9, tube if open_on > 0.5 else "#5a2834",
+             a=0.9 if open_on > 0.5 else 0.6)
+    # the banquette: a long tufted red back
+    back = smooth([(-400, 860), (1480, 860), (1480, DINER_TABLE + 40), (-400, DINER_TABLE + 40)], corners={2, 3})
+    ink.part(back, "#b5262e", k=0.8, shade=0.1, hi=0.06, line_color=LINE_BG)
+    for x in range(-380, 1480, 110):
+        ink.line(smooth([(x, 880), (x + 4, 1100), (x, DINER_TABLE + 30)], closed=False), 0.5, "#7a141b")
+        ink.fill(rrect(x + 12, 880, x + 36, DINER_TABLE + 30, 10), "#d8434b", a=0.25)
+    ink.part(rrect(-400, 836, 1480, 872, 14), "#c9ccd2", k=0.5, shade=0.1, hi=0.12, line_color=LINE_BG)   # chrome cap
+    # the pendant lamp
+    px, py = PENDANT
+    ink.line(poly([(px, -400), (px, py - 60)], closed=False), 0.5, "#2a2a2e")
+    shade = smooth([(px - 110, py + 40), (px - 40, py - 60), (px + 40, py - 60), (px + 110, py + 40)], corners={0, 3})
+    ink.part(shade, "#2f5a46", k=0.8, shade=0.1, hi=0.12)
+    ink.fill(ellipse(px, py + 40, 100, 16), "#fff2c8")
+    ink.fill(ellipse(px, py + 50, 160, 60), "#ffd88a", a=0.5, blur=26)
+
+
+def diner_table(ink, t=0.0, slide=0.0):
+    from toon2d import capsule
+    """The table in front (it hides them from the chest down): pale formica with a chrome band, his plate of fries
+    (slid across to the friend in the tag), the friend's untouched plate, ketchup, a napkin holder, salt."""
+    top = poly([(-400, DINER_TABLE), (1480, DINER_TABLE), (1480, 2400), (-400, 2400)])
+    ink.fill(top, "#bfe0d6", shader=lin(0, DINER_TABLE, 0, 1920, ["#cfe9e0", "#a9cfc4"]))
+    rng = np.random.default_rng(4)
+    for _ in range(40):                                                    # boomerang flecks
+        x0, y0 = rng.uniform(-300, 1400), rng.uniform(DINER_TABLE + 40, 1900)
+        a = rng.uniform(0, 6.28)
+        ink.line(smooth([(x0, y0), (x0 + 20 * math.cos(a), y0 + 10 * math.sin(a)),
+                         (x0 + 34 * math.cos(a + 0.8), y0 + 18 * math.sin(a + 0.8))], closed=False), 0.3,
+                 ["#e86a6a", "#6a8ae8", "#2a2a2e"][int(rng.integers(3))], a=0.5)
+    ink.part(rrect(-400, DINER_TABLE - 8, 1480, DINER_TABLE + 26, 8), "#d5d8de", k=0.6, shade=0.12, hi=0.18)
+    ink.fill(ellipse(PENDANT[0], DINER_TABLE + 200, 560, 200), "#ffdca0", a=0.35, blur=60, mode=skia.BlendMode.kScreen)
+
+    def plate(x, y, full=1.0, seed=0):
+        ink.fill(ellipse(x, y + 12, 170, 40), "#000000", a=0.15, blur=10)
+        ink.part(ellipse(x, y, 170, 46), "#f7f5ee", k=0.7, shade=0.08, hi=0.06)
+        ink.line(ellipse(x, y, 130, 32), 0.3, "#c9c4b4")
+        r = np.random.default_rng(seed)
+        for i in range(int(22 * full)):
+            fx, fy = x + r.uniform(-100, 100), y + r.uniform(-24, 14)
+            a = r.uniform(-0.9, 0.9)
+            L = r.uniform(60, 96)
+            ink.part(capsule((fx - L / 2 * math.cos(a), fy - L / 2 * math.sin(a) * 0.4 - 10),
+                             (fx + L / 2 * math.cos(a), fy + L / 2 * math.sin(a) * 0.4 - 10), 9, 8, cap=0.3),
+                     "#f2c45a", k=0.45, shade=0.14, hi=0.08)
+    plate(320, DINER_TABLE + 170, 1.0, seed=3)                             # his: untouched
+    # ketchup, napkin holder, salt, center
+    ink.part(rrect(560, DINER_TABLE - 120, 610, DINER_TABLE + 70, 16), "#c22a24", k=0.7, shade=0.12, hi=0.1)
+    ink.part(poly([(572, DINER_TABLE - 120), (598, DINER_TABLE - 120), (590, DINER_TABLE - 160), (580, DINER_TABLE - 160)]),
+             "#f4f1ea", k=0.5, shade=0.1)
+    ink.part(rrect(640, DINER_TABLE - 60, 760, DINER_TABLE + 60, 6), "#d5d8de", k=0.7, shade=0.12, hi=0.2)
+    ink.fill(poly([(652, DINER_TABLE - 90), (748, DINER_TABLE - 90), (744, DINER_TABLE - 50), (656, DINER_TABLE - 50)]),
+             "#fbfbf7")
+    ink.part(rrect(470, DINER_TABLE - 20, 510, DINER_TABLE + 60, 12), "#eef0f4", k=0.5, shade=0.1, hi=0.1)
+    ink.part(rrect(470, DINER_TABLE - 30, 510, DINER_TABLE - 10, 6), "#c9ccd2", k=0.4, shade=0.1)
+    # the chad's plate, half eaten; in the tag it slides over to the friend
+    u = slide * slide * (3 - 2 * slide)
+    plate(860 - 380 * u, DINER_TABLE + 150 + 40 * u, 0.55, seed=8)
+
+
+def diner_light(ink, t=0.0, open_on=1.0):
+    """After everything: the pendant's warm pool, the OPEN sign's pink on the friend (gone when it dies), the cold
+    window behind, then darkness at the edges."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffd59a", a=0.0, shader=radial(PENDANT[0], 900, 760, [("#ffcf8a", 0.24), ("#ffcf8a", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    if open_on > 0:
+        ink.fill(full, "#ff4f6d", a=0.0, shader=radial(NEON[0], NEON[1] + 300, 520,
+                                                       [("#ff5a78", 0.22 * open_on), ("#ff5a78", 0.0)]),
+                 mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", a=0.0, shader=radial(PENDANT[0], 1050, 1050, [("#000000", 0.0), ("#060812", 0.55)],
+                                                   [0.3, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffe0e6", "#f4ebe0", "#e0e8f4"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ frosty driveway at 7 am (Dec 15, toon_toocold)
+
+DW_GROUND = 900
+DW_SUN = (860, 640)
+CHAD_STEP = (830, 1330)                    # the chad's seat on the top step of the stoop
+MOM_DW = (330, 1760)                       # mom's feet on the driveway
+CAR_AT = (-40, 1560)                       # the car's front bumper, left
+
+
+def _cloud(ink, x, y, s, color, a=1.0):
+    blobs = [(-120, 10, 90, 50), (-40, -30, 100, 70), (60, -20, 110, 64), (140, 14, 80, 44), (0, 24, 200, 40)]
+    p = union(*[ellipse(x + bx * s, y + by * s, rx * s, ry * s) for bx, by, rx, ry in blobs])
+    ink.fill(p, color, a=a)
+    return p
+
+
+def driveway(ink, t=0.0, cover=0.0, snow=0.0):
+    """A suburban street at sunrise in deep cold: a pale pink and gold sky, the sun just up behind bare trees, the
+    houses across the street with frost on the roofs, a frosted lawn, the concrete driveway, and grey clouds that
+    roll in from the left until they cover the sun (cover 0 to 1). snow 0 to 1 is the tag's snowfall."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    sky_cols = [mix("#9db3d6", "#8a93a6", cover), mix("#f2c7c4", "#a9aab3", cover), mix("#ffd79a", "#c4c0bc", cover)]
+    ink.fill(full, "#f2c7c4", shader=lin(0, -400, 0, DW_GROUND, sky_cols, [0, 0.6, 1]))
+    sx, sy = DW_SUN
+    sun_a = 1 - 0.85 * cover
+    ink.fill(ellipse(sx, sy, 260, 260), "#ffe2a0", a=0.45 * sun_a, blur=60)
+    ink.fill(ellipse(sx, sy, 62, 62), "#fff4d2", a=sun_a)
+    # the clouds, sliding in from the left as cover grows
+    for k, (cx0, cy0, s) in enumerate(((-700, 520, 1.6), (-1000, 380, 2.0), (-500, 260, 1.3), (-1300, 600, 2.2))):
+        cx = cx0 + cover * (sx - cx0 + 80 * k) + 10 * math.sin(t * 0.3 + k)
+        _cloud(ink, cx, cy0 + 40 * k * cover, s, mix("#8f95a3", "#6f7584", k / 3), a=0.95)
+    # houses across the street
+    for k, (hx, w, h, wall, roof) in enumerate(((-300, 380, 200, "#c9b9a6", "#5a4a4a"), (150, 330, 230, "#a9b7c4", "#4a4f5a"),
+                                               (560, 420, 190, "#d8c7a2", "#5c463c"), (1060, 380, 220, "#b5a5b8", "#4c4452"))):
+        base = DW_GROUND - 20
+        ink.part(poly([(hx, base), (hx + w, base), (hx + w, base - h), (hx, base - h)]), mix(wall, "#8a8f9e", 0.25 + 0.3 * cover),
+                 k=0.5, shade=0.0, line_color=LINE_BG)
+        rf = poly([(hx - 30, base - h), (hx + w / 2, base - h - 120), (hx + w + 30, base - h)])
+        ink.part(rf, roof, k=0.5, shade=0.0, line_color=LINE_BG)
+        ink.fill(inter(rf, poly([(hx - 40, base - h - 130), (hx + w + 40, base - h - 130), (hx + w + 40, base - h - 60),
+                                 (hx - 40, base - h - 60)])), "#eef2f8", a=0.85)              # frost on the roof
+        for j in range(2):
+            ink.fill(rrect(hx + 50 + j * (w - 150), base - h + 60, hx + 110 + j * (w - 150), base - h + 130, 4),
+                     "#ffd88a" if (k + j) % 3 == 0 else "#4a5266", a=0.9)
+    # bare trees, the sun shows through the branches
+    rng = np.random.default_rng(6)
+    for tx, th in ((700, 520), (980, 460), (60, 420)):
+        def branch(x, y, ang, L, w, d):
+            x2, y2 = x + L * math.cos(ang), y - L * math.sin(ang)
+            ink.line(poly([(x, y), (x2, y2)], closed=False), w, "#3a3236")
+            if d > 0:
+                for da in (-0.45, 0.38):
+                    branch(x2, y2, ang + da + rng.uniform(-0.15, 0.15), L * 0.68, w * 0.66, d - 1)
+        branch(tx, DW_GROUND - 10, math.pi / 2, th * 0.42, 3.2, 5)
+    # lawn and frost
+    ink.fill(poly([(-400, DW_GROUND - 20), (1480, DW_GROUND - 20), (1480, 2400), (-400, 2400)]), "#9aa89a",
+             shader=lin(0, DW_GROUND, 0, 1920, ["#b9c4bf", "#8e9d93", "#a6b1ac"]))
+    ink.fill(poly([(-400, DW_GROUND - 20), (1480, DW_GROUND - 20), (1480, DW_GROUND + 6), (-400, DW_GROUND + 6)]),
+             "#5c6168")                                                                      # the street's far curb
+    for _ in range(140):
+        gx, gy = rng.uniform(-400, 1480), rng.uniform(DW_GROUND + 30, 1920)
+        ink.line(poly([(gx, gy), (gx + rng.uniform(-6, 6), gy - rng.uniform(8, 18))], closed=False), 0.3, "#eef3f6", a=0.8)
+    # the driveway: concrete running from the bottom left back toward the street
+    drive = poly([(-400, 1100), (520, 1100), (760, 2400), (-400, 2400)])
+    ink.fill(drive, "#c9ccd0", shader=lin(0, 1100, 0, 1920, ["#b8bcc4", "#d6d9de"]))
+    for y in (1300, 1620):
+        ink.line(poly([(-400, y), (560 + (y - 1100) * 0.19, y)], closed=False), 0.4, "#9ea2aa")
+    ink.fill(drive, "#ffffff", a=0.18)                                                      # frost sheen
+    # the stoop on the right: brick, three steps, an iron rail, the house wall with the porch light
+    ink.part(poly([(1060, 400), (1480, 400), (1480, 1400), (1060, 1400)]), "#e9e2d2", k=0.6, shade=0.0, line_color=LINE_BG)
+    for y in range(420, 1400, 34):
+        ink.line(poly([(1060, y), (1480, y)], closed=False), 0.25, "#cfc6b2")
+    ink.part(rrect(1110, 560, 1170, 640, 10), "#2a2a2e", k=0.5, shade=0.0)
+    ink.fill(ellipse(1140, 610, 16, 16), "#ffe6a8", a=0.9)
+    for k in range(3):
+        y0 = CHAD_STEP[1] + k * 130
+        ink.part(poly([(600 - k * 60, y0), (1480, y0), (1480, y0 + 130), (600 - k * 60, y0 + 130)]),
+                 "#a85440", k=0.7, shade=0.0, line_color=LINE_BG)
+        ink.part(poly([(590 - k * 60, y0 - 14), (1480, y0 - 14), (1480, y0 + 8), (590 - k * 60, y0 + 8)]), "#cfcac0",
+                 k=0.5, shade=0.0, line_color=LINE_BG)
+        for bx in range(600 - k * 60, 1480, 70):
+            ink.line(poly([(bx + (k % 2) * 35, y0 + 10), (bx + (k % 2) * 35, y0 + 130)], closed=False), 0.2, "#7a3a2c")
+        ink.line(poly([(600 - k * 60, y0 + 70), (1480, y0 + 70)], closed=False), 0.2, "#7a3a2c")
+    ink.line(poly([(600, CHAD_STEP[1] - 300), (600, CHAD_STEP[1] - 14)], closed=False), 0.9, "#1f1f24")
+    ink.line(smooth([(600, CHAD_STEP[1] - 300), (480, CHAD_STEP[1] - 60), (470, CHAD_STEP[1] + 380)], closed=False),
+             0.9, "#1f1f24")
+    if snow > 0:
+        _snow(ink, t, -400, -400, 1480, 1900, n=int(120 * snow), seed=31, size=(3, 7), speed=(70, 150), a=0.95)
+
+
+def frosty_car(ink, t=0.0, cleared=0.0):
+    """Mom's hatchback, nose toward us on the left: frost over the windshield, a clear patch where she's scraped
+    (cleared 0 to 1 grows it)."""
+    x, y = CAR_AT
+    body = smooth([(x - 300, y), (x - 330, y - 240), (x - 250, y - 360), (x + 460, y - 360), (x + 560, y - 250),
+                   (x + 560, y), (x + 520, y + 40), (x - 270, y + 40)], corners={0, 5, 6, 7})
+    ink.part(body, "#4f6f8f", k=0.9, shade=0.1, hi=0.06)
+    ws = poly([(x - 200, y - 370), (x + 420, y - 370), (x + 340, y - 620), (x - 120, y - 620)])
+    roof = smooth([(x - 140, y - 600), (x - 100, y - 650), (x + 360, y - 650), (x + 400, y - 600)], corners={0, 3})
+    ink.part(roof, "#4f6f8f", k=0.8, shade=0.08)
+    ink.fill(inter(roof, poly([(x - 200, y - 700), (x + 460, y - 700), (x + 460, y - 640), (x - 200, y - 640)])),
+             "#f2f5fa")                                                                        # frost on the roof
+    ink.part(ws, "#dfe8f2", k=0.8, shade=0.0)
+    rng = np.random.default_rng(3)
+    for _ in range(60):                                                                       # frost crystals
+        fx, fy = rng.uniform(x - 160, x + 380), rng.uniform(y - 600, y - 380)
+        ink.line(poly([(fx - 8, fy), (fx + 8, fy)], closed=False), 0.25, "#ffffff")
+        ink.line(poly([(fx, fy - 8), (fx, fy + 8)], closed=False), 0.25, "#ffffff")
+    if cleared > 0:
+        cl = inter(ws, ellipse(x + 40, y - 470, 60 + 170 * cleared, 50 + 90 * cleared))
+        ink.fill(cl, "#26344d", shader=lin(0, y - 620, 0, y - 370, ["#3a4a68", "#1c263a"]))
+        ink.line(cl, 0.3, "#ffffff", a=0.7)
+    ink.line(ws, 0.9)
+    for sgn, hx in ((-1, x - 230), (1, x + 470)):                                            # headlights
+        ink.part(ellipse(hx, y - 200, 60, 34), "#f4f1e6", k=0.6, shade=0.1, hi=0.2)
+    ink.part(rrect(x - 120, y - 170, x + 360, y - 70, 20), "#2a2f3a", k=0.7, shade=0.0)       # grille
+    ink.part(rrect(x - 290, y - 40, x + 540, y + 30, 14), "#c9ccd2", k=0.6, shade=0.1, hi=0.15)
+    ink.part(rrect(x + 60, y - 40, x + 200, y, 4), "#f2efe2", k=0.4, shade=0.0)              # plate
+
+
+def driveway_light(ink, t=0.0, cover=0.0):
+    """The low sun from the right (warm, raking), going cold and flat as the clouds cover it."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffd59a", a=0.0, shader=radial(DW_SUN[0], DW_SUN[1], 1300,
+                                                   [("#ffcf8a", 0.26 * (1 - cover)), ("#ffcf8a", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", a=0.0, shader=radial(540, 1100, 1200, [("#000000", 0.0), ("#0a0d18", 0.40)], [0.35, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, [mix("#e6ecf6", "#d9dee8", cover), "#f6f0ea",
+                                                         mix("#ffe6c8", "#e3e6ee", cover)], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)
