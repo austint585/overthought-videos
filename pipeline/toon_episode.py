@@ -1576,6 +1576,211 @@ def render_toocold(ep, t, f, tracks, surf):
     overlay(ep, c, t, beat)
 
 
+
+# ------------------------------------------------------------------ Itchy Sweater (Dec 18): an office holiday party
+
+# Script: render_cutscene.EPISODES["chad_sweater"]. National Ugly Christmas Sweater Day (the third Friday of December).
+# At the office party the friend, in a loud red sweater, scratches his neck: he's allergic to wool. The chad, seated at
+# the party desk with a bag of chips: almost nobody is; fibres thicker than about 30 microns poke the skin, and thick
+# polyester does it too (Zallmann et al., Acta Derm Venereol 2017). The big moment: on "polyester" the friend pulls out
+# his collar tag and the camera pushes in on it: 100% ACRYLIC. Tag: he wins the contest (a 1ST rosette, confetti) and
+# keeps scratching; the chad gets 2ND for a plain black tee.
+EPISODES["toon_sweater"] = {
+    "voice_from": "chad_sweater",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "sweater",
+    "chars": ("friend", "chad"),
+    "hook": "ugly sweater day|with the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_CLOTH, 0.3, 0.35, 0.0, 0.6], [_SWITCH, 0.25, 0.25, 0.0, 0.3]],
+    "beats": [
+        {"who": "friend", "cam": "friend_open", "key": "allergic",
+         "friend": {"top": "sweater", "arms": "scratch", "brow": 1.0, "lid": 0.2, "look": (0.3, 0.3), "turn": 0.1,
+                    "smile": -0.45},
+         "chad": {"arms": "chips", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "nobody",
+         "chad": {"arms": "eat", "turn": -0.4, "lean": 0.1},
+         "friend": {"top": "sweater", "arms": "scratch1", "look": (0.9, -0.1), "brow": 0.6}},
+        {"who": "friend", "cam": "friend", "key": "itch",
+         "friend": {"top": "sweater", "arms": "scratch", "brow": 1.0, "lid": 0.0, "look": (0.9, -0.1), "smile": -0.3},
+         "chad": {"arms": "chips"}},
+        {"who": "chad", "cam": "pull", "key": "30", "cap": "Fibers thicker than|30 microns|poke your skin.",
+         "chad": {"arms": "two", "turn": -0.3, "lean": 0.1},
+         "friend": {"top": "sweater", "arms": "scratch1", "brow": 0.8, "lid": 0.0, "look": (0.9, 0.0)}},
+        {"who": "chad", "cam": "label", "key": "polyester",
+         "chad": {"arms": "chips", "turn": -0.35},
+         "friend": {"top": "sweater", "arms": "label", "brow": 1.0, "lid": 0.0, "look": (0.3, 0.9), "smile": -0.4},
+         "sfx": [[_CLOTH, 0.05, 0.3, 0.0, 0.5]]},
+        {"who": "friend", "cam": "friend", "key": "told",
+         "friend": {"top": "sweater", "arms": "scratch1", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1), "smile": -0.2}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "friend": {"top": "sweater", "arms": "scratch1", "lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.8, "cam": "tag", "lead": 0.45,
+         "friend": {"top": "sweater", "arms": "scratch", "lid": 0.1, "brow": 0.9, "look": (0.2, 0.6), "smile": 0.2},
+         "chad": {"arms": "scroll", "turn": -0.15}},
+    ],
+    "tail": 0.15,
+}
+
+CAMS_SWEAT = {"friend_open": ((310, 985, 1.7), (312, 977, 1.77)),
+              "friend": ((300, 1040, 1.9), (302, 1032, 1.96)),
+              "chad": ((800, 1040, 2.0), (802, 1032, 2.06)),
+              "pull": ((790, 1040, 2.0), (540, 1000, 1.05)),
+              "label": ((360, 1120, 1.6), (345, 1180, 3.0)),
+              "chad_push": ((800, 1030, 1.9), (800, 990, 2.45)),
+              "tag": ((540, 1020, 1.05), (530, 1030, 1.14))}
+
+
+def _confetti(ink, t, u):
+    rng = np.random.default_rng(55)
+    cols = ["#e8c04a", "#e84a4a", "#3a9a5a", "#6ad0ff", "#ffffff"]
+    for i in range(90):
+        x0 = rng.uniform(-200, 1280)
+        sp = rng.uniform(260, 520)
+        y = -200 + rng.uniform(-300, 0) + sp * u
+        x = x0 + 30 * math.sin(u * rng.uniform(2, 5) + i)
+        a = u * rng.uniform(3, 9) + i
+        w, h = 14 * abs(math.cos(a)) + 3, 9
+        ink.fill(T.poly([(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)]), cols[i % len(cols)], a=0.95)
+
+
+def render_sweater(ep, t, f, tracks, surf):
+    from toon_rooms import office_party, office_desk, office_light
+    from toon_cast import rosette
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["friend"][0]) - 1)
+    beat0, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_SWEAT, ("pull", "label", "chad_push", "tag"))
+    su = _stunt_u(ep, t)
+    if not hasattr(render_sweater, "font"):
+        render_sweater.font = common.font("Bricolage-800", 40)
+    pf = dict(P["friend"])
+    pf["top"] = "sweater"
+    if beat0.get("friend", {}).get("arms", "").startswith("scratch") or su is not None:
+        for side, ph in (("L", 0.0), ("R", 1.7)):          # he never stops scratching
+            w = pf.get("w" + side)
+            if w and w[1] < -800:
+                pf["w" + side] = (w[0] + 16 * math.sin(tc * 26 + ph), w[1] + 10 * math.sin(tc * 31 + ph))
+    if su is not None:
+        pf["first"] = min(1.0, max(0.0, (su - 0.25) / 0.2))
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    office_party(ink, t, font=render_sweater.font)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_DESK[0], CHAD_DESK[1], P["chad"])
+    if su is not None and su > 0.55:
+        T.boil(key, 0.0)
+        rosette(ink, CHAD_DESK[0] + 70, CHAD_DESK[1] - 330, "2ND", color="#c9ccd2",
+                s=0.8 * min(1.0, (su - 0.55) / 0.2))
+    T.boil(key, 1.7 / z)
+    friend(ink, FRIEND_DESK[0], FRIEND_DESK[1], pf)
+    T.boil(key, 1.0 / z)
+    office_desk(ink, t)
+    T.boil(key, 0.0)
+    if su is not None:
+        _confetti(ink, t, su)
+    office_light(ink, t)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ The Light Bill (Dec 18): the tree goes off
+
+# Script: render_cutscene.EPISODES["chad_lightbill"]. A living room at night lit only by the tree's LED string. Mom
+# yanks the plug ("Tree goes off") and the room drops to the cold blue of the snow outside: the light that moves. The
+# chad, on the couch: 56 cents, for forty nights, twelve hours a day, LED lights, says the Energy Department. "When was
+# this?" "Two thousand eight." (the honest year is the punchline: the DOE estimate on the archived Energy Savers page
+# used 2008 prices). Tag, the big moment: she plugs it back in and the room comes back warm.
+EPISODES["toon_lightbill"] = {
+    "voice_from": "chad_lightbill",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "lightbill",
+    "chars": ("mom", "chad"),
+    "hook": "mom unplugging the tree|to save money",
+    "off_after": 0.85,
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_SWITCH, 0.32, 0.5, 0.0, 0.4], [_CLOTH, 0.0, 0.3, 0.0, 0.5]],
+    "beats": [
+        {"who": "mom", "cam": "mom_open", "key": "costs",
+         "mom": {"arms": "plug_in", "turn": -0.3, "look": (-0.6, 0.4), "brow": -0.3, "lid": 0.25, "smile": 0.1},
+         "chad": {"arms": "rest", "turn": -0.5},
+         "sfx": [[_SWITCH, 0.85, 0.5, 0.0, 0.4]]},
+        {"who": "chad", "cam": "chad", "key": "56", "cap": "56 cents.",
+         "chad": {"arms": "shrug", "turn": -0.4, "lean": 0.1},
+         "mom": {"arms": "plug_up", "look": (0.9, -0.1), "brow": 0.2, "smile": 0.0}},
+        {"who": "mom", "cam": "mom", "key": "tonight",
+         "mom": {"arms": "plug_up", "brow": 0.6, "lid": 0.1, "look": (0.9, -0.1), "smile": -0.1}},
+        {"who": "chad", "cam": "pull", "key": "LED", "cap": "For 40 nights.|12 hours a day.|LED lights.",
+         "chad": {"arms": "chest", "turn": -0.3, "lean": 0.1},
+         "mom": {"arms": "plug", "brow": 0.8, "lid": 0.0, "look": (0.9, 0.0)}},
+        {"who": "mom", "cam": "mom", "key": "who",
+         "mom": {"arms": "plug", "brow": -0.4, "lid": 0.4, "look": (0.9, -0.1), "smile": -0.15}},
+        {"who": "chad", "cam": "chad", "key": "Energy",
+         "chad": {"arms": "wave", "turn": -0.35}, "mom": {"arms": "plug", "lid": 0.3, "brow": 0.0}},
+        {"who": "mom", "cam": "mom", "key": "When",
+         "mom": {"arms": "plug_up", "lid": 0.55, "brow": -0.5, "look": (0.9, -0.1), "smile": -0.1}},
+        {"who": "chad", "cam": "chad_push", "key": "2008", "chad": {"arms": "rest", "turn": -0.15},
+         "mom": {"arms": "plug", "lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.8, "cam": "tag", "lead": 0.45,
+         "mom": {"arms": "plug_in", "lid": 0.1, "brow": 0.3, "look": (-0.6, 0.2), "turn": -0.3, "smile": 0.25},
+         "chad": {"arms": "scroll", "turn": -0.15}},
+    ],
+    "tail": 0.15,
+}
+
+CAMS_LB = {"mom_open": ((380, 1000, 1.45), (384, 992, 1.51)),
+           "mom": ((520, 900, 1.9), (522, 892, 1.96)),
+           "chad": ((960, 990, 2.0), (962, 982, 2.06)),
+           "pull": ((960, 990, 2.0), (600, 1000, 1.0)),
+           "chad_push": ((960, 990, 1.9), (960, 960, 2.45)),
+           "tag": ((520, 1000, 0.9), (505, 990, 0.95))}
+
+
+def _tree_lit(ep, t):
+    b0 = ep["beats"][0]
+    su = _stunt_u(ep, t)
+    if su is not None:
+        u = su - 0.32
+        if u < 0:
+            return 0.0
+        return 1.0 if u > 0.3 or int(u / 0.06) % 2 == 0 else 0.3        # it sputters on
+    return 1.0 if t < b0["t0"] + ep["off_after"] else 0.0
+
+
+def render_lightbill(ep, t, f, tracks, surf):
+    from toon_rooms import living_room, led_tree, lr_cord, living_light, MOM_LR, CHAD_LR, LR_OUTLET
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["mom"][0]) - 1)
+    beat0, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_LB, ("pull", "chad_push", "tag"))
+    lit = _tree_lit(ep, t)
+    pm = P["mom"]
+    wl = pm.get("wL", (-80, -600))
+    plugged = lit > 0
+    plug = LR_OUTLET if plugged else (MOM_LR[0] + wl[0], MOM_LR[1] + wl[1])
+    pm = dict(pm)
+    if plugged:                                     # her hand is on the plug at the outlet
+        pm["wL"] = (LR_OUTLET[0] - MOM_LR[0], LR_OUTLET[1] - MOM_LR[1] + 30)
+        pm["hL"] = "fist"
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    living_room(ink, t, lit)
+    led_tree(ink, t, lit)
+    T.boil(key, 0.0)
+    lr_cord(ink, plug, lit)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_LR[0], CHAD_LR[1], P["chad"])
+    T.boil(key, 1.7 / z)
+    mom(ink, MOM_LR[0], MOM_LR[1], pm)
+    T.boil(key, 0.0)
+    living_light(ink, t, lit, 1.0 if P["chad"].get("hL") == "phone" else 0.0)
+    c.restore()
+    overlay(ep, c, t, beat)
+
 def main():
     name = sys.argv[1]
     mode = sys.argv[2] if len(sys.argv) > 2 else "video"

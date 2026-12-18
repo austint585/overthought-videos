@@ -606,6 +606,11 @@ GEST_MOM = {
     "scrape_hip":   {"L": (-190, -520, "scraper"), "R": (172, -470, "fist")},
     "scrape_point": {"L": (-190, -520, "scraper"), "R": (240, -700, "fist")},
     "scrape_up":    {"L": (-220, -780, "scraper"), "R": (172, -470, "fist")},
+    # Dec 18 (Light Bill): the tree's plug in her left hand, the outlet on the wall to her left
+    "plug_in":  {"L": (-80, -600, "plug"), "R": (172, -470, "fist")},      # at the outlet
+    "plug":     {"L": (-210, -640, "plug"), "R": (172, -470, "fist")},     # pulled, held at her side
+    "plug_up":  {"L": (-200, -790, "plug"), "R": (172, -470, "fist")},     # held up: this
+    "fists":    {"L": (-172, -470, "fist"), "R": (178, -470, "fist")},
 }
 
 
@@ -710,6 +715,12 @@ def mom_arm(ink, sgn, wrist, kind, cardigan):
         ink.part(poly([(bx - nx * 52, by - ny * 52), (bx + nx * 52, by + ny * 52),
                        (bx + nx * 46 + ux * 40, by + ny * 46 + uy * 40), (bx - nx * 46 + ux * 40, by - ny * 46 + uy * 40)]),
                  "#4a8cf0", k=0.7, shade=0.1, hi=0.1)
+    if kind == "plug":                                       # a two-prong plug, prongs out of her fist
+        fx, fy = w[0] + ux * 18, w[1] + uy * 18
+        ink.part(rrect(fx - 18, fy - 22, fx + 18, fy + 22, 6), "#2a5a34", k=0.6, shade=0.1, hi=0.08)
+        for d in (-8, 8):
+            ink.part(poly([(fx + d - 3, fy - 22), (fx + d + 3, fy - 22), (fx + d + 3, fy - 46), (fx + d - 3, fy - 46)]),
+                     "#d8dce4", k=0.3, shade=0.1)
     if kind == "pot":                                        # a potted poinsettia sitting in her hand
         from toon_rooms import poinsettia
         poinsettia(ink, w[0] + ux * 30, w[1] + uy * 30 + 44, 0.92, foil="#b8323b", seed=77)
@@ -775,6 +786,10 @@ GEST_FRIEND = {
     "phone_low": {"L": (-110, -690, "fist"), "R": (110, -680, "text")},
     "phone_buzz": {"L": (-110, -690, "fist"), "R": (70, -740, "text_buzz")},
     "phone_up": {"L": (-280, -900, "open"), "R": (90, -720, "text")},
+    # Dec 18 (Itchy Sweater): standing behind the party desk in the ugly sweater
+    "scratch":  {"L": (-70, -880, "fist"), "R": (80, -870, "fist")},      # both hands at his neck (jittered)
+    "scratch1": {"L": (-160, -470, "fist"), "R": (60, -880, "fist")},     # one hand at his neck
+    "label":    {"L": (-40, -860, "fist"), "R": (60, -720, "label")},     # collar pulled out, reading the tag
 }
 
 
@@ -842,7 +857,51 @@ def friend_arm(ink, sgn, wrist, kind, coat, puffer=True, t=0.0):
         ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
         ink.part(capsule((w[0] - ux * 20, w[1] - uy * 20), (w[0] - ux * 2, w[1] - uy * 2), 33, 33, cap=0.3),
                  shade_of(coat, 0.9), k=0.7, shade=0.0)
+    if kind == "label":                                     # Dec 18: the sweater's care label, held up to read
+        label(ink, w[0] - 10, w[1] - 70)
+        kind = "fist"
     hand(ink, w[0], w[1], ang, kind, SKIN_F, sgn, t)
+
+
+_LABEL_FONT = {}
+
+
+def label(ink, x, y, text=("100%", "ACRYLIC")):
+    """A white satin care label on a thread, the text big enough to read in the push-in."""
+    if not _LABEL_FONT:
+        import common
+        _LABEL_FONT["f"] = common.font("Bricolage-800", 27)
+    ink.line(smooth([(x - 20, y - 150), (x - 10, y - 90), (x, y - 56)], closed=False), 0.3, "#e9e6df")
+    ink.part(rrect(x - 78, y - 60, x + 78, y + 60, 4), "#fbfaf6", k=0.6, shade=0.05, hi=0.04)
+    ink.line(rrect(x - 70, y - 52, x + 70, y + 52, 3), 0.25, "#c9c4b4")
+    f = _LABEL_FONT["f"]
+    p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.15, 0.12, 0.12, 1))
+    for i, ln in enumerate(text):
+        w = f.measureText(ln)
+        ink.c.drawString(ln, x - w / 2, y - 8 + i * 36, f, p)
+
+
+def rosette(ink, x, y, text="1ST", color="#e8c04a", s=1.0):
+    """A contest rosette: pleated ring, two ribbon tails, the place in the middle."""
+    if "r" not in _LABEL_FONT:
+        import common
+        _LABEL_FONT["r"] = common.font("Bricolage-800", 34)
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.scale(s, s)
+    for sgn in (-1, 1):
+        ink.part(poly([(sgn * 10, 20), (sgn * 44, 20), (sgn * 56, 130), (sgn * 34, 112), (sgn * 18, 136)]),
+                 shade_of(color, 0.85), k=0.6, shade=0.08)
+    pts = [((62 + 8 * (i % 2)) * math.cos(i / 24 * 2 * math.pi), (62 + 8 * (i % 2)) * math.sin(i / 24 * 2 * math.pi))
+           for i in range(24)]
+    ink.part(poly(pts), color, k=0.7, shade=0.08, hi=0.08)
+    ink.part(ellipse(0, 0, 42, 42), "#fbfaf6", k=0.5, shade=0.05)
+    f = _LABEL_FONT["r"]
+    p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(0.15, 0.12, 0.12, 1))
+    w = f.measureText(text)
+    c.drawString(text, -w / 2, 12, f, p)
+    c.restore()
 
 
 def friend(ink, x, y, pose=None, s=1.0):
@@ -863,8 +922,39 @@ def friend(ink, x, y, pose=None, s=1.0):
     breathe = pose.get("breathe", 0.0) * 4
     c.save()
     c.translate(sway, -breathe)
-    hoodie = pose.get("top") == "hoodie"           # Dec 6: indoors at 3 am, a grey hoodie instead of the puffer
-    if hoodie:
+    hoodie = pose.get("top") in ("hoodie", "sweater")   # Dec 6: a grey hoodie; Dec 18: the ugly sweater
+    if pose.get("top") == "sweater":
+        coat = "#c2283a"
+        body = smooth([(-140, -830), (-168, -770), (-160, -560), (-150, -420), (-120, -400), (120, -400), (150, -420),
+                       (160, -560), (168, -770), (140, -830), (60, -846), (-60, -846)])
+        ink.part(body, coat, shade=0.07, hi=0.04)
+        band = inter(body, poly([(-200, -720), (200, -720), (200, -600), (-200, -600)]))
+        ink.fill(band, "#1f7a43")
+        for k in range(-7, 8):                                  # white zigzag rows above and below the band
+            for yy, d in ((-736, 14), (-584, -14)):
+                ink.line(poly([(k * 22 - 11, yy), (k * 22, yy + d), (k * 22 + 11, yy)], closed=False), 0.4, "#f4efe2")
+        for k in range(-3, 4):                                  # snowflakes in the band
+            fx, fy = k * 44, -660
+            for a in range(3):
+                ang = a * math.pi / 3
+                ink.line(poly([(fx - 14 * math.cos(ang), fy - 14 * math.sin(ang)),
+                               (fx + 14 * math.cos(ang), fy + 14 * math.sin(ang))], closed=False), 0.35, "#f4efe2")
+        # a reindeer face on the belly with a red pom-pom nose
+        ink.part(ellipse(0, -500, 50, 44), "#8a5a34", k=0.6, shade=0.08)
+        for sgn in (-1, 1):
+            ink.line(smooth([(sgn * 30, -536), (sgn * 54, -590), (sgn * 80, -600)], closed=False), 0.6, "#5a3a20")
+            ink.line(smooth([(sgn * 50, -578), (sgn * 70, -560)], closed=False), 0.5, "#5a3a20")
+            ink.fill(ellipse(sgn * 18, -510, 6, 7), "#1d1d22")
+        ink.part(ellipse(0, -480, 16, 15), "#ff3048", k=0.5, shade=0.1, hi=0.3)
+        ink.fill(ellipse(0, -480, 30, 30), "#ff3048", a=0.35, blur=10)
+        for k in range(-6, 7):                                  # ribbed hem
+            ink.line(poly([(k * 22, -432), (k * 22, -404)], closed=False), 0.25, shade_of(coat, 0.7))
+        ink.part(poly([(-50, -890), (50, -890), (44, -846), (-44, -846)]), SKIN_F, k=0.0, shade=0.2, outline=False)
+        ink.part(smooth([(-72, -852), (0, -824), (72, -852), (66, -832), (0, -800), (-66, -832)]), "#1f7a43", k=0.6,
+                 shade=0.06)                                    # ribbed crew collar
+        if pose.get("first", 0.0) > 0:
+            rosette(ink, 96, -770, "1ST", s=0.9 * min(1.0, pose["first"]))
+    elif hoodie:
         coat = "#7b818d"
         body = smooth([(-140, -830), (-168, -770), (-160, -560), (-150, -420), (-120, -400), (120, -400), (150, -420),
                        (160, -560), (168, -770), (140, -830), (60, -846), (-60, -846)])

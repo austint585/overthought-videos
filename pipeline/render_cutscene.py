@@ -484,6 +484,45 @@ EPISODES["chad_toocold"] = {
     ],
 }
 
+# The Light Bill (Dec 18, the 2D kit): a living room at night lit only by the tree. Mom pulls the plug to save money;
+# the chad says LED lights on a 6 foot tree cost 56 cents for 40 nights at 12 hours a day, by the Energy Department's
+# estimate, which was made at 2008 prices (archived DOE Energy Savers page, 10.5 cents a kWh). The honest year is the
+# punchline. Rendered by toon_episode.EPISODES["toon_lightbill"].
+EPISODES["chad_lightbill"] = {
+    "cast": [{"name": "mom", "voice": "mom_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "mom unplugging the tree|to save money",
+    "beats": [
+        {"who": "mom", "say": "[firm] The tree goes off. You know what this costs?"},
+        {"who": "uncle", "say": "[casual] Fifty-six cents."},
+        {"who": "mom", "say": "[flat] For tonight?"},
+        {"who": "uncle", "say": "[casual] For forty nights. Twelve hours a day. LED lights."},
+        {"who": "mom", "say": "[suspicious] Says who?"},
+        {"who": "uncle", "say": "[casual] The Energy Department."},
+        {"who": "mom", "say": "[dry] When was this?"},
+        {"who": "uncle", "say": "[short pause] Two thousand eight."},
+    ],
+}
+
+# Itchy Sweater (Dec 18, the 2D kit, National Ugly Christmas Sweater Day): an office holiday party. The friend, in a
+# loud red sweater, says he's allergic to wool; the chad says almost nobody is: itch comes from fibres thicker than
+# about 30 microns pressing on the skin, in wool or synthetics (Zallmann et al., Acta Derm Venereol 2017).
+# Rendered by toon_episode.EPISODES["toon_sweater"].
+EPISODES["chad_sweater"] = {
+    "cast": [{"name": "suit", "voice": "friend_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "ugly sweater day|with the reel guy",
+    "beats": [
+        {"who": "suit", "say": "[miserable] I'm allergic to wool."},
+        {"who": "uncle", "say": "[casual] Almost nobody is."},
+        {"who": "suit", "say": "[confused] Then why does it itch?"},
+        {"who": "uncle", "say": "[casual] Fibers thicker than thirty microns poke your skin."},
+        {"who": "uncle", "say": "Thick polyester does it too."},
+        {"who": "suit", "say": "[flat] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
 # Santa's Reindeer (Dec 8, the 2D kit): a reindeer pen at a Christmas market. His girlfriend coos at "Santa's boys";
 # the chad says male reindeer drop their antlers in early winter and females keep theirs until spring (PBS NewsHour,
 # Discover Wildlife), so antlered reindeer at Christmas are girls, or neutered boys, which also keep theirs.

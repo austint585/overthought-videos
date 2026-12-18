@@ -1354,5 +1354,39 @@
     "permalink": "https://www.instagram.com/reel/Dg_cddMojme/",
     "error": null,
     "media_id": "17922657045541343"
+  },
+  {
+    "id": "2026-12-18-chad-itchy-sweater",
+    "title": "Saw It On A Reel: Itchy Sweater",
+    "format": "2D cartoon (toon_episode toon_sweater)",
+    "video": "videos/2026-12-18_Itchy_Sweater.mp4",
+    "caption": "That itch usually isn't an allergy. Fibers thicker than about 30 microns poke your skin, wool or polyester. Send this to the coworker scratching in the ugly sweater. #uglysweater #christmas #funfacts",
+    "slot": "2026-12-18T12:30:00-05:00",
+    "trial": null,
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null,
+    "media_id": null
+  },
+  {
+    "id": "2026-12-18-chad-light-bill",
+    "title": "Saw It On A Reel: The Light Bill",
+    "format": "2D cartoon (toon_episode toon_lightbill)",
+    "video": "videos/2026-12-18_The_Light_Bill.mp4",
+    "caption": "The Energy Department figured LED lights on a 6 foot tree cost 56 cents for 40 nights. That was 2008 prices. Send this to whoever keeps unplugging the tree. #christmaslights #christmas #funfacts",
+    "slot": "2026-12-18T20:30:00-05:00",
+    "trial": null,
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null,
+    "media_id": null
   }
 ]

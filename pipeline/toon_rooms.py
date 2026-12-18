@@ -1814,3 +1814,307 @@ def driveway_light(ink, t=0.0, cover=0.0):
     ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, [mix("#e6ecf6", "#d9dee8", cover), "#f6f0ea",
                                                          mix("#ffe6c8", "#e3e6ee", cover)], [0.0, 0.5, 1.0]),
              mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ office holiday party (Dec 18, toon_sweater)
+
+OFFICE_DESK = 1320
+PANEL = (540, 60)                         # the fluorescent ceiling panel over the desks
+CHASE = ["#ff5a5a", "#ffd35a", "#6ad0ff", "#8cff8a", "#ff9a3c", "#c48cff"]
+
+
+def chase_on(t, i, n=3):
+    """The cheap string on the cubicle wall chases: one bulb in three lit, stepping 8 times a second."""
+    return 1.0 if (i + int(t * 8)) % n == 0 else 0.25
+
+
+def office_party(ink, t=0.0, font=None):
+    """An office at about 6 pm on party day: grey-blue walls, a window onto the city at night (right), a cubicle
+    partition across the back with a chasing string of coloured lights tacked along its top, a paper banner
+    UGLY SWEATER CONTEST, a whiteboard with a sign-up list, a fluorescent panel overhead."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#9aa3b4", shader=lin(0, -400, 0, OFFICE_DESK, ["#7d8698", "#a7afbe", "#929bad"], [0, 0.55, 1]))
+    # ceiling grid and the panel
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, 120), (-400, 120)]), "#c9ccd2")
+    for x in range(-400, 1480, 220):
+        ink.line(poly([(x, -400), (x, 120)], closed=False), 0.3, "#9a9ea8")
+    ink.line(poly([(-400, 120), (1480, 120)], closed=False), 0.5, "#8a8e98")
+    px, py = PANEL
+    ink.part(rrect(px - 260, py - 50, px + 260, py + 40, 4), "#f4f8ff", k=0.5, shade=0.0, line_color=LINE_BG)
+    for k in range(1, 6):
+        ink.line(poly([(px - 260 + k * 87, py - 50), (px - 260 + k * 87, py + 40)], closed=False), 0.25, "#c9d2e0")
+    ink.fill(ellipse(px, py + 60, 420, 90), "#eaf2ff", a=0.45, blur=40)
+    # the window, right: the city at night
+    wx0, wy0, wx1, wy1 = 760, 190, 1300, 760
+    win = poly([(wx0, wy0), (wx1, wy0), (wx1, wy1), (wx0, wy1)])
+    ink.fill(win, "#0f1630", shader=lin(0, wy0, 0, wy1, ["#0b1128", "#1c2550", "#3a3560"]))
+    ink.c.save()
+    ink.c.clipPath(win, doAntiAlias=True)
+    rng = np.random.default_rng(12)
+    for k in range(9):                                                        # towers with lit windows
+        bx = wx0 - 20 + k * 66
+        top = wy0 + 120 + int(rng.uniform(0, 260))
+        ink.fill(poly([(bx, top), (bx + 58, top), (bx + 58, wy1), (bx, wy1)]), "#1a1f38")
+        for yy in range(top + 16, wy1, 28):
+            for xx in range(bx + 8, bx + 52, 14):
+                if rng.uniform() < 0.45:
+                    ink.fill(rrect(xx, yy, xx + 7, yy + 10, 1), "#ffd88a", a=0.75)
+    _snow(ink, t, wx0, wy0, wx1, wy1, n=30, seed=41, size=(1.6, 3.0), speed=(40, 80), a=0.6)
+    ink.c.restore()
+    ink.part(minus(poly([(wx0 - 24, wy0 - 24), (wx1 + 24, wy0 - 24), (wx1 + 24, wy1 + 24), (wx0 - 24, wy1 + 24)]), win),
+             "#d5d8de", k=0.6, shade=0.1, hi=0.1, line_color=LINE_BG)
+    ink.part(poly([(wx0 + 260, wy0), (wx0 + 276, wy0), (wx0 + 276, wy1), (wx0 + 260, wy1)]), "#d5d8de", k=0.4,
+             shade=0.1, line_color=LINE_BG)
+    # whiteboard, left, with the sign-up list
+    ink.part(rrect(-120, 260, 300, 600, 8), "#f6f7f9", k=0.7, shade=0.06, hi=0.05, line_color=LINE_BG)
+    ink.part(rrect(-120, 590, 300, 612, 4), "#b8bcc6", k=0.5, shade=0.1, line_color=LINE_BG)
+    for k in range(6):
+        ink.line(smooth([(-60, 330 + k * 42), (40 + 30 * (k % 3), 326 + k * 42), (120 + 40 * (k % 2), 332 + k * 42)],
+                        closed=False), 0.45, ["#2b5fd0", "#c23a3a", "#2b8a4a"][k % 3], a=0.8)
+        ink.fill(ellipse(-84, 330 + k * 42, 5, 5), "#2a2a2e")
+    # the banner, hung across the top on string, slightly sagging
+    bx0, bx1, by = 40, 1040, 150
+    ink.line(smooth([(bx0 - 40, by - 30), (540, by + 10), (bx1 + 40, by - 30)], closed=False), 0.35, "#6a6a70")
+    letters = "UGLY SWEATER CONTEST"
+    n = len(letters)
+    for i, ch in enumerate(letters):
+        u = (i + 0.5) / n
+        x = bx0 + u * (bx1 - bx0)
+        y = by + 34 * math.sin(u * math.pi)
+        rot = 6 * math.sin(i * 2.1)
+        if ch == " ":
+            continue
+        pen = ["#c23a3a", "#2b8a4a", "#e8c04a"][i % 3]
+        ink.c.save()
+        ink.c.translate(x, y)
+        ink.c.rotate(rot)
+        ink.part(poly([(-24, 0), (24, 0), (24, 56), (0, 70), (-24, 56)]), pen, k=0.5, shade=0.08, line_color=LINE_BG)
+        if font is not None:
+            p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(1, 1, 1, 1))
+            w = font.measureText(ch)
+            ink.c.drawString(ch, -w / 2, 46, font, p)
+        ink.c.restore()
+    # the cubicle partition across the back, fabric with an aluminium cap
+    cy0 = 820
+    ink.part(poly([(-400, cy0), (1480, cy0), (1480, OFFICE_DESK + 40), (-400, OFFICE_DESK + 40)]), "#6f7b8f", k=0.7,
+             shade=0.06, line_color=LINE_BG)
+    rng2 = np.random.default_rng(3)
+    for _ in range(260):                                                      # fabric fleck
+        x0, y0 = rng2.uniform(-380, 1460), rng2.uniform(cy0 + 30, OFFICE_DESK + 30)
+        ink.fill(ellipse(x0, y0, 2.2, 2.2), "#5c677a", a=0.6)
+    for x in (120, 760):
+        ink.line(poly([(x, cy0 + 20), (x, OFFICE_DESK + 40)], closed=False), 0.4, "#56617a")
+    ink.part(rrect(-400, cy0 - 18, 1480, cy0 + 14, 6), "#c9ccd2", k=0.5, shade=0.1, hi=0.15, line_color=LINE_BG)
+    # a sticky note and a pinned printout
+    ink.part(poly([(180, 900), (250, 896), (254, 964), (184, 968)]), "#ffe66b", k=0.4, shade=0.06, line_color=LINE_BG)
+    ink.part(poly([(940, 900), (1060, 904), (1056, 1060), (936, 1056)]), "#f6f4ee", k=0.4, shade=0.05, line_color=LINE_BG)
+    for k in range(5):
+        ink.line(poly([(956, 930 + k * 22), (1036, 932 + k * 22)], closed=False), 0.3, "#8a8e98")
+    # the chasing string tacked along the partition cap
+    pts = []
+    m = 30
+    for i in range(m):
+        u = i / (m - 1)
+        pts.append((-360 + u * 1800, cy0 + 22 + 18 * math.sin(u * math.pi * 7) ** 2))
+    ink.line(smooth(pts, closed=False), 0.35, "#1f3322")
+    for i, (bx, by2) in enumerate(pts):
+        on = chase_on(t, i)
+        cl = CHASE[i % len(CHASE)]
+        ink.fill(ellipse(bx, by2 + 12, 7, 11), cl, a=0.45 + 0.55 * on)
+        ink.fill(ellipse(bx, by2 + 12, 24, 24), cl, a=0.45 * (on - 0.25), blur=12)
+
+
+def office_desk(ink, t=0.0, font=None):
+    """The desk cluster in front (it hides them from the chest down): grey laminate with a dark edge, the punch bowl
+    with a ladle, a sad desk plant wearing tinsel, a plate of cookies, a keyboard, paper cups."""
+    from toon2d import capsule
+    top = poly([(-400, OFFICE_DESK), (1480, OFFICE_DESK), (1480, 2400), (-400, 2400)])
+    ink.fill(top, "#c9c6bf", shader=lin(0, OFFICE_DESK, 0, 1920, ["#d6d3cc", "#aeaaa2"]))
+    ink.part(rrect(-400, OFFICE_DESK - 8, 1480, OFFICE_DESK + 22, 6), "#5d5f66", k=0.6, shade=0.1, hi=0.1)
+    ink.fill(ellipse(PANEL[0], OFFICE_DESK + 220, 620, 200), "#eef4ff", a=0.25, blur=60, mode=skia.BlendMode.kScreen)
+    # punch bowl, centre
+    bx, by = 560, OFFICE_DESK + 40
+    ink.fill(ellipse(bx, by + 30, 150, 26), "#000000", a=0.15, blur=10)
+    bowl = smooth([(bx - 130, by - 90), (bx + 130, by - 90), (bx + 100, by - 10), (bx + 40, by + 20), (bx - 40, by + 20),
+                   (bx - 100, by - 10)], corners={0, 1})
+    ink.part(bowl, "#c4e0ea", k=0.7, shade=0.08, hi=0.2)
+    ink.fill(inter(bowl, poly([(bx - 140, by - 70), (bx + 140, by - 70), (bx + 140, by + 30), (bx - 140, by + 30)])),
+             "#d2304a", a=0.85)
+    ink.fill(ellipse(bx, by - 86, 130, 16), "#e2506a", a=0.9)
+    ink.line(smooth([(bx + 40, by - 86), (bx + 80, by - 170), (bx + 110, by - 190)], closed=False), 0.8, "#c9ccd2")
+    # paper cups
+    for k, cx in enumerate((760, 820)):
+        ink.part(poly([(cx - 24, by - 70), (cx + 24, by - 70), (cx + 18, by + 4), (cx - 18, by + 4)]),
+                 ["#e84a4a", "#3a9a5a"][k], k=0.6, shade=0.12, hi=0.06)
+    # cookies on a paper plate, left of the bowl
+    ink.part(ellipse(300, by + 10, 120, 30), "#f7f5ee", k=0.6, shade=0.08)
+    rng = np.random.default_rng(6)
+    for i in range(6):
+        x0, y0 = 300 + rng.uniform(-70, 70), by + rng.uniform(-6, 18)
+        ink.part(ellipse(x0, y0, 30, 12), "#c98b4a", k=0.4, shade=0.12)
+        for _ in range(3):
+            ink.fill(ellipse(x0 + rng.uniform(-18, 18), y0 + rng.uniform(-5, 5), 3, 2), ["#e84a4a", "#3a9a5a", "#ffffff"][i % 3])
+    # the sad plant in tinsel, far right
+    px, py = 1010, OFFICE_DESK + 20
+    ink.part(poly([(px - 50, py - 80), (px + 50, py - 80), (px + 40, py + 10), (px - 40, py + 10)]), "#b86a44", k=0.6,
+             shade=0.12)
+    for a, L in ((-0.5, 150), (-0.1, 190), (0.3, 130), (0.7, 100)):
+        tip = (px + L * math.sin(a), py - 80 - L * math.cos(a) * 0.9)
+        ink.line(smooth([(px, py - 80), ((px + tip[0]) / 2 + 20, (py - 80 + tip[1]) / 2), tip], closed=False), 0.6, "#4a6a2a")
+        ink.part(smooth([tip, (tip[0] + 30, tip[1] + 34), (tip[0] + 6, tip[1] + 50), (tip[0] - 14, tip[1] + 20)]),
+                 "#7a8a3a", k=0.4, shade=0.12)
+    tin = [(px - 70 + k * 14, py - 140 + 30 * math.sin(k * 0.8)) for k in range(11)]
+    ink.line(smooth(tin, closed=False), 1.2, "#e8c04a", a=0.9)
+    for k, (x0, y0) in enumerate(tin):
+        ink.fill(ellipse(x0, y0, 5, 5), "#fff3b0", a=0.5 + 0.5 * (math.sin(t * 6 + k) > 0))
+    # a keyboard, front left
+    ink.part(poly([(-60, OFFICE_DESK + 220), (260, OFFICE_DESK + 210), (270, OFFICE_DESK + 300), (-60, OFFICE_DESK + 312)]),
+             "#2f3036", k=0.6, shade=0.1, hi=0.06)
+
+
+def office_light(ink, t=0.0):
+    """After everything: the cool fluorescent wash from the panel, the chasing bulbs' colour stepping across the
+    partition behind them, dark at the edges."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#e8f0ff", a=0.0, shader=radial(PANEL[0], 700, 900, [("#e6eeff", 0.18), ("#e6eeff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    step = int(t * 8) % 3
+    for k in range(3):
+        x = -300 + (k * 3 + step) * 200
+        cl = CHASE[(k * 2 + step) % len(CHASE)]
+        ink.fill(full, cl, a=0.0, shader=radial(x, 860, 260, [(cl, 0.10), (cl, 0.0)]), mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", a=0.0, shader=radial(540, 1000, 1080, [("#000000", 0.0), ("#060812", 0.5)], [0.35, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#eef0ff", "#f4f0ea", "#eaf0fa"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ living room lit by the tree (Dec 18, toon_lightbill)
+
+LR_FLOOR = 1290
+LR_TREE = (90, 1290)                      # base of the 6 foot tree, left
+LR_TREE_HW = (1050, 240)
+LR_OUTLET = (350, 1150)                    # the wall outlet between the tree and mom
+LR_WIN = (600, 300, 1020, 820)             # the window behind the couch: snow, moonlight
+MOM_LR = (520, 1760)
+CHAD_LR = (960, 1480)
+LED_COLS = ["#ff4a5a", "#ffd34a", "#4ac8ff", "#6aff8a", "#ffffff", "#ff8a3c", "#c48cff"]
+
+
+def living_room(ink, t=0.0, lit=1.0):
+    """A small living room at night. The tree's LED string is the only light that's on; with it off the room drops
+    to the cold blue of the snow outside. Wallpaper with a faint stripe, a framed photo, the couch, a rug."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    wall_on, wall_off = "#c9a98a", "#3a4258"
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, LR_FLOOR), (-400, LR_FLOOR)]), mix(wall_off, wall_on, lit))
+    for x in range(-400, 1480, 70):
+        ink.fill(poly([(x, -400), (x + 22, -400), (x + 22, LR_FLOOR), (x, LR_FLOOR)]), "#000000", a=0.05)
+    ink.part(rrect(-400, LR_FLOOR - 40, 1480, LR_FLOOR + 6, 2), mix("#2a2e3c", "#f0e6d6", lit), k=0.5, shade=0.05,
+             line_color=LINE_BG)                                                           # baseboard
+    ink.fill(poly([(-400, LR_FLOOR), (1480, LR_FLOOR), (1480, 2400), (-400, 2400)]), mix("#262a38", "#8a5a3a", lit))
+    for k in range(10):                                                                     # floorboards
+        yy = LR_FLOOR + 30 + k * (40 + k * 8)
+        ink.line(poly([(-400, yy), (1480, yy)], closed=False), 0.25, "#000000", a=0.35)
+    ink.part(ellipse(560, 1780, 620, 150), mix("#3a3048", "#8a3a3a", lit), k=0.6, shade=0.05, line_color=LINE_BG)  # rug
+    ink.line(ellipse(560, 1780, 560, 124), 0.3, mix("#5a5068", "#d8b88a", lit))
+    # the window: snow under a moon, frost in the corners
+    x0, y0, x1, y1 = LR_WIN
+    win = poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    ink.fill(win, "#16204a", shader=lin(0, y0, 0, y1, ["#0e1636", "#24306a", "#4a5a90"]))
+    ink.c.save()
+    ink.c.clipPath(win, doAntiAlias=True)
+    ink.fill(ellipse(930, 400, 40, 40), "#f4f6ff")
+    ink.fill(ellipse(930, 400, 110, 110), "#c8d4ff", a=0.3, blur=30)
+    ink.fill(smooth([(x0 - 20, 700), (720, 660), (880, 690), (x1 + 20, 650), (x1 + 20, y1 + 20), (x0 - 20, y1 + 20)],
+                    corners={4, 5}), "#cfd8f0")
+    for k, (fx, fh) in enumerate(((660, 220), (760, 160), (980, 260))):                    # pines outside
+        ink.fill(smooth(_tree_pts(fx, 700, fh, fh * 0.35), corners=set(range(21))), "#1a2a3a")
+    _snow(ink, t, x0, y0, x1, y1, n=50, seed=61, size=(1.8, 3.6), speed=(40, 90), a=0.85)
+    ink.c.restore()
+    for xx in ((x0 + x1) / 2,):
+        ink.part(poly([(xx - 9, y0), (xx + 9, y0), (xx + 9, y1), (xx - 9, y1)]), mix("#4a5068", "#f2ece0", lit), k=0.5,
+                 shade=0.1, line_color=LINE_BG)
+    ink.part(minus(poly([(x0 - 26, y0 - 26), (x1 + 26, y0 - 26), (x1 + 26, y1 + 30), (x0 - 26, y1 + 30)]), win),
+             mix("#4a5068", "#f2ece0", lit), k=0.6, shade=0.1, hi=0.08, line_color=LINE_BG)
+    for sx in (x0 - 90, x1 + 10):                                                          # curtains
+        ink.part(smooth([(sx, y0 - 50), (sx + 80, y0 - 50), (sx + 70, y1 + 120), (sx + 10, y1 + 140)], corners={0, 1}),
+                 mix("#3a3050", "#7a2a34", lit), k=0.6, shade=0.1, line_color=LINE_BG)
+    # a framed photo on the wall, left of the window
+    ink.part(rrect(410, 420, 530, 560, 4), mix("#2a2a34", "#5a3a24", lit), k=0.6, shade=0.08, line_color=LINE_BG)
+    ink.fill(rrect(426, 436, 514, 544, 2), mix("#4a5068", "#d8c8a8", lit))
+    ink.fill(ellipse(470, 480, 18, 20), mix("#3a3a44", "#a87858", lit))
+    ink.fill(ellipse(470, 540, 34, 24), mix("#3a3a44", "#4a6a8a", lit))
+    # the wall outlet, and the tree's cord from the floor to it (drawn by the episode when unplugged)
+    ox, oy = LR_OUTLET
+    ink.part(rrect(ox - 26, oy - 40, ox + 26, oy + 40, 6), mix("#8a8e9a", "#f4f0e8", lit), k=0.5, shade=0.08,
+             line_color=LINE_BG)
+    for dy in (-16, 16):
+        ink.fill(rrect(ox - 10, oy + dy - 8, ox + 10, oy + dy + 8, 3), "#1d1d22", a=0.8)
+    # the couch behind the chad
+    cx = CHAD_LR[0]
+    back = smooth([(cx - 300, 1500), (cx - 290, 1120), (cx - 240, 1080), (cx + 400, 1080), (cx + 440, 1120),
+                   (cx + 450, 1500)], corners={0, 5})
+    ink.part(back, mix("#2a3448", "#4a6a6a", lit), k=0.8, shade=0.08, hi=0.04, line_color=LINE_BG)
+    ink.line(smooth([(cx + 60, 1100), (cx + 64, 1300), (cx + 60, 1460)], closed=False), 0.4, "#000000", a=0.3)
+    ink.part(rrect(cx - 300, 1460, cx + 450, 1600, 30), mix("#2e3a50", "#557878", lit), k=0.8, shade=0.08,
+             line_color=LINE_BG)                                                           # seat
+    ink.part(rrect(cx - 360, 1260, cx - 240, 1640, 40), mix("#26304a", "#4a6a6a", lit), k=0.8, shade=0.1, hi=0.05,
+             line_color=LINE_BG)                                                           # arm
+    ink.part(rrect(cx - 220, 1180, cx - 90, 1330, 30), mix("#3a3040", "#a84a3a", lit), k=0.6, shade=0.1,
+             line_color=LINE_BG)                                                           # throw pillow
+
+
+def led_tree(ink, t=0.0, lit=1.0):
+    """The 6 foot tree: dark green, a string of small LEDs, a star; each bulb twinkles a little when it's on."""
+    x, y = LR_TREE
+    h, w = LR_TREE_HW
+    ink.part(poly([(x - 90, y - 10), (x + 90, y - 10), (x + 70, y + 60), (x - 70, y + 60)]), "#7a2a2a", k=0.6,
+             shade=0.1)                                                                    # the pot wrap
+    tree = smooth(_tree_pts(x, y - 20, h, w), corners=set(range(21)))
+    ink.part(tree, mix("#14241e", "#2a5a3c", lit), k=0.8, shade=0.08)
+    rng = np.random.default_rng(23)
+    for k in range(60):                                                                    # needle tufts
+        v = rng.uniform(0.08, 0.98)
+        half = w * (0.15 + 0.85 * v) * 0.8
+        px, py = x + rng.uniform(-half, half), y - 20 - h + v * h
+        ink.line(smooth([(px - 18, py), (px, py + 10), (px + 18, py)], closed=False), 0.3, "#0e1a14", a=0.6)
+    for i, (bx, by, ci) in enumerate(tree_bulbs(x, y - 20, h, w, n=110)):
+        tw = 0.8 + 0.2 * math.sin(t * 5 + i * 1.7)
+        c = LED_COLS[i % len(LED_COLS)]
+        ink.fill(ellipse(bx, by, 5.5, 5.5), mix("#1e2228", c, lit * tw))
+    star = [(x + (54 if i % 2 == 0 else 22) * math.sin(i * math.pi / 5),
+             y - 20 - h - 14 - (54 if i % 2 == 0 else 22) * math.cos(i * math.pi / 5)) for i in range(10)]
+    ink.part(poly(star), mix("#4a4632", "#ffe27a", lit), k=0.6, shade=0.05)
+
+
+def lr_cord(ink, plug, lit=1.0):
+    """The tree's green cord from the trunk to the plug (in the outlet or in mom's hand)."""
+    x, y = LR_TREE
+    px, py = plug
+    sag = max(py, y) + 120
+    ink.line(smooth([(x + 40, y + 20), (x + 120, y + 40), ((x + px) / 2 + 40, sag), (px - 10, py + 40), (px, py + 10)],
+                    closed=False), 0.55, "#1f4a2a")
+
+
+def living_light(ink, t=0.0, lit=1.0, phone=0.0):
+    """The tree's warm-and-coloured glow when on, bulb bloom, and the cold moonlight from the window when off."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    x, y = LR_TREE
+    h, w = LR_TREE_HW
+    if lit > 0:
+        ink.fill(full, "#ffffff", shader=radial(x, y - 450, 1250, [("#ffd890", 0.42 * lit), ("#ff8a7a", 0.12 * lit),
+                                                                   ("#ff8a7a", 0.0)], [0.0, 0.5, 1.0]),
+                 mode=skia.BlendMode.kScreen)
+        for i, (bx, by, ci) in enumerate(tree_bulbs(x, y - 20, h, w, n=110)):
+            ink.fill(ellipse(bx, by, 16, 16), LED_COLS[i % len(LED_COLS)], a=0.4 * lit, blur=9)
+        ink.fill(ellipse(x, y - 20 - h - 14, 120, 120), "#ffe9a0", a=0.45 * lit, blur=40)
+    x0, y0, x1, y1 = LR_WIN
+    ink.fill(full, "#ffffff", shader=radial((x0 + x1) / 2, 700, 900, [("#9ab0ff", 0.22 * (1 - 0.6 * lit)),
+                                                                      ("#9ab0ff", 0.0)]), mode=skia.BlendMode.kScreen)
+    if phone > 0:
+        ink.fill(full, "#ffffff", shader=radial(CHAD_LR[0] - 60, CHAD_LR[1] - 220, 420,
+                                                [("#bfe0ff", 0.25 * phone), ("#bfe0ff", 0.0)]),
+                 mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", a=0.0, shader=radial(540 - 200 * lit, 1000, 1150,
+                                                   [("#000000", 0.0), ("#05070f", 0.55 + 0.2 * (1 - lit))], [0.3, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, [mix("#c8d4ff", "#ffe2c0", lit), "#e8e4f0", "#c8d0f0"],
+                                         [0.0, 0.5, 1.0]), mode=skia.BlendMode.kMultiply)
