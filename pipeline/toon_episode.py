@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import toon2d as T                                        # noqa: E402
 from toon_cast import (chad, gp, chad_flag, dropped_board, falling_board, impact, GEST, GEST_MOM, mom,  # noqa: E402
-                       beanie, friend, GEST_FRIEND, price_tag, gf, GEST_GF)
+                       beanie, friend, GEST_FRIEND, price_tag, gf, GEST_GF, hand, SKIN_M)
 GESTS = {"chad": GEST, "mom": GEST_MOM, "friend": GEST_FRIEND, "gf": GEST_GF}
 from toon_rooms import (exam_room, evening_light, ROD_X, entryway, entry_light, porch_night, porch_light,  # noqa: E402
                         tree_lot, tree_lot_light, grocery_front, grocery_light, study_room, study_table, study_light,
@@ -1780,6 +1780,198 @@ def render_lightbill(ep, t, f, tracks, surf):
     living_light(ink, t, lit, 1.0 if P["chad"].get("hL") == "phone" else 0.0)
     c.restore()
     overlay(ep, c, t, beat)
+
+# ------------------------------------------------------------------ Bad Wrapping (Dec 19): the kitchen table
+
+# Script: render_cutscene.EPISODES["chad_wrap"]. Wrapping day. His girlfriend stands over the thing he wrapped (brown tape,
+# a shoelace, a hole through to the box) next to her own neat stack. The chad: people like a gift better sloppy, because
+# nice wrapping gets your hopes up; it only works on friends (Rixom, Mas and Rixom 2019). Tag, the big moment: the lump
+# gives up and bursts by itself, it's a WORLD'S OKAYEST GIRLFRIEND mug, and she loves it. The study holds.
+_PRESENT = "344 Audio - Christmas Vol. 1/MAGMisc_Wrapping Paper, Opening Present 1_344 Audio_Christmas.wav"
+EPISODES["toon_wrap"] = {
+    "voice_from": "chad_wrap",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "wrap",
+    "chars": ("gf", "chad"),
+    "hook": "he wrapped|the presents",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_PRESENT, 0.42, 0.6, 0.0, 1.0], [_CLOTH, 1.2, 0.3, 0.0, 0.5]],
+    "beats": [
+        {"who": "gf", "cam": "gf_open", "key": "wrapped",
+         "gf": {"top": "home", "arms": "aghast", "turn": -0.5, "look": (-0.6, 0.9), "brow": 1.0, "lid": 0.0, "smile": -0.5},
+         "chad": {"arms": "rest", "turn": 0.5}},
+        {"who": "chad", "cam": "chad", "key": "sloppy",
+         "chad": {"arms": "shrug", "turn": 0.4, "lean": 0.1},
+         "gf": {"arms": "one_palm", "look": (-0.9, 0.0), "brow": 0.5}},
+        {"who": "gf", "cam": "gf", "key": "don't",
+         "gf": {"arms": "cross", "brow": -0.5, "lid": 0.5, "look": (-0.9, 0.0), "smile": -0.3}, "chad": {"arms": "rest"}},
+        {"who": "chad", "cam": "boxes", "key": "hopes", "cap": "There's a study.|Nice wrapping|gets your hopes up.",
+         "chad": {"arms": "wave", "turn": 0.3}, "gf": {"look": (-0.4, 0.8), "lid": 0.25, "brow": 0.2}},
+        {"who": "gf", "cam": "gf", "key": "boss",
+         "gf": {"arms": "one_palm", "brow": 0.7, "lid": 0.2, "look": (-0.9, 0.0), "smile": 0.1}},
+        {"who": "chad", "cam": "pull", "key": "friends", "chad": {"arms": "chest", "turn": 0.35, "lean": 0.1},
+         "gf": {"arms": "cross", "lid": 0.4, "brow": 0.0}},
+        {"who": "gf", "cam": "gf", "key": "told",
+         "gf": {"arms": "cross", "lid": 0.55, "brow": -0.5, "look": (-0.9, 0.0), "smile": -0.2}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": 0.15},
+         "gf": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 3.0, "cam": "tag", "lead": 0.45,
+         "gf": {"arms": "one_palm", "lid": 0.0, "brow": 1.0, "look": (-0.6, 0.9), "turn": -0.4, "smile": 0.0},
+         "chad": {"arms": "scroll", "turn": 0.15}},
+    ],
+    "tail": 0.15,
+}
+
+CHAD_KT = (280, 1470)
+GF_KT = (800, 1990)
+CAMS_WRAP = {"gf_open": ((735, 1120, 1.5), (722, 1126, 1.56)),
+             "gf": ((780, 1120, 1.75), (778, 1116, 1.81)),
+             "chad": ((285, 1040, 2.0), (283, 1032, 2.06)),
+             "boxes": ((560, 1260, 1.75), (760, 1245, 1.75)),
+             "pull": ((430, 1090, 1.3), (545, 1060, 1.03)),
+             "chad_push": ((280, 1030, 1.9), (280, 990, 2.45)),
+             "tag": ((640, 1130, 1.35), (665, 1140, 1.55))}
+
+
+def render_wrap(ep, t, f, tracks, surf):
+    from toon_rooms import kitchen, kitchen_table, kitchen_light, LUMP_AT
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["gf"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_WRAP, ("pull", "boxes", "chad_push", "tag"))
+    su = _stunt_u(ep, tc)
+    POP = 0.5                                              # seconds into the tag that the tape lets go
+    pg = dict(P["gf"])
+    lump, puff, mug = 1.0, 0.0, 0.0
+    if su is not None:
+        puff = max(0.0, min(1.0, su / POP)) * (0.6 + 0.4 * math.sin(su * 60))
+        if su >= POP:
+            lump, mug = 0.0, max(0.05, T.back((su - POP) / 0.25))
+        if su >= POP + 0.75:                               # she reads it, and she loves it
+            g, k = GEST_GF["cheeks"], T.back((su - POP - 0.75) / 0.25)
+            for side in "LR":
+                w = pg["w" + side]
+                pg["w" + side] = (lerp(w[0], g[side][0], k), lerp(w[1], g[side][1], k))
+                pg["h" + side] = "fist"
+            pg.update({"smile": 2.2 * k, "lid": 0.3, "brow": 1.2, "open": 0.75 * min(1.0, max(0.0, k)), "round": 0.0, "head_dy": -7 * abs(math.sin(su * 9)),
+                       "tilt": 7 * k, "lean": -0.5 * k})
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    kitchen(ink, t)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_KT[0], CHAD_KT[1], P["chad"])
+    T.boil(key, 1.7 / z)
+    gf(ink, GF_KT[0], GF_KT[1], pg)
+    T.boil(key, 1.0 / z)
+    kitchen_table(ink, t, lump, puff, mug)
+    T.boil(key, 0.0)
+    if su is not None and su >= POP:                       # wrapping paper and tape in the air
+        rng = np.random.default_rng(31)
+        u = su - POP
+        for i in range(46):
+            an, sp, spin, r = rng.uniform(math.pi * 1.05, math.pi * 1.95), rng.uniform(420, 1250), rng.uniform(3, 10), rng.uniform(12, 34)
+            x = LUMP_AT[0] + math.cos(an) * sp * u * math.exp(-0.5 * u)
+            y = LUMP_AT[1] - 90 + math.sin(an) * sp * u * math.exp(-0.5 * u) + 720 * u * u
+            if y > LUMP_AT[1] + 260:
+                continue
+            w = r * (0.35 + 0.65 * abs(math.cos(u * spin + i)))
+            ink.part(T.poly([(x - w, y - r * 0.5), (x + w * 0.5, y - r * 0.7), (x + w, y + r * 0.4), (x - w * 0.4, y + r * 0.6)]),
+                     ["#cf3a3a", "#f6ece0", "#cf3a3a", "#c9a066"][i % 4], k=0.5, shade=0.08)
+    kitchen_light(ink, t)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ Airport Gravy (Dec 19): the security line
+
+# Script: render_cutscene.EPISODES["chad_gravy"]. Mom hugs a quart jar of gravy at the checkpoint while a blue glove reaches
+# in for it. Gravy over 3.4 oz can't go in a carry-on; pie can (tsa.gov), and TSA's food test is spill, spread, spray,
+# pump or pour. The pie shows up orange on the X-ray monitor: OK. Tag, the big moment: she drinks the gravy.
+_GULP = "Cinematic Sound Design - Cartoon & Animation Vol 2/Cartoon Bubbles Short.wav"
+EPISODES["toon_gravy"] = {
+    "voice_from": "chad_gravy",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "gravy",
+    "chars": ("mom", "chad"),
+    "hook": "flying home|with mom's food",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_CLOTH, 0.05, 0.35, 0.0, 0.5]] + [[_GULP, 0.5 + 0.455 * k, 0.3, 0.0, 0.4] for k in range(6)],
+    "beats": [
+        {"who": "mom", "cam": "mom_open", "key": "gravy",
+         "mom": {"arms": "jar_hug", "turn": -0.4, "look": (-0.9, 0.2), "brow": 0.9, "lid": 0.0, "smile": -0.5},
+         "chad": {"arms": "rest", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "liquid",
+         "chad": {"arms": "rest", "turn": -0.4, "lean": 0.1},
+         "mom": {"look": (0.9, 0.0), "turn": 0.3, "brow": 0.2}},
+        {"who": "mom", "cam": "mom", "key": "side",
+         "mom": {"arms": "jar_up", "turn": 0.3, "brow": -0.6, "lid": 0.25, "look": (0.9, 0.0), "smile": -0.2}},
+        {"who": "chad", "cam": "pull", "key": "liquid", "cap": "If you can spill it,|spread it or pour it,|it's a liquid.",
+         "chad": {"arms": "wave", "turn": -0.3, "lean": 0.1}, "mom": {"arms": "jar_hug", "lid": 0.3, "brow": 0.3}},
+        {"who": "mom", "cam": "mom", "key": "pie",
+         "mom": {"arms": "jar_point", "brow": 1.0, "lid": 0.0, "look": (0.7, 0.6), "smile": -0.4}},
+        {"who": "chad", "cam": "scan", "key": "solid", "cap": "Pie's fine.|Pie's a solid.",
+         "chad": {"arms": "shrug", "turn": -0.3}, "mom": {"arms": "jar_hug", "look": (0.8, -0.6)}},
+        {"who": "mom", "cam": "mom", "key": "told",
+         "mom": {"arms": "jar_hug", "lid": 0.55, "brow": -0.5, "look": (0.9, 0.0), "smile": -0.15}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "mom": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 3.3, "cam": "tag", "lead": 0.45,
+         "mom": {"arms": "chug", "lid": 0.9, "brow": 0.2, "look": (0.0, -0.4), "turn": 0.0, "smile": 0.0},
+         "chad": {"arms": "rest", "turn": -0.7}},
+    ],
+    "tail": 0.15,
+}
+
+MOM_SEC = (300, 1990)
+CHAD_SEC = (850, 1510)
+CAMS_GRAVY = {"mom_open": ((240, 1080, 1.6), (242, 1072, 1.66)),
+              "mom": ((330, 1060, 1.8), (332, 1052, 1.86)),
+              "chad": ((845, 1080, 2.0), (843, 1072, 2.06)),
+              "pull": ((835, 1080, 2.0), (545, 1000, 1.05)),
+              "scan": ((560, 720, 1.5), (548, 690, 2.5)),
+              "chad_push": ((850, 1070, 1.9), (850, 1030, 2.45)),
+              "tag": ((430, 1060, 1.5), (400, 1050, 1.72))}
+
+
+def render_gravy(ep, t, f, tracks, surf):
+    from toon_rooms import security_hall, belt_front, security_light, gravy_jar, gloved_hand
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["mom"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_GRAVY, ("pull", "scan", "chad_push", "tag"))
+    su = _stunt_u(ep, tc)
+    tag0 = next(b for b in ep["beats"] if "stunt" in b)["t0"]
+    scan = "pie" if beat["cam"] == "scan" else "bags"
+    pm = dict(P["mom"])
+    if su is not None:
+        gulp = 0.5 + 0.5 * math.sin(su * 2 * math.pi * 2.2)
+        pm.update({"tilt": -9 * min(1.0, su / 0.3), "head_dy": -6 * gulp, "open": 0.3, "round": 0.8, "hR": "fist"})
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    security_hall(ink, t, scan)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_SEC[0], CHAD_SEC[1], P["chad"])
+    T.boil(key, 1.7 / z)
+    mom(ink, MOM_SEC[0], MOM_SEC[1], pm)
+    T.boil(key, 0.0)
+    if su is not None:
+        k = T.back(min(1.0, su / 0.3))
+        level = max(0.04, 0.86 - 0.34 * max(0.0, su - 0.3))
+        gravy_jar(ink, MOM_SEC[0] + 14, MOM_SEC[1] - 906 + pm["head_dy"], 1.0, -118 * k, level=level, lid=False)
+        hand(ink, MOM_SEC[0] + 112, MOM_SEC[1] - 862 + pm["head_dy"], -80, "fist", SKIN_M, 1)      # closed under the jar
+    if t < ep["beats"][1]["s0"]:                            # the glove comes in for it
+        gloved_hand(ink, 70 + 70 * ease(min(1.0, t / 0.5)) + 8 * math.sin(tc * 9), 1240)
+    T.boil(key, 1.0 / z)
+    belt_front(ink, t, pie_t=tag0 + 1.2)
+    T.boil(key, 0.0)
+    security_light(ink, t, scan)
+    c.restore()
+    overlay(ep, c, t, beat)
+
 
 def main():
     name = sys.argv[1]

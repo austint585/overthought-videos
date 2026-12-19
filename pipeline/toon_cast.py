@@ -611,6 +611,11 @@ GEST_MOM = {
     "plug":     {"L": (-210, -640, "plug"), "R": (172, -470, "fist")},     # pulled, held at her side
     "plug_up":  {"L": (-200, -790, "plug"), "R": (172, -470, "fist")},     # held up: this
     "fists":    {"L": (-172, -470, "fist"), "R": (178, -470, "fist")},
+    # Dec 19 (Airport Gravy): standing behind the belt, so her hands stay above it; a quart jar of gravy
+    "jar_hug":  {"L": (-62, -690, "fist"), "R": (62, -700, "jar")},        # clutched to her chest
+    "jar_up":   {"L": (-150, -640, "fist"), "R": (200, -800, "jar")},      # held up: exhibit A
+    "jar_point": {"L": (-210, -800, "open"), "R": (70, -690, "jar")},
+    "chug":     {"L": (-172, -600, "fist"), "R": (118, -846, "fist")},     # one hand under the tipped jar (the episode draws it)
 }
 
 
@@ -721,6 +726,9 @@ def mom_arm(ink, sgn, wrist, kind, cardigan):
         for d in (-8, 8):
             ink.part(poly([(fx + d - 3, fy - 22), (fx + d + 3, fy - 22), (fx + d + 3, fy - 46), (fx + d - 3, fy - 46)]),
                      "#d8dce4", k=0.3, shade=0.1)
+    if kind == "jar":                                        # Dec 19: her fist goes around the middle of the jar
+        from toon_rooms import gravy_jar
+        gravy_jar(ink, w[0] - 10, w[1] - 172, 1.0, 4)
     if kind == "pot":                                        # a potted poinsettia sitting in her hand
         from toon_rooms import poinsettia
         poinsettia(ink, w[0] + ux * 30, w[1] + uy * 30 + 44, 0.92, foil="#b8323b", seed=77)
@@ -1016,6 +1024,11 @@ GEST_GF = {
     "palm":     {"L": (-168, -470, "fist"), "R": (260, -650, "open")},     # "what?"
     "hip":      {"L": (-176, -490, "fist"), "R": (182, -480, "fist")},     # hands on her hips
     "clasp":    {"L": (-34, -560, "fist"), "R": (34, -560, "fist")},       # hands together in front
+    # Dec 19 (Bad Wrapping): standing behind the kitchen table, so her hands stay above it
+    "aghast":   {"L": (-250, -800, "open"), "R": (250, -790, "open")},
+    "one_palm": {"L": (-250, -780, "open"), "R": (150, -640, "fist")},     # at the thing on the table
+    "cross":    {"L": (70, -690, "fist"), "R": (-70, -720, "fist")},       # arms folded
+    "cheeks":   {"L": (-74, -850, "fist"), "R": (74, -850, "fist")},       # hands up under her chin: she loves it
 }
 
 
@@ -1087,7 +1100,8 @@ def gf(ink, x, y, pose=None, s=1.0):
     c.save()
     c.translate(x, y)
     c.scale(s, s)
-    coat = "#c39566"
+    home = pose.get("top") == "home"                # Dec 19: indoors, a green cardigan and no scarf
+    coat = "#4f7a63" if home else "#c39566"
     ink.fill(ellipse(0, 6, 140, 20), "#000000", a=0.2, blur=14)
     walk = pose.get("walk", 0.0)
     for sgn in (-1, 1):
@@ -1118,9 +1132,13 @@ def gf(ink, x, y, pose=None, s=1.0):
         ink.part(poly([(sgn * 40, -818), (sgn * 86, -808), (sgn * 54, -700), (sgn * 36, -700)]), shade_of(coat, 0.88),
                  k=0.6, shade=0.0)                                                              # lapel
         ink.part(ellipse(sgn * 70, -520, 7, 7), "#4a3524", k=0.4, shade=0.2)                    # button
-    ink.part(rrect(-66, -870, 66, -800, 26), "#efe7d6", shade=0.1)                              # knit scarf
-    ink.part(poly([(-30, -812), (8, -812), (2, -660), (-34, -664)]), "#efe7d6", k=0.8, shade=0.1)
-    for k in range(-4, 5):
+    if home:
+        ink.part(poly([(-34, -900), (34, -900), (40, -812), (-40, -812)]), SKIN_GF, k=0.0, shade=0.2, outline=False)
+        ink.part(smooth([(-56, -836), (0, -812), (56, -836), (50, -806), (0, -784), (-50, -806)]), "#8a2232", k=0.6, shade=0.06)
+    else:
+        ink.part(rrect(-66, -870, 66, -800, 26), "#efe7d6", shade=0.1)                          # knit scarf
+        ink.part(poly([(-30, -812), (8, -812), (2, -660), (-34, -664)]), "#efe7d6", k=0.8, shade=0.1)
+    for k in range(-4, 5) if not home else ():
         ink.line(poly([(k * 13, -864), (k * 13, -806)], closed=False), 0.25, "#cfc4ad")
     for sgn, side in ((-1, "L"), (1, "R")):
         g = GEST_GF["rest"][side]

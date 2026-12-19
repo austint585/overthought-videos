@@ -484,6 +484,44 @@ EPISODES["chad_toocold"] = {
     ],
 }
 
+# Bad Wrapping (Dec 19, the 2D kit): a kitchen table in snowy daylight. His girlfriend sees how he wrapped a present; the
+# chad says people like a gift more when it's wrapped badly, because neat paper raises expectations (Rixom, Mas and
+# Rixom, Journal of Consumer Psychology 2019). It holds for friends; for an acquaintance neat wins.
+# Rendered by toon_episode.EPISODES["toon_wrap"].
+EPISODES["chad_wrap"] = {
+    "cast": [{"name": "gf", "voice": "gf_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "he wrapped|the presents",
+    "beats": [
+        {"who": "gf", "say": "[horrified] You wrapped that?"},
+        {"who": "uncle", "say": "[casual] People like it better sloppy."},
+        {"who": "gf", "say": "[flat] No they don't."},
+        {"who": "uncle", "say": "[casual] There's a study. Nice wrapping gets your hopes up."},
+        {"who": "gf", "say": "[suspicious] So my boss gets one like that?"},
+        {"who": "uncle", "say": "[casual] No. It only works on friends."},
+        {"who": "gf", "say": "[flat] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
+# Airport Gravy (Dec 19, the 2D kit): the security line. Mom's gravy gets pulled; by TSA's own rule, if you can spill,
+# spread, spray, pump or pour it, it's a liquid, and pie goes through. Rendered by toon_episode.EPISODES["toon_gravy"].
+EPISODES["chad_gravy"] = {
+    "cast": [{"name": "mom", "voice": "mom_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "flying home|with mom's food",
+    "beats": [
+        {"who": "mom", "say": "[offended] They're taking my gravy."},
+        {"who": "uncle", "say": "[casual] Gravy's a liquid."},
+        {"who": "mom", "say": "[firm] It's a side dish."},
+        {"who": "uncle", "say": "[casual] If you can spill it, spread it or pour it, it's a liquid."},
+        {"who": "mom", "say": "[worried] What about my pie?"},
+        {"who": "uncle", "say": "[casual] Pie's fine. Pie's a solid."},
+        {"who": "mom", "say": "[suspicious] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
 # The Light Bill (Dec 18, the 2D kit): a living room at night lit only by the tree. Mom pulls the plug to save money;
 # the chad says LED lights on a 6 foot tree cost 56 cents for 40 nights at 12 hours a day, by the Energy Department's
 # estimate, which was made at 2008 prices (archived DOE Energy Savers page, 10.5 cents a kWh). The honest year is the

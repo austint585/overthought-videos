@@ -2118,3 +2118,432 @@ def living_light(ink, t=0.0, lit=1.0, phone=0.0):
                                                    [("#000000", 0.0), ("#05070f", 0.55 + 0.2 * (1 - lit))], [0.3, 1.0]))
     ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, [mix("#c8d4ff", "#ffe2c0", lit), "#e8e4f0", "#c8d0f0"],
                                          [0.0, 0.5, 1.0]), mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ kitchen table, wrapping day (Dec 19, toon_wrap)
+
+KT_TABLE = 1320
+KT_WIN = (350, 330, 760, 830)             # the window over the sink: snowy daylight, the named light
+LUMP_AT = (545, KT_TABLE + 70)
+NEAT_AT = (965, KT_TABLE + 60)
+_WRAP_FONT = {}
+
+
+def _wf(size):
+    if size not in _WRAP_FONT:
+        import common
+        _WRAP_FONT[size] = common.font("Bricolage-800", size)
+    return _WRAP_FONT[size]
+
+
+def _hex(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def _say(ink, text, cx, y, size, color="#ffffff", a=1.0):
+    f = _wf(size)
+    c = _hex(color)
+    ink.c.drawString(text, cx - f.measureText(text) / 2, y, f,
+                     skia.Paint(AntiAlias=True, Color4f=skia.Color4f(c[0], c[1], c[2], a)))
+
+
+def kitchen(ink, t=0.0):
+    """A lived-in kitchen on a snowy Saturday around noon: sage cabinets, cream tile, a window over the sink with snow
+    coming down, a kettle steaming on the stove, a fridge with magnets and a kid's drawing."""
+    ink.fill(poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)]), "#e9dcc0",
+             shader=lin(0, -200, 0, KT_TABLE, ["#cdbd9c", "#eadfc6", "#d8c8a6"], [0, 0.5, 1]))
+    for k in range(9):                                                        # tile splashback
+        ink.line(poly([(-400, 850 + k * 34), (1480, 850 + k * 34)], closed=False), 0.22, "#b9a57e", a=0.6)
+    for k in range(34):
+        ink.line(poly([(-400 + k * 56, 850), (-400 + k * 56, 1120)], closed=False), 0.2, "#b9a57e", a=0.5)
+    sage = "#6f8a72"
+    for x0, x1 in ((-400, -130), (-124, 146), (150, 318), (792, 900)):        # wall cabinets either side of the window
+        ink.part(rrect(x0, 120, x1, 780, 6), sage, k=0.6, shade=0.04, hi=0.02, line_color=LINE_BG)
+        ink.line(rrect(x0 + 26, 150, x1 - 26, 750, 4), 0.35, "#4f6a54")
+        ink.part(ellipse(x1 - 16, 700, 8, 8), "#d9b45a", k=0.4, shade=0.15, line_color=LINE_BG)
+    ink.part(poly([(-400, 90), (900, 90), (900, 126), (-400, 126)]), "#58725c", k=0.5, shade=0.05, line_color=LINE_BG)
+    # the window
+    x0, y0, x1, y1 = KT_WIN
+    win = poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    ink.fill(win, "#cfe3f4", shader=lin(0, y0, 0, y1, ["#b9d4ec", "#e4f0fa", "#fbfdff"]))
+    ink.c.save()
+    ink.c.clipPath(win, doAntiAlias=True)
+    for fx, fh in ((390, 250), (470, 330), (640, 280), (730, 360)):
+        ink.fill(smooth(_tree_pts(fx, 770, fh, fh * 0.36), corners=set(range(21))), "#8fa9b4")
+    ink.fill(smooth([(x0 - 20, 760), (500, 735), (650, 765), (x1 + 20, 730), (x1 + 20, y1 + 20), (x0 - 20, y1 + 20)],
+                    corners={4, 5}), "#ffffff")
+    _snow(ink, t, x0, y0, x1, y1, n=60, seed=88, size=(2.2, 5.0), speed=(60, 130), a=0.95)
+    ink.c.restore()
+    mx = (x0 + x1) / 2
+    ink.part(poly([(mx - 8, y0), (mx + 8, y0), (mx + 8, y1), (mx - 8, y1)]), "#f6f1e6", k=0.4, shade=0.1, line_color=LINE_BG)
+    ink.part(minus(poly([(x0 - 24, y0 - 24), (x1 + 24, y0 - 24), (x1 + 24, y1 + 24), (x0 - 24, y1 + 24)]), win), "#f6f1e6",
+             k=0.6, shade=0.08, line_color=LINE_BG)
+    for i in range(12):                                                       # gingham valance
+        c = "#c9463e" if i % 2 == 0 else "#f6e9dc"
+        u0 = x0 - 24 + i * (x1 - x0 + 48) / 12
+        u1 = u0 + (x1 - x0 + 48) / 12
+        ink.part(smooth([(u0, y0 - 40), (u1, y0 - 40), (u1, y0 + 48), ((u0 + u1) / 2, y0 + 66), (u0, y0 + 48)],
+                        corners={0, 1, 2, 4}), c, k=0.35, shade=0.04, line_color=LINE_BG)
+    # counter, tap, kettle on the stove
+    ink.part(poly([(-400, 1100), (920, 1100), (920, 1150), (-400, 1150)]), "#f2ede2", k=0.6, shade=0.05, line_color=LINE_BG)
+    ink.part(poly([(-400, 1150), (920, 1150), (920, KT_TABLE + 60), (-400, KT_TABLE + 60)]), sage, k=0.5, shade=0.03,
+             line_color=LINE_BG)
+    tap = smooth([(555, 1100), (555, 960), (600, 925), (640, 960), (640, 990)], closed=False)
+    ink.line(tap, 4.2, LINE_BG)
+    ink.line(tap, 3.0, "#b4bbc5")
+    ink.part(smooth([(30, 1096), (20, 1020), (60, 960), (130, 960), (172, 1020), (160, 1096)], corners={0, 5}), "#c9463e",
+             k=0.7, shade=0.1, hi=0.06, line_color=LINE_BG)
+    ink.line(smooth([(50, 968), (95, 910), (142, 968)], closed=False), 1.3, "#2a2a2e")
+    for k in range(3):
+        ph = (t * 0.5 + k / 3) % 1
+        ink.fill(ellipse(188 + 14 * math.sin(t + k), 1000 - ph * 170, 16 + 24 * ph, 14 + 20 * ph), "#ffffff",
+                 a=0.35 * (1 - ph), blur=10)
+    # the fridge, right, with magnets and a drawing
+    ink.part(rrect(912, 250, 1480, KT_TABLE + 80, 26), "#e8ebee", k=0.8, shade=0.05, hi=0.03, line_color=LINE_BG)
+    ink.line(poly([(914, 620), (1480, 620)], closed=False), 0.6, "#8f959c")
+    for ya, yb in ((440, 590), (660, 900)):
+        ink.part(rrect(936, ya, 954, yb, 8), "#b9bec5", k=0.5, shade=0.12, line_color=LINE_BG)
+    ink.part(poly([(1000, 690), (1150, 680), (1158, 850), (1006, 858)]), "#fffdf4", k=0.4, shade=0.03, line_color=LINE_BG)
+    ink.line(smooth([(1030, 820), (1050, 750), (1078, 820)], closed=False), 0.6, "#3a9a5a")
+    ink.line(ellipse(1112, 780, 18, 18), 0.6, "#e84a4a")
+    ink.fill(ellipse(1078, 692, 10, 10), "#e84a4a")
+
+
+def neat_gift(ink, x, y, w=210, h=150, paper="#24513f", ribbon="#e8c04a", bow=True):
+    """Her kind of present: square corners, a satin ribbon, a full bow. x, y is the bottom centre."""
+    ink.fill(ellipse(x, y + 4, w * 0.6, 16), "#000000", a=0.22, blur=9)
+    ink.part(poly([(x - w / 2, y - h), (x + w / 2, y - h), (x + w / 2, y), (x - w / 2, y)]), paper, k=0.8, shade=0.05, hi=0.03)
+    for i in range(4):
+        for j in range(3):
+            ink.fill(ellipse(x - w * 0.38 + i * w * 0.25, y - h * 0.82 + j * h * 0.32, 5, 5), "#d8e6c8", a=0.6)
+    ink.part(poly([(x - 13, y - h), (x + 13, y - h), (x + 13, y), (x - 13, y)]), ribbon, k=0.5, shade=0.1)
+    ink.part(poly([(x - w / 2, y - h * 0.58), (x + w / 2, y - h * 0.58), (x + w / 2, y - h * 0.42),
+                   (x - w / 2, y - h * 0.42)]), ribbon, k=0.5, shade=0.1)
+    if not bow:
+        return
+    for sg in (-1, 1):
+        ink.part(smooth([(x, y - h), (x + sg * 34, y - h - 54), (x + sg * 80, y - h - 46), (x + sg * 66, y - h - 8)],
+                        corners={0}), ribbon, k=0.7, shade=0.12, hi=0.08)
+        ink.part(poly([(x, y - h), (x + sg * 20, y - h), (x + sg * 54, y - h + 46), (x + sg * 34, y - h + 44)]), ribbon,
+                 k=0.5, shade=0.12)
+    ink.part(ellipse(x, y - h - 6, 17, 15), ribbon, k=0.7, shade=0.14, hi=0.1)
+
+
+def lump_gift(ink, x, y, s=1.0, puff=0.0):
+    """His: no corners anywhere, a window torn through to the cardboard, brown tape in every direction, a shoelace
+    for ribbon, marker on a sticky note. puff (0..1) swells it just before it gives way."""
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.scale(s * (1 + 0.12 * puff), s * (1 + 0.16 * puff))
+    ink.fill(ellipse(0, 4, 150, 18), "#000000", a=0.24, blur=9)
+    body = smooth([(-120, 0), (-146, -60), (-118, -118), (-142, -168), (-80, -158), (-38, -196), (14, -168), (66, -204),
+                   (92, -160), (146, -152), (122, -98), (150, -44), (118, 2), (30, -8)], corners={0, 3, 7, 9, 11, 12})
+    ink.part(body, "#cf3a3a", k=1.0, shade=0.08, hi=0.04)
+    c.save()
+    c.clipPath(body, doAntiAlias=True)
+    for px, py, r in ((-100, -40, 20), (-60, -110, -35), (0, -50, 50), (60, -130, 10), (104, -60, -60),
+                      (-20, -150, 80), (40, -20, -15), (-120, -130, 5)):
+        c.save()                                                              # the print: white trees, every way up
+        c.translate(px, py)
+        c.rotate(r)
+        ink.fill(poly([(0, -22), (16, 10), (-16, 10)]), "#f6ece0", a=0.9)
+        c.restore()
+    for a, b in (((-140, -70), (-60, -90)), ((-40, -190), (-10, -120)), ((70, -200), (50, -140)), ((140, -50), (80, -70)),
+                 ((-110, 0), (-70, -40)), ((20, -8), (36, -60))):
+        ink.line(poly([a, b], closed=False), 0.5, "#8f2226")                  # creases
+    c.restore()
+    hole = smooth([(-34, -96), (4, -112), (34, -92), (44, -60), (10, -44), (-28, -54)], corners={0, 1, 2, 3, 4, 5})
+    ink.part(hole, "#b98a55", k=0.6, shade=0.1)
+    ink.line(poly([(-20, -70), (30, -78)], closed=False), 0.3, "#8a6236")
+    for tx, ty, r, L in ((-82, -70, -28, 150), (84, -96, 36, 170), (-10, -146, 8, 190), (30, -26, -12, 180), (-100, -130, 70, 90)):
+        c.save()
+        c.translate(tx, ty)
+        c.rotate(r)
+        ink.part(poly([(-L / 2, -13), (L / 2, -15), (L / 2 - 5, 0), (L / 2, 14), (-L / 2, 13), (-L / 2 + 6, 2)]), "#c9a066",
+                 k=0.45, shade=0.06, hi=0.06)
+        c.restore()
+    ink.line(smooth([(-150, -92), (-60, -128), (30, -120), (148, -116)], closed=False), 1.3, "#f4f3ee")     # the shoelace
+    for sg in (-1, 1):
+        ink.line(smooth([(16, -122), (16 + sg * 44, -172), (16 + sg * 62, -130), (16, -122)], closed=False), 1.1, "#f4f3ee")
+    c.save()
+    c.translate(-78, -22)
+    c.rotate(-9)
+    ink.part(poly([(-44, -34), (44, -34), (44, 34), (-44, 34)]), "#ffe66b", k=0.5, shade=0.05)
+    _say(ink, "TO:", 0, -6, 24, "#26262c")
+    _say(ink, "BABE", 0, 22, 27, "#26262c")
+    c.restore()
+    c.restore()
+
+
+def okayest_mug(ink, x, y, s=1.0):
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.scale(s, s)
+    ink.fill(ellipse(0, 2, 100, 14), "#000000", a=0.22, blur=8)
+    handle = smooth([(84, -130), (138, -122), (136, -52), (84, -36)], closed=False)
+    ink.line(handle, 4.4)
+    ink.line(handle, 2.8, "#fbfaf6")
+    ink.part(smooth([(-92, -170), (92, -170), (86, -10), (70, 0), (-70, 0), (-86, -10)], corners={0, 1}), "#fbfaf6", k=0.9,
+             shade=0.07)
+    ink.part(ellipse(0, -170, 92, 17), "#d8d4ca", k=0.8, shade=0.0)
+    _say(ink, "WORLD'S", 0, -112, 30, "#26262c")
+    _say(ink, "OKAYEST", 0, -74, 33, "#cf3a3a")
+    _say(ink, "GIRLFRIEND", 0, -42, 24, "#26262c")
+    c.restore()
+
+
+def kitchen_table(ink, t=0.0, lump=1.0, puff=0.0, mug=0.0):
+    """The table in front: oak, his crime scene on the left (paper scraps, tape), her neat stack on the right. lump 0
+    hides his present; mug (0..1) is the mug standing in the torn paper."""
+    top = poly([(-400, KT_TABLE), (1480, KT_TABLE), (1480, 2400), (-400, 2400)])
+    ink.fill(top, "#9a6238", shader=lin(0, KT_TABLE, 0, 1960, ["#b0764a", "#7d4c2a"]))
+    for k in range(7):
+        yy = KT_TABLE + 60 + k * 62
+        ink.line(smooth([(-400, yy), (200, yy + 8), (760, yy - 6), (1480, yy + 4)], closed=False), 0.3, "#6a3f22", a=0.5)
+    ink.part(rrect(-400, KT_TABLE - 6, 1480, KT_TABLE + 14, 5), "#c08a5a", k=0.6, shade=0.1, hi=0.1)
+    ink.fill(poly([(380, KT_TABLE + 20), (800, KT_TABLE + 20), (900, 1700), (300, 1700)]), "#eaf4ff", a=0.16, blur=30,
+             mode=skia.BlendMode.kScreen)                                     # window light lying on the wood
+    rng = np.random.default_rng(19)
+    for i in range(13):                                                       # scraps and tape curls
+        px, py = rng.uniform(40, 620), KT_TABLE + rng.uniform(50, 230)
+        r = rng.uniform(18, 46)
+        ink.part(poly([(px - r, py - r * 0.3), (px + r * 0.4, py - r * 0.5), (px + r, py + r * 0.2), (px - r * 0.2, py + r * 0.5)]),
+                 ["#cf3a3a", "#cf3a3a", "#f6ece0", "#c9a066"][i % 4], k=0.45, shade=0.08)
+    ink.part(rrect(-120, KT_TABLE + 96, 270, KT_TABLE + 150, 27), "#cf3a3a", k=0.8, shade=0.12, hi=0.06)       # the roll
+    ink.part(ellipse(268, KT_TABLE + 123, 15, 27), "#f6ece0", k=0.6, shade=0.1)
+    ink.part(ellipse(330, KT_TABLE + 190, 52, 34), "#c9a066", k=0.8, shade=0.12)                                # tape
+    ink.fill(ellipse(330, KT_TABLE + 186, 24, 14), "#5a3a20")
+    neat_gift(ink, NEAT_AT[0] + 40, NEAT_AT[1] - 4, 260, 120, paper="#b8323b", ribbon="#f4ead8", bow=False)
+    neat_gift(ink, NEAT_AT[0] + 20, NEAT_AT[1] - 122, 190, 120)
+    if lump > 0:
+        lump_gift(ink, LUMP_AT[0], LUMP_AT[1], lump, puff)
+    if mug > 0:
+        for a in range(9):                                                    # the burst paper lies open around it
+            an = math.pi * (a / 8)
+            px, py = LUMP_AT[0] + 150 * math.cos(an), LUMP_AT[1] + 6 - 26 * math.sin(an)
+            ink.part(poly([(LUMP_AT[0] - 30, LUMP_AT[1]), (px, py - 34), (px + 24, py + 12), (LUMP_AT[0] + 30, LUMP_AT[1] + 16)]),
+                     "#cf3a3a" if a % 2 else "#f6ece0", k=0.6, shade=0.08)
+        okayest_mug(ink, LUMP_AT[0], LUMP_AT[1], 1.12 * mug)
+
+
+def kitchen_light(ink, t=0.0):
+    """Cool snow light out of the window, drifting as clouds pass; warm edges; the corners go down."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    k = 0.8 + 0.2 * math.sin(t * 0.9)
+    x0, y0, x1, y1 = KT_WIN
+    ink.fill(full, "#ffffff", shader=radial((x0 + x1) / 2, 640, 950, [("#e6f2ff", 0.34 * k), ("#e6f2ff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(poly([(x0, y0), (x1, y0), (x1 + 260, 1700), (x0 - 200, 1700)]), "#ffffff", a=0.07 * k, blur=40,
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", shader=radial(555, 960, 1120, [("#000000", 0.0), ("#2a1608", 0.5)], [0.4, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#fff0dc", "#fbfaff", "#ffeedd"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ airport security (Dec 19, toon_gravy)
+
+BELT = 1380
+SCAN = (545, 600)                          # the X-ray monitor on its arm, between them
+
+
+def gravy_jar(ink, x, y, s=1.0, rot=0.0, level=0.86, lid=True):
+    """A quart jar whose mouth is at (x, y) and whose body hangs below it, turned by rot degrees about the mouth. The
+    gravy stays level in the world however the jar is tipped."""
+    p = poly([(-44, 0), (44, 0), (44, 22), (56, 32), (64, 46), (66, 60), (66, 176), (62, 187), (52, 192), (-52, 192),
+              (-62, 187), (-66, 176), (-66, 60), (-64, 46), (-56, 32), (-44, 22)])
+    m = skia.Matrix()
+    m.setRotate(rot)
+    m.postScale(s, s)
+    m.postTranslate(x, y)
+    jar = skia.Path(p)
+    jar.transform(m)
+    ink.fill(jar, "#dfeaf0", a=0.75)
+    b = jar.getBounds()
+    yl = b.bottom() - level * b.height()
+    if level > 0.01:
+        g = inter(jar, poly([(b.left() - 20, yl), (b.right() + 20, yl), (b.right() + 20, b.bottom() + 20),
+                             (b.left() - 20, b.bottom() + 20)]))
+        ink.fill(g, "#a8692f", shader=lin(b.left(), 0, b.right(), 0, ["#c58343", "#a8692f", "#7f4a1c"]))
+    ink.line(jar, 1.0)
+    ink.c.save()
+    ink.c.translate(x, y)
+    ink.c.rotate(rot)
+    ink.c.scale(s, s)
+    ink.line(poly([(-54, 62), (-54, 160)], closed=False), 0.9, "#ffffff", a=0.7)
+    ink.part(rrect(-50, 78, 50, 146, 5), "#fbf4e2", k=0.6, shade=0.04)
+    _say(ink, "GRAVY", 0, 121, 27, "#7a2a1a")
+    if lid:
+        ink.part(rrect(-50, -22, 50, 10, 6), "#d9b45a", k=0.8, shade=0.12, hi=0.1)
+    ink.c.restore()
+
+
+def a_pie(ink, x, y, s=1.0):
+    """A lattice-top pie in a tin, seen from a little above; x, y is the bottom centre."""
+    c = ink.c
+    c.save()
+    c.translate(x, y)
+    c.scale(s, s)
+    ink.part(poly([(-116, -44), (116, -44), (88, 0), (-88, 0)]), "#b9bec5", k=0.8, shade=0.12, hi=0.08)
+    top = ellipse(0, -52, 122, 34)
+    ink.part(top, "#9c2f2a", k=0.8, shade=0.05)
+    c.save()
+    c.clipPath(top, doAntiAlias=True)
+    for k in range(-3, 4):
+        ink.part(poly([(k * 38 - 48, -92), (k * 38 - 30, -92), (k * 38 + 48, -12), (k * 38 + 28, -12)]), "#e0a458", k=0.4, shade=0.1)
+        ink.part(poly([(k * 38 + 30, -92), (k * 38 + 48, -92), (k * 38 - 28, -12), (k * 38 - 48, -12)]), "#e0a458", k=0.4, shade=0.1)
+    c.restore()
+    for k in range(22):
+        a = k / 22 * 2 * math.pi
+        ink.part(ellipse(118 * math.cos(a), -52 + 32 * math.sin(a), 15, 10), "#d18f42", k=0.4, shade=0.15)
+    c.restore()
+
+
+def _bin(ink, x, y, what):
+    ink.fill(ellipse(x, y + 6, 170, 14), "#000000", a=0.25, blur=8)
+    if what == "bag":
+        ink.part(smooth([(x - 100, y - 30), (x - 108, y - 130), (x - 60, y - 168), (x + 60, y - 168), (x + 108, y - 130),
+                         (x + 100, y - 30)], corners={0, 5}), "#3f6f9a", k=0.8, shade=0.08, hi=0.04)
+        ink.line(poly([(x - 80, y - 120), (x + 80, y - 120)], closed=False), 0.7, "#22405c")
+    elif what == "pie":
+        a_pie(ink, x, y - 62, 1.06)
+    elif what == "bear":
+        for sg in (-1, 1):
+            ink.part(ellipse(x + sg * 40, y - 182, 18, 18), "#c08a5a", k=0.7, shade=0.1)
+        ink.part(ellipse(x, y - 140, 58, 52), "#c08a5a", k=0.8, shade=0.08)
+        ink.fill(ellipse(x - 20, y - 150, 6, 7), "#1d1d22")
+        ink.fill(ellipse(x + 20, y - 150, 6, 7), "#1d1d22")
+        ink.part(ellipse(x, y - 126, 18, 13), "#e8cfa8", k=0.4, shade=0.0)
+    ink.part(smooth([(x - 170, y - 84), (x + 170, y - 84), (x + 148, y), (x - 148, y)], corners={0, 1, 2, 3}), "#8a939f", k=0.9,
+             shade=0.06, hi=0.04)
+    ink.part(rrect(x - 178, y - 96, x + 178, y - 74, 10), "#a5adb8", k=0.7, shade=0.1, hi=0.06)
+
+
+def security_hall(ink, t=0.0, scan="bags"):
+    """A checkpoint on the last Saturday before Christmas: a glass wall onto a blue snowy dawn with a parked jet, the
+    departures board, the metal detector, the X-ray machine with its monitor up on an arm between them."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#8f9aa8", shader=lin(0, -400, 0, BELT, ["#59616e", "#8993a1", "#6b7482"], [0, 0.6, 1]))
+    gx0, gy0, gx1, gy1 = -400, 330, 1480, 980
+    g = poly([(gx0, gy0), (gx1, gy0), (gx1, gy1), (gx0, gy1)])
+    ink.fill(g, "#6f8fc0", shader=lin(0, gy0, 0, gy1, ["#2f4a80", "#7f9aca", "#f0b48a"], [0, 0.62, 1]))
+    ink.c.save()
+    ink.c.clipPath(g, doAntiAlias=True)
+    ink.fill(poly([(gx0, 880), (gx1, 880), (gx1, gy1), (gx0, gy1)]), "#dfe6f2")                      # snowy apron
+    ink.part(smooth([(600, 800), (690, 760), (1300, 752), (1480, 770), (1480, 870), (720, 868), (620, 840)], corners={3, 4}),
+             "#f1f4f8", k=0.6, shade=0.08, line_color=LINE_BG)                                         # the jet
+    ink.part(poly([(1180, 760), (1270, 560), (1340, 560), (1330, 760)]), "#cf3a3a", k=0.6, shade=0.08, line_color=LINE_BG)
+    for k in range(12):
+        ink.fill(rrect(760 + k * 48, 796, 780 + k * 48, 818, 6), "#ffd88a", a=0.95)
+    ink.fill(poly([(640, 792), (690, 778), (700, 800), (644, 808)]), "#26324a")
+    for k in range(10):                                                                                  # runway lights
+        on = 1.0 if (k + int(t * 3)) % 5 == 0 else 0.35
+        ink.fill(ellipse(-340 + k * 96, 906, 6, 6), "#6ad0ff", a=on)
+        ink.fill(ellipse(-340 + k * 96, 906, 22, 22), "#6ad0ff", a=0.35 * on, blur=8)
+    _snow(ink, t, gx0, gy0, gx1, gy1, n=90, seed=63, size=(1.8, 4.2), speed=(70, 150), a=0.85)
+    ink.c.restore()
+    for x in range(-250, 1500, 300):
+        ink.part(poly([(x - 10, gy0), (x + 10, gy0), (x + 10, gy1), (x - 10, gy1)]), "#3d4552", k=0.4, shade=0.08, line_color=LINE_BG)
+    ink.part(poly([(gx0, gy1 - 12), (gx1, gy1 - 12), (gx1, gy1 + 16), (gx0, gy1 + 16)]), "#3d4552", k=0.4, shade=0.06, line_color=LINE_BG)
+    ink.fill(poly([(-400, gy1 + 16), (1480, gy1 + 16), (1480, BELT + 60), (-400, BELT + 60)]), "#767f8d")
+    for x in (-100, 420, 940):                                                                           # ceiling light troughs
+        ink.part(rrect(x, 40, x + 380, 76, 8), "#f4f8ff", k=0.4, shade=0.0, line_color=LINE_BG)
+        ink.fill(ellipse(x + 190, 90, 240, 50), "#eaf2ff", a=0.3, blur=30)
+    # departures board
+    ink.part(rrect(610, 130, 1180, 396, 10), "#14171e", k=0.7, shade=0.03, line_color=LINE_BG)
+    rows = (("HOME", "8:15", "DELAYED"), ("MOM'S", "8:40", "DELAYED"), ("GRANDMA'S", "9:05", "ON TIME"), ("IN-LAWS", "9:30", "CANCELED"))
+    f = _wf(31)
+    for i, (a_, b_, s_) in enumerate(rows):
+        yy = 186 + i * 56
+        for tx, xx, cl in ((a_, 634, "#ffd35a"), (b_, 834, "#f3efe6"),
+                           (s_, 930, {"DELAYED": "#ff9a3c", "ON TIME": "#7fe08a", "CANCELED": "#ff5a5a"}[s_])):
+            rr = _hex(cl)
+            blink = 0.45 if s_ == "DELAYED" and tx == s_ and int(t * 2 + i) % 4 == 0 else 1.0
+            ink.c.drawString(tx, xx, yy, f, skia.Paint(AntiAlias=True, Color4f=skia.Color4f(rr[0], rr[1], rr[2], blink)))
+    # the metal detector, far left
+    ink.part(minus(rrect(-150, 520, 150, BELT + 40, 16), rrect(-96, 580, 96, BELT + 60, 6)), "#c3cad4", k=0.8, shade=0.07,
+             hi=0.04, line_color=LINE_BG)
+    ink.fill(ellipse(0, 550, 12, 12), "#7fe08a")
+    ink.fill(ellipse(0, 550, 40, 40), "#7fe08a", a=0.4, blur=14)
+    # the X-ray machine behind them, its monitor on an arm
+    ink.part(rrect(380, 1010, 720, BELT + 60, 14), "#aeb6c1", k=0.8, shade=0.06, hi=0.04, line_color=LINE_BG)
+    ink.fill(rrect(430, 1090, 670, BELT + 20, 6), "#22262e")
+    for k in range(7):
+        ink.part(rrect(432 + k * 34, 1090, 464 + k * 34, 1290 + 6 * math.sin(t * 2 + k), 3), "#3a404b", k=0.35, shade=0.08, line_color=LINE_BG)
+    ink.part(poly([(SCAN[0] - 12, SCAN[1] + 90), (SCAN[0] + 12, SCAN[1] + 90), (SCAN[0] + 12, 1012), (SCAN[0] - 12, 1012)]), "#5a6370",
+             k=0.5, shade=0.1, line_color=LINE_BG)
+    scan_monitor(ink, t, scan)
+
+
+def scan_monitor(ink, t, scan="bags"):
+    x, y = SCAN
+    ink.part(rrect(x - 134, y - 104, x + 134, y + 104, 12), "#2a2e37", k=0.8, shade=0.05, line_color=LINE_BG)
+    scr = rrect(x - 118, y - 88, x + 118, y + 88, 5)
+    ink.fill(scr, "#eef6f4")
+    ink.c.save()
+    ink.c.clipPath(scr, doAntiAlias=True)
+    if scan == "pie":                                                         # organics show orange on an X-ray screen
+        ink.fill(ellipse(x, y - 14, 78, 56), "#f0953a", a=0.55)
+        ink.fill(ellipse(x, y - 14, 63, 43), "#e27a22", a=0.5)
+        ink.c.save()
+        ink.c.clipPath(ellipse(x, y - 14, 68, 48), doAntiAlias=True)
+        for k in range(-3, 4):
+            ink.line(poly([(x + k * 26 - 40, y - 70), (x + k * 26 + 40, y + 46)], closed=False), 0.9, "#b85a12", a=0.7)
+            ink.line(poly([(x + k * 26 + 40, y - 70), (x + k * 26 - 40, y + 46)], closed=False), 0.9, "#b85a12", a=0.7)
+        ink.c.restore()
+        ink.line(ellipse(x, y - 14, 78, 56), 0.9, "#2f7fd0")
+        ink.fill(rrect(x - 118, y + 54, x + 118, y + 90, 0), "#2f9a4e")
+        _say(ink, "PIE: OK", x, y + 81, 27, "#ffffff")
+    else:
+        for k in range(3):
+            bx = x - 260 + ((t * 60 + k * 190) % 570)
+            ink.fill(rrect(bx - 56, y - 40, bx + 56, y + 40, 14), "#3a8ad0", a=0.35)
+            ink.fill(ellipse(bx - 14, y + 4, 22, 22), "#f0953a", a=0.6)
+            ink.fill(rrect(bx + 12, y - 24, bx + 36, y + 26, 4), "#2fa86a", a=0.6)
+    sy = y - 88 + ((t * 120) % 176)
+    ink.fill(poly([(x - 118, sy), (x + 118, sy), (x + 118, sy + 5), (x - 118, sy + 5)]), "#ffffff", a=0.8)
+    ink.c.restore()
+
+
+def belt_front(ink, t=0.0, pie_t=15.0):
+    """The belt in front of them, rolling left to right with the grey bins on it. The pie reaches x=560 at pie_t."""
+    ink.fill(poly([(-400, BELT - 26), (1480, BELT - 26), (1480, BELT + 34), (-400, BELT + 34)]), "#23262d")
+    off = (t * 45) % 60
+    for k in range(34):
+        ink.line(poly([(-440 + k * 60 + off, BELT - 24), (-452 + k * 60 + off, BELT + 32)], closed=False), 0.3, "#3b404a")
+    px = 560 + 45 * (t - pie_t)
+    for dx, what in ((1120, "bag"), (0, "pie"), (-440, "bear"), (-880, "bag")):
+        bx = px + dx
+        if -260 < bx < 1340:
+            _bin(ink, bx, BELT + 12, what)
+    ink.part(poly([(-400, BELT + 30), (1480, BELT + 30), (1480, 2400), (-400, 2400)]), "#4b525e", k=0.8, shade=0.0, outline=False)
+    ink.part(rrect(-400, BELT + 22, 1480, BELT + 54, 8), "#9aa3af", k=0.7, shade=0.1, hi=0.12)
+    for x in range(-300, 1480, 260):
+        ink.part(rrect(x, BELT + 100, x + 220, 1860, 8), "#59616e", k=0.5, shade=0.03)
+    ink.fill(poly([(-400, BELT + 100), (1480, BELT + 100), (1480, 2400), (-400, 2400)]), "#000000", a=0.16)
+
+
+def gloved_hand(ink, x, y):
+    """An officer's arm from off screen left: navy sleeve, blue nitrile glove, palm up. x, y is the palm."""
+    from toon2d import capsule
+    ink.part(capsule((x - 420, y + 70), (x - 70, y + 14), 62, 46), "#26355c", shade=0.1, hi=0.03)
+    ink.part(capsule((x - 92, y + 18), (x - 40, y + 8), 40, 36, cap=0.4), "#4a9ad8", shade=0.1)
+    for k in range(4):
+        ink.part(capsule((x + 30, y - 22 + k * 15), (x + 92 - 6 * abs(k - 1.5), y - 34 + k * 17), 10, 8), "#5cb0ea", k=0.7, shade=0.1)
+    ink.part(smooth([(x - 44, y - 30), (x + 10, y - 38), (x + 46, y - 26), (x + 48, y + 34), (x + 8, y + 42), (x - 44, y + 36)]),
+             "#5cb0ea", shade=0.1, hi=0.05)
+    ink.part(capsule((x - 8, y - 30), (x + 24, y - 72), 11, 9), "#5cb0ea", k=0.7, shade=0.1)
+
+
+def security_light(ink, t=0.0, scan="bags"):
+    """Cold troughs overhead, dawn from the glass, and the monitor's flicker on the two of them."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffffff", shader=radial(1080, 900, 900, [("#ffc49a", 0.26), ("#ffc49a", 0.0)]), mode=skia.BlendMode.kScreen)
+    k = 0.75 + 0.25 * math.sin(t * 5.2) * math.sin(t * 1.7)
+    cl = "#ffc07a" if scan == "pie" else "#9fe0e8"
+    ink.fill(full, "#ffffff", shader=radial(SCAN[0], SCAN[1], 520, [(cl, 0.24 * k), (cl, 0.0)]), mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", shader=radial(540, 960, 1120, [("#000000", 0.0), ("#0a1020", 0.55)], [0.38, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#dfe9ff", "#f6f4fa", "#ffeadb"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)

@@ -26,7 +26,8 @@ def spell(n):
 
 
 # homophones Whisper can't tell apart (it hears the sound, not the spelling)
-_GROUPS = [("gym", "jim"), ("reel", "real"), ("your", "you're"), ("there", "their", "they're"), ("to", "too", "two"), ("its", "it's")]
+_GROUPS = [("gym", "jim"), ("reel", "real"), ("your", "you're"), ("there", "their", "they're"), ("to", "too", "two"), ("its", "it's"),
+           ("pie's", "pi", "pies")]          # Dec 19: the gravy scene take heard "Pie's" right, the line takes "Pi is"
 SAME = {w: set(g) for g in _GROUPS for w in g}
 
 
