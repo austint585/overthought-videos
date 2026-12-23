@@ -8,6 +8,7 @@ blur filters, only gradients, so a frame takes well under a tenth of a second an
     python braincell.py ep1                 the video -> out/braincell/ep1.mp4
 """
 import json, math, os, re, subprocess, sys
+for _k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"): os.environ.setdefault(_k, "1")   # 0.5 GB less per worker
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import skia
@@ -122,11 +123,11 @@ def fly(c, x, y, t):
     c.drawOval(skia.Rect(fx - 7, fy - 5, fx + 7, fy + 6), P("#0d0a18"))
 
 def pal(c, who, x, y, s=1.0, t=0.0, on=1.0, has=False, look=(0, 0), mouth="flat", aL=(-120, -120), aR=(120, -120), lean=0.0,
-        tilt=0.0, sq=0.0, brow=0.0, bug=True, lid=None, wear=(), flip_lid=0.0, legs=True, cellkw=None, hold=None, talk=0.0):
+        tilt=0.0, sq=0.0, brow=0.0, bug=True, lid=None, wear=(), flip_lid=0.0, legs=True, cellkw=None, hold=None, talk=0.0, base=None):
     """One friend, origin at the feet. on: 1 = the lights are on upstairs, 0 = nobody home. has: draw the cell inside.
     aL/aR are hand positions in local units. Returns the cell's spot in world units (for the light map)."""
     you = who == "you"
-    base = YOU if you else PAL
+    base = base or (YOU if you else PAL)
     dark = mix(base, "#1a1030", .42)
     bh, bw = (250, 92) if you else (205, 118)                               # tall and thin, or short and wide
     slump = (1 - on)
@@ -200,6 +201,13 @@ def pal(c, who, x, y, s=1.0, t=0.0, on=1.0, has=False, look=(0, 0), mouth="flat"
         c.drawPath(poly([(-46, top - 8), (46, top - 8), (0, top - 126)]), P("#ff4f87" if you else "#7a5cff"))
         for k in range(3): c.drawLine(-36 + k * 11, top - 30 - k * 27, 36 - k * 11, top - 18 - k * 27, P("#ffe27a", sw=8))
         c.drawCircle(0, top - 128, 14, P("#ffe27a"))
+    if "sleuth" in wear:                                                       # a detective's deerstalker
+        c.drawPath(smooth([(-96, top + 18), (-80, top - 40), (-30, top - 78), (30, top - 78), (80, top - 40), (96, top + 18)], corners={0, 5}), P("#a77b4a"))
+        for k in (-1, 0, 1): c.drawLine(k * 38, top - 66 + 10 * abs(k), k * 50, top + 14, P("#7c5630", sw=6))
+        c.drawPath(rrect(-140, top + 6, 140, top + 28, 11), P("#8b6239")); c.drawCircle(0, top - 80, 11, P("#7c5630"))
+    if "santa" in wear:
+        c.drawPath(smooth([(-84, top + 6), (-50, top - 70), (30, top - 104), (112, top - 40), (66, top - 46), (84, top + 6)], corners={0, 3, 5}), P("#e5383b"))
+        c.drawPath(rrect(-96, top - 6, 96, top + 26, 16), P("#ffffff")); c.drawCircle(114, top - 34, 20, P("#ffffff"))
     if "phones" in wear:
         q = skia.Path(); q.addArc(skia.Rect(-R - 14, hy - R - 20, R + 14, hy + R), 188, 164); c.drawPath(q, P("#2b2740", sw=20))
         for sg in (-1, 1): c.drawPath(rrect(sg * (R + 6) - 24, hy - 26, sg * (R + 6) + 24, hy + 66, 20), P("#ff4b4b"))
@@ -271,7 +279,9 @@ def build(ep):
     lines, k = [], 0
     for s in E["lines"]:
         n = len(s.split()); lines.append({"text": s, "w": [[a, w[1], w[2]] for a, w in zip(s.split(), ws[k:k + n])]}); k += n
-    assert k == len(ws), (k, len(ws))
+    assert k <= len(ws) <= k + 1, (k, len(ws))
+    if len(ws) > k:                                                        # a stray breath-word after the script: cut it
+        x = x[:int((ws[k - 1][2] + .12) * SR)]
     # tighten the air between lines: find each line's real end from the audio
     hop = SR // 100
     env = np.array([np.sqrt((x[i:i + hop] ** 2).mean()) for i in range(0, len(x) - hop, hop)])
@@ -337,7 +347,7 @@ def _chunk(a):
     ep, f0, f1, tl, path = a
     surf = skia.Surface(W, H)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                            "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-threads", "2", "-pix_fmt", "yuv420p", "-bf", "0", path], stdin=subprocess.PIPE)
+                            "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-threads", "1", "-x264-params", "rc-lookahead=10", "-pix_fmt", "yuv420p", "-bf", "0", path], stdin=subprocess.PIPE)
     for f in range(f0, f1):
         frame(ep, tl, f / FPS, surf)
         enc.stdin.write(surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType).tobytes())
@@ -359,14 +369,23 @@ def main():
         sh = Image.new("RGB", (n * k, math.ceil(len(ims) / n) * k * 16 // 9))
         for j, im in enumerate(ims): sh.paste(im.resize((k, k * 16 // 9)), ((j % n) * k, (j // n) * k * 16 // 9))
         sh.save(os.path.join(OUT, f"{ep}_at.png")); print("lines", [round(L["s0"], 2) for L in lines], "end", round(end, 2)); return
-    n = int(end * FPS); N = 6
+    n = int(end * FPS); N = 4                                          # more ran the laptop out of commit memory (Dec 23)
     cuts = [n * k // N for k in range(N + 1)]
     wav = os.path.join(OUT, f"{ep}.wav")
     import braincell_eps
     common.master_wav(braincell_eps.sound(ep, E, lines, v, end), wav, end)
-    with ProcessPoolExecutor(N) as ex:
-        parts = list(ex.map(_chunk, [(ep, cuts[k], cuts[k + 1], tl, os.path.join(OUT, f"part{k}.mp4")) for k in range(N)]))
-    lst = os.path.join(OUT, "parts.txt"); open(lst, "w").write("".join(f"file '{os.path.basename(p)}'\n" for p in parts))
+    jobs = [(ep, cuts[k], cuts[k + 1], tl, os.path.join(OUT, f"{ep}_part{k}.mp4")) for k in range(N)]
+    parts, left = [j[4] for j in jobs], jobs
+    for go in range(3):                                                    # a chunk that ran out of memory gets another go, alone
+        bad = []
+        with ProcessPoolExecutor(N if go == 0 else 1) as ex:
+            for j, f in [(j, ex.submit(_chunk, j)) for j in left]:
+                try: f.result()
+                except Exception as e: print("retry", os.path.basename(j[4]), repr(e)[:90]); bad.append(j)
+        left = bad
+        if not left: break
+    assert not left, "render failed"
+    lst = os.path.join(OUT, f"{ep}_parts.txt"); open(lst, "w").write("".join(f"file '{os.path.basename(p)}'\n" for p in parts))
     mp4 = os.path.join(OUT, f"{ep}.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", lst, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
                     "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", "-shortest", mp4], check=True)
