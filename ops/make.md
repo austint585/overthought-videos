@@ -1,3 +1,7 @@
+# STOP: rebuild in progress (Dec 22 2026)
+
+Austin, Dec 22: "re build everything from scratch", then "what you're doing rn isn't working". The "Saw it on a reel" chad format is retired: its last 11 posts got about 17,400 plays and 2 shares. Until this block is removed, a scheduled make run builds and queues nothing: say the rebuild is in progress and stop, whatever the age of the lock.
+
 # Production run (laptop)
 
 You make the next episodes for @overthought.daily on Austin's laptop and queue them. You never post: `ops/publish.py` does that, at most one an hour, under Austin's standing approval (see "Captions and posting" in `RULES.md`). No em dashes anywhere.
