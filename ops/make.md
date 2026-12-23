@@ -20,7 +20,7 @@ You and your best friend share one glowing, overworked brain cell. Glass heads, 
 5. **Script** in `pipeline/braincell_scripts.py`: 10 to 12 short lines, 25 to 35 s, "you" in nearly every line, one new picture a line, fake-serious. No facts needed; invented numbers must read as jokes. The last line hands the video to the friend or loops into the first line.
 6. **Voice:** `python braincell_voice.py <ep> a` (one take, a few cents). Every word must match; retake if not.
 7. **Pictures** in `pipeline/braincell_eps.py`: one function per line. Reuse `duo`, `crush`, `exhibit`, `office`, `xmas`, `shop`, `phone_msg`, `bubble`, `pal`, `cell`. New place, new opening. `python braincell.py <ep> at` makes a contact sheet; look at it and fix what is covered, cut off or unclear.
-8. **Render** `python braincell.py <ep>` in the background (2 to 3 minutes). One render at a time.
+8. **Render** `bash braincell_check.sh <ep>` in the background (about 5 minutes; it renders and runs every check in step 9). One render at a time.
 9. **Check before it can post:** `python qa_audio.py <mp4>` says no steady tones; about -14 LUFS; Whisper on the final wav matches the script; look at a frame sheet of the finished MP4. Captions off the faces, nothing important under y=1540.
 10. **Ship:** copy to `videos/YYYY-M-D_Name.mp4`, commit, push, check the raw URL answers 200, then add the queue item (`"status": "ready"`, `"qa": "passed"`, `"watched": "passed"`, `"trial": null`, the approval text as before). Caption: one plain sentence, one question worth answering, three hashtags.
 
