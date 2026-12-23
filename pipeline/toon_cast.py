@@ -46,6 +46,10 @@ GEST = {
     "mug_sip": {"L": (-228, -16, "fist"), "R": (-6, -380, "mug"), "shrug": 0.0},
     "mug_shrug": {"L": (-300, -228, "open"), "R": (200, -260, "mug"), "shrug": 0.8},
     "mug_scroll": {"L": (-70, -190, "phone"), "R": (170, -280, "mug"), "shrug": 0.0},
+    # Dec 23 (Jingle Bells In Space): driving, the wheel in front of him at about -220
+    "wheel":    {"L": (-170, -230, "fist"), "R": (170, -230, "fist"), "shrug": 0.0},
+    "wheel_one": {"L": (-170, -230, "fist"), "R": (250, -320, "open"), "shrug": 0.2},
+    "wheel_shrug": {"L": (-170, -230, "fist"), "R": (290, -260, "open"), "shrug": 0.7},
 }
 
 
@@ -616,6 +620,12 @@ GEST_MOM = {
     "jar_up":   {"L": (-150, -640, "fist"), "R": (200, -800, "jar")},      # held up: exhibit A
     "jar_point": {"L": (-210, -800, "open"), "R": (70, -690, "jar")},
     "chug":     {"L": (-172, -600, "fist"), "R": (118, -846, "fist")},     # one hand under the tipped jar (the episode draws it)
+    # Dec 23 (Grandma's Tinsel): behind the open XMAS box in the attic, a fistful of old silver tinsel in her right hand
+    "tinsel_up":    {"L": (-150, -700, "fist"), "R": (215, -900, "tinsel")},    # lifted out: look at this
+    "tinsel_fond":  {"L": (-62, -700, "fist"), "R": (110, -790, "tinsel")},     # held close, admiring it
+    "tinsel_flat":  {"L": (-150, -700, "fist"), "R": (190, -870, "tinsel")},
+    "tinsel_freeze": {"L": (-150, -700, "fist"), "R": (250, -920, "tinsel")},  # frozen beside her face
+    "tinsel_out":   {"L": (-220, -760, "open"), "R": (300, -780, "tinsel")},    # held out at arm's length
 }
 
 
@@ -726,6 +736,9 @@ def mom_arm(ink, sgn, wrist, kind, cardigan):
         for d in (-8, 8):
             ink.part(poly([(fx + d - 3, fy - 22), (fx + d + 3, fy - 22), (fx + d + 3, fy - 46), (fx + d - 3, fy - 46)]),
                      "#d8dce4", k=0.3, shade=0.1)
+    if kind == "tinsel":                                     # Dec 23: strands hang straight down from her fist
+        from toon_rooms import tinsel_strands
+        tinsel_strands(ink, w[0], w[1] + 18, n=40, length=270, seed=5, spread=60)
     if kind == "jar":                                        # Dec 19: her fist goes around the middle of the jar
         from toon_rooms import gravy_jar
         gravy_jar(ink, w[0] - 10, w[1] - 172, 1.0, 4)
@@ -1029,6 +1042,9 @@ GEST_GF = {
     "one_palm": {"L": (-250, -780, "open"), "R": (150, -640, "fist")},     # at the thing on the table
     "cross":    {"L": (70, -690, "fist"), "R": (-70, -720, "fist")},       # arms folded
     "cheeks":   {"L": (-74, -850, "fist"), "R": (74, -850, "fist")},       # hands up under her chin: she loves it
+    # Dec 23 (Jingle Bells In Space): the passenger seat, hands above the dashboard
+    "sing":     {"L": (-150, -780, "fist"), "R": (150, -800, "fist")},     # conducting along (the episode sways it)
+    "bells":    {"L": (-150, -720, "fist"), "R": (190, -900, "bells")},    # a strap of sleigh bells, shaken at him
 }
 
 
@@ -1089,6 +1105,13 @@ def gf_arm(ink, sgn, wrist, kind, coat):
     ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
     ink.part(capsule((w[0] - ux * 14, w[1] - uy * 14), (w[0] - ux * 2, w[1] - uy * 2), 25, 25, cap=0.3), "#8a2232",
              k=0.6, shade=0.0)                                             # the sweater cuff peeking out
+    if kind == "bells":                                      # Dec 23: a leather strap of gold sleigh bells
+        for k in range(5):
+            bx, by = w[0] - 10 + k * 8, w[1] + 30 + k * 34
+            ink.part(ellipse(bx, by, 17, 17), "#e0b43a", k=0.6, shade=0.15, hi=0.2)
+            ink.line(poly([(bx - 8, by + 4), (bx + 8, by + 4)], closed=False), 0.3, "#6a4a10")
+        ink.part(capsule((w[0], w[1] + 10), (w[0] + 32, w[1] + 180), 9, 9), "#7a3a22", k=0.5, shade=0.1)
+        kind = "fist"
     hand(ink, w[0], w[1], ang, kind, SKIN_GF, sgn)
 
 

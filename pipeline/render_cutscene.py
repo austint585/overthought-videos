@@ -522,6 +522,45 @@ EPISODES["chad_gravy"] = {
     ],
 }
 
+# Jingle Bells In Space (Dec 23, the 2D kit): stuck in holiday traffic at dusk, the girlfriend sings along. The chad:
+# first song played in space. December 1965, Gemini 6A: Wally Schirra on a small harmonica, Tom Stafford on bells
+# (National Air and Space Museum, "the first musical interlude from space"; Mental Floss, "the First Song Played in
+# Space"). First they reported an object to Mission Control and teased that Santa was out there (Air and Space quotes
+# the "object" report; Mental Floss the Santa tease). Rendered by toon_episode.EPISODES["toon_jingle"].
+EPISODES["chad_jingle"] = {
+    "cast": [{"name": "gf", "voice": "gf_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "holiday traffic|with the reel guy",
+    "beats": [
+        {"who": "gf", "say": "[singing, happy] Jingle bells, jingle bells..."},
+        {"who": "uncle", "say": "[casual] First song ever played in space."},
+        {"who": "gf", "say": "[flat] No it wasn't."},
+        {"who": "uncle", "say": "[casual] Nineteen sixty-five. Two astronauts. A harmonica and bells."},
+        {"who": "uncle", "say": "[casual] First they told Houston they'd spotted Santa."},
+        {"who": "gf", "say": "[suspicious] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
+# Grandma's Tinsel (Dec 23, the 2D kit): an attic under a swinging bare bulb. Mom lifts a fistful of 1965 tinsel out of
+# the XMAS box; the chad says back then it could be lead, and before that real silver. Wikipedia (Tinsel): first made
+# of silver strands around 1610 in Nuremberg; lead foil common for decades of the 20th century; makers stopped lead
+# tinsel voluntarily after Jan 1 1972 at the FDA's urging (not a ban). Rendered by toon_episode.EPISODES["toon_tinsel"].
+EPISODES["chad_tinsel"] = {
+    "cast": [{"name": "mom", "voice": "mom_v1"}, {"name": "uncle", "voice": "chad_v2"}],
+    "crisp": True,
+    "hook": "mom found|grandma's tinsel",
+    "beats": [
+        {"who": "mom", "say": "[fond] Grandma's tinsel. From sixty-five."},
+        {"who": "uncle", "say": "[casual] Don't let the dog eat it."},
+        {"who": "mom", "say": "[flat] It's tinsel."},
+        {"who": "uncle", "say": "[casual] Back then, it could be lead."},
+        {"who": "uncle", "say": "[casual] Before that, real silver."},
+        {"who": "mom", "say": "[suspicious] Who told you that?"},
+        {"who": "uncle", "say": "[casual, sure] Saw it on a reel."},
+    ],
+}
+
 # The Light Bill (Dec 18, the 2D kit): a living room at night lit only by the tree. Mom pulls the plug to save money;
 # the chad says LED lights on a 6 foot tree cost 56 cents for 40 nights at 12 hours a day, by the Energy Department's
 # estimate, which was made at 2008 prices (archived DOE Energy Savers page, 10.5 cents a kWh). The honest year is the

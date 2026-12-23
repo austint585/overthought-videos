@@ -1973,6 +1973,198 @@ def render_gravy(ep, t, f, tracks, surf):
     overlay(ep, c, t, beat)
 
 
+# ------------------------------------------------------------------ Grandma's Tinsel (Dec 23): the attic
+
+# Script: render_cutscene.EPISODES["chad_tinsel"]. Mom lifts a fistful of 1965 tinsel out of the XMAS box under a bare
+# bulb she bumped on the way up, so it swings the whole scene. The chad: back then it could be lead, before that real
+# silver (Wikipedia, Tinsel: silver strands from Nuremberg around 1610; lead foil for decades; makers stopped lead
+# tinsel after Jan 1 1972 at the FDA's urging, not a ban). The big moment: on "lead" the bulb stops dead and the camera
+# lands on her. Tag: she lowers it back into the box at arm's length and the flaps fold shut in a puff of dust.
+_RUSTLE = "344 Audio - Christmas Vol. 1/MAGMisc_Wrapping Paper, Opening Present 1_344 Audio_Christmas.wav"
+EPISODES["toon_tinsel"] = {
+    "voice_from": "chad_tinsel",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "tinsel",
+    "chars": ("mom", "chad"),
+    "hook": "mom found|grandma's tinsel",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_RUSTLE, 0.15, 0.35, 0.0, 0.8], [_CLOTH, 1.55, 0.45, 0.0, 0.5], [_RUSTLE, 1.65, 0.3, 1.2, 0.5]],
+    "beats": [
+        {"who": "mom", "cam": "mom_open", "key": "tinsel",
+         "mom": {"arms": "tinsel_up", "turn": 0.3, "look": (0.5, -0.6), "brow": 0.6, "lid": 0.15, "smile": 0.7},
+         "chad": {"arms": "rest", "turn": -0.5}},
+        {"who": "chad", "cam": "chad", "key": "dog",
+         "chad": {"arms": "rest", "turn": -0.4, "lean": 0.1},
+         "mom": {"arms": "tinsel_fond", "look": (0.9, 0.0), "smile": 0.4}},
+        {"who": "mom", "cam": "mom", "key": "tinsel",
+         "mom": {"arms": "tinsel_flat", "turn": 0.4, "brow": -0.3, "lid": 0.45, "look": (0.9, 0.0), "smile": 0.0}},
+        {"who": "chad", "cam": "lead", "key": "lead",
+         "chad": {"arms": "shrug", "turn": -0.3}, "mom": {"arms": "tinsel_freeze", "lid": 0.0, "brow": 1.0, "look": (0.3, -0.7),
+                                                         "smile": -0.6}},
+        {"who": "chad", "cam": "pull", "key": "silver",
+         "chad": {"arms": "wave", "turn": -0.3, "lean": 0.1}, "mom": {"arms": "tinsel_out", "brow": 0.9, "look": (0.9, -0.3)}},
+        {"who": "mom", "cam": "mom", "key": "told",
+         "mom": {"arms": "tinsel_out", "lid": 0.55, "brow": -0.5, "look": (0.9, 0.0), "smile": -0.2}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "scroll", "turn": -0.15},
+         "mom": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.8, "cam": "tag", "lead": 0.45,
+         "mom": {"arms": "tinsel_out", "lid": 0.3, "brow": 0.6, "look": (0.6, 0.8), "turn": 0.2, "smile": -0.5},
+         "chad": {"arms": "scroll", "turn": -0.4}},
+    ],
+    "tail": 0.15,
+}
+
+MOM_ATT = (300, 1990)
+CHAD_ATT = (880, 1510)
+CAMS_TINSEL = {"mom_open": ((380, 1000, 1.6), (382, 992, 1.66)),
+               "mom": ((330, 1050, 1.8), (332, 1042, 1.86)),
+               "chad": ((870, 1080, 2.0), (868, 1072, 2.06)),
+               "lead": ((380, 1040, 1.6), (330, 990, 2.35)),
+               "pull": ((420, 1030, 1.9), (560, 960, 1.05)),
+               "chad_push": ((880, 1070, 1.9), (880, 1030, 2.45)),
+               "tag": ((420, 1120, 1.45), (380, 1160, 1.6))}
+
+
+def render_tinsel(ep, t, f, tracks, surf):
+    from toon_rooms import attic, attic_front, attic_light
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["mom"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_TINSEL, ("lead", "pull", "chad_push", "tag"))
+    lead = next(b for b in ep["beats"] if b.get("cam") == "lead")
+    # the bulb swings until "lead", then stops dead (a fast damp) and stays still
+    swing = 1.0 if t < lead["t0"] else max(0.0, 1.0 - (t - lead["t0"]) / 0.25)
+    su = _stunt_u(ep, tc)
+    pm = dict(P["mom"])
+    flaps, puff = 0.0, 0.0
+    if su is not None:                                     # lower it back in at arm's length, then the flaps
+        k = ease(min(1.0, su / 1.2))
+        wx, wy = pm["wR"]
+        pm["wR"] = (lerp(wx, 150, k), lerp(wy, -560, k))   # down into the box, out of sight
+        if su > 1.3:
+            flaps = T.back(min(1.0, (su - 1.3) / 0.3))
+            pm["wR"], pm["hR"] = (180, -700), "fist"
+            pm["wL"] = (lerp(-220, -120, flaps), lerp(-760, -700, flaps))
+        if su > 1.55:
+            puff = min(1.0, (su - 1.55) / 0.9)
+        if su > 1.9:                                       # hands flat on the shut box, a look at him
+            k2 = ease(min(1.0, (su - 1.9) / 0.3))
+            pm["wL"] = (lerp(pm["wL"][0], -130, k2), lerp(pm["wL"][1], -690, k2))
+            pm["wR"] = (lerp(180, 130, k2), -690)
+            pm.update({"lid": 0.45, "brow": -0.4, "look": (0.9, 0.0), "smile": -0.3, "turn": 0.4})
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    attic(ink, t, swing)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_ATT[0], CHAD_ATT[1], P["chad"])
+    T.boil(key, 1.7 / z)
+    mom(ink, MOM_ATT[0], MOM_ATT[1], pm)
+    T.boil(key, 1.0 / z)
+    attic_front(ink, t, flaps, puff)
+    T.boil(key, 0.0)
+    attic_light(ink, t, swing)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
+# ------------------------------------------------------------------ Jingle Bells In Space (Dec 23): holiday traffic
+
+# Script: render_cutscene.EPISODES["chad_jingle"]. Dusk, a dead stop on the highway, seen from the hood: she sings along,
+# brake lights ahead pulse red on their faces. The chad: first song played in space, Gemini 6A in December 1965, a
+# harmonica and bells (Air and Space Museum; Mental Floss), after they told Houston they'd spotted Santa. The big
+# moment: on "Santa" every brake light ahead goes out and the car lurches forward. Tag: she shakes a strap of sleigh
+# bells at him from the gift bag while the traffic finally rolls.
+_SLEIGH = "344 Audio - Christmas Vol. 1/MAGMisc_Sleigh Movement, Pulling_344 Audio_Christmas.wav"
+_CABIN = "InMotionAudio - Car Interior Driving Ambience/VEHCar_TownDrivingAmbience06_InMotionAudio_CarInteriorDrivingAmbience.wav"
+EPISODES["toon_jingle"] = {
+    "voice_from": "chad_jingle",
+    "take": "scene_s3-pro.wav",
+    "turn_gap": 0.3,
+    "render": "jingle",
+    "chars": ("gf", "chad"),
+    "hook": "holiday traffic|with the reel guy",
+    "music": "calisthenics", "music_gain": 0.045, "music_duck": 0.45,
+    "stunt_sfx": [[_SLEIGH, 0.25, 0.4, 0.0, 2.4]],
+    "beats": [
+        {"who": "gf", "cam": "gf_open", "key": "jingle",
+         "gf": {"arms": "sing", "turn": 0.2, "look": (0.0, -0.3), "lid": 0.85, "brow": 0.5, "smile": 0.9},
+         "chad": {"arms": "wheel", "turn": -0.2}},
+        {"who": "chad", "cam": "chad", "key": "space",
+         "chad": {"arms": "wheel", "turn": -0.4, "lean": 0.1},
+         "gf": {"arms": "sing", "look": (0.9, 0.0), "lid": 0.2, "smile": 0.3}},
+        {"who": "gf", "cam": "gf", "key": "wasn't",
+         "gf": {"arms": "cross", "turn": 0.4, "brow": -0.4, "lid": 0.45, "look": (0.9, 0.0), "smile": -0.2}},
+        {"who": "chad", "cam": "pull", "key": "harmonica",
+         "cap": "1965. Two astronauts.|A harmonica|and bells.",
+         "chad": {"arms": "wheel_one", "turn": -0.3}, "gf": {"arms": "cross", "lid": 0.3, "brow": 0.3}},
+        {"who": "chad", "cam": "santa", "key": "Santa",
+         "chad": {"arms": "wheel", "turn": -0.2, "lean": 0.1}, "gf": {"arms": "one_palm", "brow": 1.0, "lid": 0.0, "look": (0.9, -0.2),
+                                                                     "smile": -0.4}},
+        {"who": "gf", "cam": "gf", "key": "told",
+         "gf": {"arms": "cross", "lid": 0.55, "brow": -0.5, "look": (0.9, 0.0), "smile": -0.15}},
+        {"who": "chad", "cam": "chad_push", "key": "reel", "chad": {"arms": "wheel_shrug", "turn": -0.15},
+         "gf": {"lid": 0.6, "brow": -0.3}},
+        {"stunt": 2.6, "cam": "tag", "lead": 0.45,
+         "gf": {"arms": "bells", "lid": 0.2, "brow": 0.6, "look": (0.9, 0.0), "turn": 0.3, "smile": 1.0},
+         "chad": {"arms": "wheel", "turn": -0.6, "lid": 0.5}},
+    ],
+    "tail": 0.15,
+}
+
+GF_CAR = (330, 1990)
+CHAD_CAR = (860, 1510)
+CAMS_JINGLE = {"gf_open": ((360, 1040, 1.65), (362, 1032, 1.71)),
+               "gf": ((340, 1060, 1.8), (342, 1052, 1.86)),
+               "chad": ((850, 1080, 2.0), (848, 1072, 2.06)),
+               "pull": ((560, 1080, 1.25), (560, 1060, 1.1)),
+               "santa": ((560, 1060, 1.1), (560, 1030, 1.4)),
+               "chad_push": ((860, 1070, 1.9), (860, 1030, 2.45)),
+               "tag": ((560, 1070, 1.15), (540, 1060, 1.25))}
+
+
+def render_jingle(ep, t, f, tracks, surf):
+    from toon_rooms import car_inside, car_front, car_light, brake_red
+    tc = math.floor(t * TWOS + 1e-6) / TWOS
+    fc = min(int(round(tc * FPS)), len(tracks["gf"][0]) - 1)
+    _, P = generic_state(ep, tc, fc, tracks)
+    beat, (cx, cy, z) = _camera(ep, t, CAMS_JINGLE, ("pull", "santa", "chad_push", "tag"))
+    go = next(b for b in ep["beats"] if b.get("cam") == "santa")
+    go_t = next(w[1] for w in go["words"] if "santa" in w[0].lower())      # the lights die on the word itself
+    red = brake_red(t, go_t)
+    du = t - go_t
+    roll = max(0.0, du) * 260 * min(1.0, max(0.0, du) / 0.6)              # the traffic behind slides once we move
+    pg, pc = dict(P["gf"]), dict(P["chad"])
+    if 0 <= du < 0.5:                                                      # the lurch: everyone rocks back
+        k = math.sin(du / 0.5 * math.pi) * math.exp(-du * 3)
+        cy += 22 * k
+        pg["head_dy"] = pg.get("head_dy", 0) + 18 * k
+        pc["head_dy"] = pc.get("head_dy", 0) + 18 * k
+    if beat is ep["beats"][0]:                                             # she conducts to her own singing
+        sw = math.sin(tc * 2 * math.pi * 1.1)
+        pg["wR"] = (pg["wR"][0] + 30 * sw, pg["wR"][1] - 40 * abs(sw))
+        pg["tilt"] = pg.get("tilt", 0) + 6 * sw
+    su = _stunt_u(ep, tc)
+    if su is not None:                                                     # the bells, shaken at him
+        sh = math.sin(su * 2 * math.pi * 3.2)
+        pg["wR"] = (pg["wR"][0] + 26 * sh, pg["wR"][1] + 14 * abs(sh))
+    c, ink = _begin(surf, cx, cy, z)
+    key = int(tc * TWOS) % 3
+    T.boil(key, 0.9 / z)
+    car_inside(ink, t, roll)
+    T.boil(key, 1.7 / z)
+    chad(ink, CHAD_CAR[0], CHAD_CAR[1], pc)
+    T.boil(key, 1.7 / z)
+    gf(ink, GF_CAR[0], GF_CAR[1], pg)
+    T.boil(key, 1.0 / z)
+    car_front(ink, t)
+    T.boil(key, 0.0)
+    car_light(ink, t, red)
+    c.restore()
+    overlay(ep, c, t, beat)
+
+
 def main():
     name = sys.argv[1]
     mode = sys.argv[2] if len(sys.argv) > 2 else "video"

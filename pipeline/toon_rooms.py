@@ -2547,3 +2547,269 @@ def security_light(ink, t=0.0, scan="bags"):
     ink.fill(full, "#000000", shader=radial(540, 960, 1120, [("#000000", 0.0), ("#0a1020", 0.55)], [0.38, 1.0]))
     ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#dfe9ff", "#f6f4fa", "#ffeadb"], [0.0, 0.5, 1.0]),
              mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ the attic, decoration boxes (Dec 23, toon_tinsel)
+
+ATTIC_BOX = 1400                            # top edge of mom's open XMAS box (front layer)
+ATTIC_TRUNK = 1380                          # top of the old trunk in front of the chad
+ATTIC_WIN = (790, 520, 120)                 # the round gable window: centre and radius
+BULB_PIVOT = (560, -60)                     # where the bulb's cord hangs from the ridge beam
+BULB_LEN = 560
+
+
+def bulb_at(t, swing):
+    """The bare bulb's centre: it swings on its cord (mom bumped it), swing 0..1 is how far."""
+    a = math.radians(16 * swing * math.sin(t * 2 * math.pi / 1.9))
+    return BULB_PIVOT[0] + BULB_LEN * math.sin(a), BULB_PIVOT[1] + BULB_LEN * math.cos(a), a
+
+
+def attic(ink, t=0.0, swing=1.0):
+    """An attic under the roof at night: rafters in an A over pink insulation, a round window onto falling snow,
+    stacked boxes and a rolled rug in the back, plywood floor, and a bare bulb on a cord that swings."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#6b4e3c", shader=lin(0, -400, 0, 1300, ["#3b2a22", "#6f513e", "#5a4232"], [0, 0.6, 1]))
+    FL = 1180
+    # the two roof slopes meeting at the ridge, insulation between the rafters
+    for side in (-1, 1):
+        for k in range(7):
+            x0 = 540 + side * (60 + k * 170)
+            bay = poly([(x0, 40 + k * 150), (x0 + side * 150, 40 + (k + 1) * 150 - 20), (x0 + side * 150, FL),
+                        (x0, FL)])
+            ink.fill(bay, "#c98f8a", shader=lin(x0, 0, x0 + side * 150, 0, ["#d6a39b", "#a86f6c"]))
+            rng = np.random.default_rng(40 + k * 3 + side)
+            for i in range(9):                                               # fluffy batts
+                yy = 120 + k * 150 + i * 120 + rng.uniform(-20, 20)
+                if yy < FL - 30:
+                    ink.line(smooth([(x0 + side * 15, yy), (x0 + side * 60, yy - 18), (x0 + side * 110, yy + 8),
+                                     (x0 + side * 140, yy - 10)], closed=False), 0.3, "#8e5656", a=0.8)
+    for side in (-1, 1):
+        for k in range(8):                                                   # rafters, darker toward the eaves
+            x = 540 + side * (60 + k * 170)
+            ink.part(poly([(x - 16, 40 + k * 150 - 10), (x + 16, 40 + k * 150 - 10), (x + 16, FL), (x - 16, FL)]),
+                     shade_of("#8a6446", 1.0 - 0.06 * k), k=0.5, shade=0.12, hi=0.04, line_color=LINE_BG)
+    ink.part(poly([(-400, -40), (1480, -40), (1480, 10), (-400, 10)]), "#6e4f37", k=0.5, shade=0.1, line_color=LINE_BG)  # ridge beam
+    # the gable wall with the round window
+    wx, wy, wr = ATTIC_WIN
+    ink.part(ellipse(wx, wy, wr + 26, wr + 26), "#7b5a40", k=0.6, shade=0.1, line_color=LINE_BG)
+    glass = ellipse(wx, wy, wr, wr)
+    ink.fill(glass, "#2c3f6e", shader=lin(0, wy - wr, 0, wy + wr, ["#1a2650", "#3e5a94"]))
+    ink.c.save()
+    ink.c.clipPath(glass, doAntiAlias=True)
+    ink.fill(ellipse(wx + 40, wy - 40, 22, 22), "#f4f1e0")                                  # the moon
+    ink.fill(ellipse(wx + 40, wy - 40, 60, 60), "#dfe6ff", a=0.35, blur=20)
+    ink.fill(poly([(wx - wr, wy + 60), (wx - 30, wy + 30), (wx + 40, wy + 70), (wx + wr, wy + 40), (wx + wr, wy + wr),
+                   (wx - wr, wy + wr)]), "#dfe6f2")                                         # a snowy roof next door
+    _snow(ink, t, wx - wr, wy - wr, wx + wr, wy + wr, n=30, seed=71, size=(1.5, 3.5), speed=(40, 90), a=0.9)
+    ink.c.restore()
+    ink.line(poly([(wx - wr, wy), (wx + wr, wy)], closed=False), 0.8, "#7b5a40")
+    ink.line(poly([(wx, wy - wr), (wx, wy + wr)], closed=False), 0.8, "#7b5a40")
+    # plywood floor
+    ink.fill(poly([(-400, FL), (1480, FL), (1480, 2400), (-400, 2400)]), "#b58a5c",
+             shader=lin(0, FL, 0, 1700, ["#8d6a46", "#b48b5e"]))
+    for k in range(-6, 8):
+        ink.line(poly([(540 + k * 60, FL), (540 + k * 240, 2400)], closed=False), 0.3, "#7a5a3a")
+    # the stuff in the back: boxes, a rolled rug, a dress form, a rocking horse
+    f = _wf(34)
+    for (x0, y0, x1, lab) in ((-120, 900, 160, "DECOR"), (-60, 690, 150, "XMAS"), (880, 930, 1180, "BABY"),
+                              (920, 760, 1140, "TAXES")):
+        ink.part(poly([(x0, y0), (x1, y0), (x1, FL if y0 > 800 else 900 if x0 < 0 else 930), (x0, FL if y0 > 800 else 900 if x0 < 0 else 930)]),
+                 "#b98c56", k=0.7, shade=0.1, hi=0.04, line_color=LINE_BG)
+        ink.fill(poly([(x0, y0 + 30), (x1, y0 + 30), (x1, y0 + 48), (x0, y0 + 48)]), "#d8c59a", a=0.8)  # tape
+        _say(ink, lab, (x0 + x1) / 2, y0 + 120, 34, "#3a2a1e", a=0.85)
+    ink.part(capsule_r(200, 1090, 420, 1160, 36), "#7a3a32", k=0.6, shade=0.1, line_color=LINE_BG)           # rolled rug
+    for k in range(5):
+        ink.line(poly([(230 + k * 45, 1056), (230 + k * 45, 1124)], closed=False), 0.3, "#5a2a22")
+    ink.part(smooth([(700, 760), (760, 740), (800, 780), (790, 900), (810, 1000), (690, 1000), (710, 900), (700, 800)]),
+             "#c9b8a2", k=0.6, shade=0.1, line_color=LINE_BG)                                                # dress form
+    ink.part(poly([(746, 1000), (756, 1000), (756, 1150), (746, 1150)]), "#5a4232", k=0.4, shade=0.1, line_color=LINE_BG)
+    ink.part(poly([(700, 1150), (800, 1150), (790, 1166), (710, 1166)]), "#5a4232", k=0.4, shade=0.1, line_color=LINE_BG)
+    # the cord and the bulb
+    bx, by, _ = bulb_at(t, swing)
+    ink.line(poly([BULB_PIVOT, (bx, by - 40)], closed=False), 0.7, "#1d1a18")
+    ink.part(rrect(bx - 20, by - 52, bx + 20, by - 18, 4), "#9a8f7a", k=0.5, shade=0.1, hi=0.1)               # socket
+    ink.line(poly([(bx + 14, by - 30), (bx + 22, by + 70)], closed=False), 0.4, "#c9c3b0")                   # pull chain
+    ink.fill(ellipse(bx + 22, by + 74, 5, 5), "#c9c3b0")
+    ink.fill(ellipse(bx, by, 30, 34), "#fff6d6")
+    ink.fill(ellipse(bx, by, 80, 80), "#ffe9a8", a=0.55, blur=26)
+    ink.fill(ellipse(bx, by, 14, 16), "#ffffff")
+
+
+def capsule_r(x0, y0, x1, y1, r):
+    return rrect(x0, y0 - r, x1, y1 + r - (y1 - y0), r)
+
+
+def tinsel_strands(ink, x, y, n=26, length=190, seed=5, t=0.0, spread=36):
+    """A fistful of old silver tinsel hanging from (x, y): thin crinkled strands that catch the bulb."""
+    rng = np.random.default_rng(seed)
+    for i in range(n):
+        x0 = x + rng.uniform(-14, 14)
+        L = length * rng.uniform(0.7, 1.15)
+        sway = rng.uniform(-spread, spread)
+        pts = [(x0 + sway * (j / 6) ** 1.4 + 3 * math.sin(j * 2.1 + i), y + L * j / 6) for j in range(7)]
+        tone = ["#e9edf2", "#b9c0ca", "#ffffff", "#9aa3b0"][i % 4]
+        ink.line(smooth(pts, closed=False), 0.45, tone)
+        if (i + int(t * 6)) % 7 == 0:                                       # glints
+            gx, gy = pts[3 + i % 3]
+            ink.fill(ellipse(gx, gy, 5, 5), "#ffffff")
+            ink.fill(ellipse(gx, gy, 16, 16), "#fff4d0", a=0.5, blur=6)
+
+
+def attic_front(ink, t=0.0, flaps=0.0, puff=0.0):
+    """Front layer: mom's open box marked XMAS 1965 (flaps up; flaps=1 folds them shut) and the old trunk at right."""
+    x0, x1, top = 120, 560, ATTIC_BOX
+    # back flap, behind the box mouth
+    ink.part(poly([(x0 + 10, top), (x1 - 10, top), (x1 - 30 + 0 * flaps, top - 150 * (1 - flaps) + 4), (x0 + 30, top - 150 * (1 - flaps) + 4)]),
+             "#a87a48", k=0.7, shade=0.1)
+    ink.fill(poly([(x0, top), (x1, top), (x1 - 12, top + 40), (x0 + 12, top + 40)]), "#2a1c12")                # inside, dark
+    tinsel_strands(ink, (x0 + x1) / 2 - 80, top + 6, n=14, length=30, seed=9, t=t, spread=120)                # more in the box
+    box = poly([(x0, top), (x1, top), (x1 + 10, 2400), (x0 - 10, 2400)])
+    ink.part(box, "#c29055", k=0.9, shade=0.08, hi=0.04)
+    ink.fill(poly([(x0, top + 70), (x1, top + 70), (x1, top + 100), (x0, top + 100)]), "#e0cfa2", a=0.7)        # old tape
+    ink.c.save()
+    ink.c.translate((x0 + x1) / 2, top + 250)
+    ink.c.rotate(-4)
+    _say(ink, "XMAS", 0, 0, 92, "#2b1d14", a=0.9)
+    _say(ink, "1965", 0, 96, 70, "#2b1d14", a=0.85)
+    ink.c.restore()
+    # side flaps: up and splayed when open, folded flat when shut
+    for side, xa in ((-1, x0), (1, x1)):
+        ang = math.radians(side * (28 + 60 * (1 - flaps)) * (1 - flaps))
+        L = 170
+        tipx, tipy = xa + side * L * math.sin(abs(ang)) * (1 if flaps < 1 else 0), top - L * math.cos(ang) * (1 - flaps)
+        xm = (x0 + x1) / 2
+        if flaps < 0.99:
+            ink.part(poly([(xa, top), (xa + (xm - xa) * flaps, top), (tipx + (xm - tipx) * flaps, tipy), (tipx, tipy - 10)]),
+                     "#b4844e", k=0.7, shade=0.1)
+    if flaps > 0.0:                                                          # front flap closing over
+        ink.part(poly([(x0, top), (x1, top), (x1 - 6, top + 6 - 150 * (1 - flaps)), (x0 + 6, top + 6 - 150 * (1 - flaps))]),
+                 "#b88850", k=0.7, shade=0.1)
+    if puff > 0:                                                             # a puff of attic dust
+        rng = np.random.default_rng(12)
+        for i in range(18):
+            dx, r = rng.uniform(-260, 260), rng.uniform(30, 70)
+            ink.fill(ellipse((x0 + x1) / 2 + dx * (0.5 + puff), top - 40 - 160 * puff * rng.uniform(0.4, 1.0), r * (0.6 + puff), r * (0.6 + puff)),
+                     "#d9ccb8", a=0.42 * (1 - puff), blur=18)
+    # the old trunk in front of the chad
+    tx0, tx1, ty = 640, 1180, ATTIC_TRUNK
+    ink.part(smooth([(tx0, ty + 40), (tx0 + 40, ty - 20), (tx1 - 40, ty - 20), (tx1, ty + 40), (tx1, 2400), (tx0, 2400)],
+                    corners={4, 5}), "#3f5a4a", k=0.9, shade=0.08, hi=0.05)
+    for xx in (tx0 + 90, tx1 - 90):
+        ink.part(poly([(xx - 22, ty - 18), (xx + 22, ty - 18), (xx + 22, 2400), (xx - 22, 2400)]), "#7a5a36", k=0.6, shade=0.1, hi=0.05)
+    ink.part(rrect(tx0, ty + 120, tx1, ty + 150, 4), "#7a5a36", k=0.6, shade=0.1)
+    ink.part(rrect((tx0 + tx1) / 2 - 30, ty + 100, (tx0 + tx1) / 2 + 30, ty + 170, 8), "#c9a24a", k=0.6, shade=0.12, hi=0.15)
+
+
+def attic_light(ink, t=0.0, swing=1.0):
+    """The swinging bare bulb is the only warm light: its pool slides across them; moonlight from the round window."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    bx, by, _ = bulb_at(t, swing)
+    ink.fill(full, "#ffffff", shader=radial(bx, by + 200, 1000, [("#ffd890", 0.34), ("#ffb070", 0.10), ("#ffb070", 0.0)],
+                                            [0.0, 0.5, 1.0]), mode=skia.BlendMode.kScreen)
+    wx, wy, wr = ATTIC_WIN
+    ink.fill(full, "#ffffff", shader=radial(wx, wy, 500, [("#9ab0ff", 0.18), ("#9ab0ff", 0.0)]), mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", shader=radial(bx, by + 500, 1250, [("#000000", 0.0), ("#07050a", 0.88)], [0.12, 0.85]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffe4c4", "#f6ece0", "#d4dcf4"], [0.0, 0.55, 1.0]),
+             mode=skia.BlendMode.kMultiply)
+
+
+# ------------------------------------------------------------------ holiday traffic, inside the car (Dec 23, toon_jingle)
+
+DASH = 1330                                 # top of the dashboard (front layer); they sit behind it
+CAR_REAR = (250, 560, 830, 900)             # the rear window behind their heads
+
+
+def brake_red(t, go_t):
+    """How red the brake lights ahead are: they pulse as the line creeps, and all go out at go_t (the big moment)."""
+    if t >= go_t:
+        return max(0.0, 1.0 - (t - go_t) / 0.12) * 0.0
+    return 0.7 + 0.3 * (0.5 + 0.5 * math.sin(t * 2 * math.pi / 2.3))
+
+
+def car_inside(ink, t=0.0, roll=0.0):
+    """The cabin seen from the hood: headliner, the two front seats' headrests, the back seat with a gift bag, and
+    through the rear window a dusk highway jammed with headlights. roll (px) slides the traffic once it moves."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#2a2630", shader=lin(0, -400, 0, 1400, ["#1d1a22", "#35303a", "#25212a"], [0, 0.5, 1]))
+    x0, y0, x1, y1 = CAR_REAR
+    glass = smooth([(x0 + 40, y0), (x1 - 40, y0), (x1, y1), (x0, y1)], corners={2, 3})
+    ink.part(minus(rrect(x0 - 60, y0 - 50, x1 + 60, y1 + 60, 40), glass), "#3c3742", k=0.6, shade=0.08, line_color=LINE_BG)
+    ink.fill(glass, "#5a5a8a", shader=lin(0, y0, 0, y1, ["#2c3366", "#8a6a9a", "#f0a070"], [0, 0.6, 1]))
+    ink.c.save()
+    ink.c.clipPath(glass, doAntiAlias=True)
+    ink.fill(poly([(x0, y1 - 90), (x1, y1 - 90), (x1, y1), (x0, y1)]), "#2a2430")                       # the road behind
+    for k in range(6):                                                                              # overpass lamps
+        lx = x0 - 200 + ((k * 170 + roll * 0.6) % 980)
+        ink.fill(ellipse(lx, y0 + 70, 7, 7), "#ffd48a")
+        ink.fill(ellipse(lx, y0 + 70, 26, 26), "#ffd48a", a=0.4, blur=10)
+    rng = np.random.default_rng(23)
+    for lane in range(3):                                                                           # headlights, bokeh
+        for k in range(7):
+            hx = x0 - 60 + k * 120 + lane * 40 + rng.uniform(-20, 20) + (roll * (0.2 + 0.15 * lane)) % 120
+            hy = y1 - 120 + lane * 26
+            r = 9 + lane * 4
+            for dx in (-r * 1.6, r * 1.6):
+                ink.fill(ellipse(hx + dx, hy, r * 2.2, r * 2.2), "#fff1c8", a=0.35, blur=8)
+                ink.fill(ellipse(hx + dx, hy, r, r), "#fffbe8", a=0.95)
+    ink.c.restore()
+    # back seat and the gift bag between the headrests
+    ink.part(smooth([(-200, 900), (1280, 900), (1280, 1500), (-200, 1500)], corners={0, 1, 2, 3}), "#4a4450", k=0.6, shade=0.06,
+             line_color=LINE_BG)
+    ink.part(poly([(470, 860), (650, 860), (672, 1080), (448, 1080)]), "#b8323b", k=0.7, shade=0.1, hi=0.05)
+    ink.fill(poly([(470, 900), (650, 900), (654, 930), (466, 930)]), "#e8c04a")
+    for sg in (-1, 1):
+        ink.line(smooth([(560 + sg * 50, 862), (560 + sg * 40, 800), (560 + sg * 10, 790)], closed=False), 0.6, "#e8c04a")
+    for k in range(5):
+        ink.part(poly([(500 + k * 26, 860), (512 + k * 26, 800 - 12 * (k % 2)), (524 + k * 26, 860)]), "#f2ece0", k=0.4,
+                 shade=0.05)                                                                       # tissue paper
+    # headrests behind each of them
+    for hx in (330, 850):
+        ink.part(rrect(hx - 120, 720, hx + 120, 900, 50), "#57505e", k=0.7, shade=0.08, hi=0.04, line_color=LINE_BG)
+        ink.part(poly([(hx - 20, 900), (hx - 10, 900), (hx - 10, 960), (hx - 20, 960)]), "#8a8a92", k=0.3, shade=0.1)
+        ink.part(poly([(hx + 10, 900), (hx + 20, 900), (hx + 20, 960), (hx + 10, 960)]), "#8a8a92", k=0.3, shade=0.1)
+        ink.part(smooth([(hx - 200, 940), (hx + 200, 940), (hx + 220, 1700), (hx - 220, 1700)], corners={2, 3}), "#4f4956",
+                 k=0.7, shade=0.08, line_color=LINE_BG)                                            # seat backs
+
+
+def car_front(ink, t=0.0):
+    """Front layer: the dashboard, the steering wheel in front of the chad, the rear-view mirror with a pine tree
+    air freshener, the A-pillars and the windshield's sheen we look through."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    # steering wheel (behind the dash top edge) in front of the chad
+    wx, wy = 860, DASH - 40
+    ink.part(minus(ellipse(wx, wy, 220, 150), ellipse(wx, wy, 186, 120)), "#1c1a20", k=0.9, shade=0.1, hi=0.06)
+    ink.part(poly([(wx - 190, wy + 10), (wx + 190, wy + 10), (wx + 60, wy + 60), (wx - 60, wy + 60)]), "#1c1a20", k=0.6, shade=0.1)
+    ink.part(ellipse(wx, wy + 40, 60, 40), "#24222a", k=0.6, shade=0.1, hi=0.06)
+    # the dash
+    ink.part(smooth([(-400, DASH + 40), (200, DASH - 10), (880, DASH - 10), (1480, DASH + 40), (1480, 2400), (-400, 2400)],
+                    corners={4, 5}), "#26232b", k=0.9, shade=0.06, hi=0.05)
+    ink.fill(rrect(420, DASH + 40, 660, DASH + 130, 10), "#0d1424")                                  # the screen
+    ink.fill(rrect(430, DASH + 50, 650, DASH + 120, 6), "#3a8ad0", a=0.55)
+    for sg in (-1, 1):
+        ink.part(rrect(540 + sg * 200 - 40, DASH + 60, 540 + sg * 200 + 40, DASH + 110, 8), "#1a1820", k=0.5, shade=0.1)  # vents
+    # windshield frame: A-pillars and the header, mirror and air freshener
+    for sg, xx in ((-1, -60), (1, 1140)):
+        ink.part(poly([(xx - 70, -400), (xx + 70, -400), (xx + 70 - sg * 120, DASH + 60), (xx - 70 - sg * 120, DASH + 60)]),
+                 "#1a1820", k=0.8, shade=0.06)
+    ink.part(poly([(-400, -400), (1480, -400), (1480, 300), (-400, 300)]), "#1a1820", k=0.8, shade=0.04)
+    sw = 6 * math.sin(t * 2.4)
+    ink.part(rrect(440, 300, 640, 360, 20), "#2a2830", k=0.7, shade=0.1, hi=0.08)
+    ink.line(poly([(540, 360), (540 + sw * 0.3, 430)], closed=False), 0.4, "#d8d0b0")
+    ink.part(poly([(540 + sw, 430), (580 + sw, 520), (556 + sw, 515), (586 + sw, 590), (494 + sw, 590), (524 + sw, 515),
+                   (500 + sw, 520)]), "#2f8a4e", k=0.6, shade=0.1)
+    # glass sheen
+    for k in range(3):
+        ink.fill(poly([(-200 + k * 520, 300), (-80 + k * 520, 300), (240 + k * 520, DASH), (120 + k * 520, DASH)]), "#ffffff",
+                 a=0.035)
+
+
+def car_light(ink, t=0.0, red=1.0, dash=1.0):
+    """Brake lights from the jam ahead (the camera side) wash them red; the dash screen glows blue from below."""
+    full = poly([(-400, -400), (1480, -400), (1480, 2400), (-400, 2400)])
+    ink.fill(full, "#ffffff", shader=radial(540, 1500, 1200, [("#ff2a2a", 0.55 * red), ("#ff2a2a", 0.16 * red),
+                                                               ("#ff2a2a", 0.0)], [0.0, 0.6, 1.0]), mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#ffffff", shader=radial(540, DASH + 80, 520, [("#7ab8ff", 0.16 * dash), ("#7ab8ff", 0.0)]),
+             mode=skia.BlendMode.kScreen)
+    ink.fill(full, "#000000", shader=radial(560, 1000, 1150, [("#000000", 0.0), ("#05040a", 0.8)], [0.25, 1.0]))
+    ink.fill(full, "#ffffff", shader=lin(0, 0, 1080, 0, ["#ffd6d0", "#f4e8ec", "#d8d8f4"], [0.0, 0.5, 1.0]),
+             mode=skia.BlendMode.kMultiply)
