@@ -21,3 +21,9 @@ You and your best friend share one glowing, overworked brain cell. Their heads a
 
 ## Left to do
 See the status block at the end of this file.
+
+## Status, Dec 22 2026, 8:20 pm MT (usage limit hit)
+- Done: episode 1 (28.9 s, -14.2 LUFS, no steady tones, every word heard, frame sheet looked at), queued for Dec 23 12:30 ET.
+- Held: Airport Gravy, Grandma's Tinsel. Jingle Bells was never finished.
+- `ops/make.md` starts with a STOP block, so the daily run makes nothing.
+- Next: 1) episode 2 on this kit; 2) rewrite `ops/make.md` and `ops/director.md` around this file and remove the STOP block; 3) log plays, shares and watch seconds for each episode.
