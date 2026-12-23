@@ -1438,5 +1438,21 @@
     "posted_at": null,
     "permalink": null,
     "error": "held Dec 22 2026: Austin in chat, \"what you're doing rn isn't working\"; format retired in the rebuild"
+  },
+  {
+    "id": "2026-12-23-one-brain-cell-1",
+    "title": "One Brain Cell: the custody schedule",
+    "format": "One Brain Cell (braincell.py ep1)",
+    "video": "videos/2026-12-23_One_Brain_Cell.mp4",
+    "caption": "You two share one brain cell. Comment who has it right now. #bestfriends #friendship #animation",
+    "trial": null,
+    "slot": "2026-12-23T12:30:00-05:00",
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null
   }
 ]
