@@ -2,7 +2,11 @@
 
 Last updated 2026-10-25 evening by Claude Code on Austin's laptop (first 3D video, Blender pipeline). Read this and RULES.md before doing anything.
 
-## Read first (Dec 1 2026 rethink)
+## Read first (Dec 23 2026 rebuild)
+
+The account was rebuilt from research on Dec 22 and 23. It now runs one series, **One Brain Cell** (`pipeline/braincell*.py`): two best friends with glass heads share one glowing brain cell. Start with `ops/make.md` and `research_notes/2026-12-22_Rebuild/0_READ_FIRST.md`. They override everything below about looks, formats, the chad and cadence; the sections on connections, posting and file names still hold. `ops/director.md` is archived.
+
+## Old: Dec 1 2026 rethink
 
 Austin asked for a full rethink ("become a director and not a prompter"; fewer posts a day is fine). Every make run now starts from `ops/director.md`. It covers:
 - picking the idea by a score

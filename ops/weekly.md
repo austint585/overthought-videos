@@ -1,3 +1,7 @@
+# Weekly plan: rebuilt Dec 23 2026
+
+**The account now runs one series, One Brain Cell. Follow `ops/make.md` and `research_notes/2026-12-22_Rebuild/0_READ_FIRST.md`.** On Saturdays: write `reports/weekly/<ET date>.md` with plays, shares per 100 plays and average watch seconds per episode, say plainly whether the stop rule is close, and add up to seven new situations (one line each, tied to that week's dates) to the list in `ops/make.md`. No scripts, no renders, no queue changes. No em dashes. Everything below is the old plan format, kept for reference only.
+
 # Weekly plan (cloud routine, Saturday mornings)
 
 **The look is the 2D cut-out kit only, since Dec 5** (Austin, Dec 5: "you posted a 3d animation when i thought the 2d one was better"). No figurines, no MakeHuman, no low-poly, no Blender. The old Oct 26 "3D only" rule is gone. Your job here is the report and the plan; Austin's laptop renders the episodes (`pipeline/toon_episode.py`) and queues them.
