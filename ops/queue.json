@@ -1422,5 +1422,21 @@
     "permalink": null,
     "error": null,
     "media_id": null
+  },
+  {
+    "id": "2026-12-23-chad-tinsel",
+    "title": "Saw It On A Reel: Grandma's Tinsel",
+    "format": "2D cartoon (toon_episode.py toon_tinsel)",
+    "video": "videos/2026-12-23_Grandmas_Tinsel.mp4",
+    "caption": "The first tinsel was real silver, and for decades a lot of it was lead. US makers quit lead tinsel in 1972. Send this to whoever just opened grandma's decoration box. #christmas #tinsel #funfacts",
+    "trial": null,
+    "slot": "2026-12-23T20:30:00-05:00",
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026)",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null
   }
 ]
