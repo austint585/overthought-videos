@@ -1414,13 +1414,13 @@
     "caption": "Gravy over 3.4 ounces can't go in your carry-on, but pie can. Send this to whoever's flying home with food. #christmas #airport #travel",
     "slot": "2026-12-19T20:30:00-05:00",
     "trial": null,
-    "status": "ready",
+    "status": "held",
     "approved": "standing approval (Oct 26 2026)",
     "qa": "passed",
     "watched": "passed",
     "posted_at": null,
     "permalink": null,
-    "error": null,
+    "error": "held Dec 22 2026: Austin in chat, \"what you're doing rn isn't working\"; format retired in the rebuild",
     "media_id": null
   },
   {
@@ -1431,12 +1431,12 @@
     "caption": "The first tinsel was real silver, and for decades a lot of it was lead. US makers quit lead tinsel in 1972. Send this to whoever just opened grandma's decoration box. #christmas #tinsel #funfacts",
     "trial": null,
     "slot": "2026-12-23T20:30:00-05:00",
-    "status": "ready",
+    "status": "held",
     "approved": "standing approval (Oct 26 2026)",
     "qa": "passed",
     "watched": "passed",
     "posted_at": null,
     "permalink": null,
-    "error": null
+    "error": "held Dec 22 2026: Austin in chat, \"what you're doing rn isn't working\"; format retired in the rebuild"
   }
 ]
