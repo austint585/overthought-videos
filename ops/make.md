@@ -31,8 +31,8 @@ Judge each episode at 7 days, the series on the median of its first 10. If the m
 | # | Episode | Posted (ET) | Plays | Shares per 100 | Avg watch (s) | Length (s) |
 |---|---|---|---|---|---|---|
 | 1 | The custody schedule | Dec 23 11:20 | | | | 28.9 |
-| 2 | The investigation ("haha") | | | | | 35.2 |
-| 3 | No gifts this year | | | | | 27.5 |
+| 2 | The investigation ("haha") | Dec 23 20:30 slot | | | | 35.2 |
+| 3 | No gifts this year | Dec 24 12:30 slot | | | | 27.5 |
 
 ## Situations not used yet
 - New Year's Eve and Jan 1, 9 a.m.: resolutions the cell made while you slept (post Dec 31 and Jan 1)

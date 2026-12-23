@@ -1455,5 +1455,37 @@
     "permalink": "https://www.instagram.com/reel/DhTC0puvGli/",
     "error": null,
     "media_id": "18083193344439525"
+  },
+  {
+    "id": "2026-12-23-one-brain-cell-2",
+    "title": "One Brain Cell: the investigation",
+    "format": "One Brain Cell (braincell.py ep2)",
+    "video": "videos/2026-12-23_The_Haha_Investigation.mp4",
+    "caption": "Two friends, one brain cell, one text that says haha. What's the smallest text you two ever investigated? #bestfriends #crush #animation",
+    "trial": null,
+    "slot": "2026-12-23T20:30:00-05:00",
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026); Austin in chat Dec 23: start posting",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null
+  },
+  {
+    "id": "2026-12-24-one-brain-cell-3",
+    "title": "One Brain Cell: no gifts this year",
+    "format": "One Brain Cell (braincell.py ep3)",
+    "video": "videos/2026-12-24_No_Gifts_This_Year.mp4",
+    "caption": "You both said no gifts. You were both lying. What did you end up getting them? #christmas #bestfriends #animation",
+    "trial": null,
+    "slot": "2026-12-24T12:30:00-05:00",
+    "status": "ready",
+    "approved": "standing approval (Oct 26 2026); Austin in chat Dec 23: start posting",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null
   }
 ]
