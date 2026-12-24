@@ -208,6 +208,19 @@ def pal(c, who, x, y, s=1.0, t=0.0, on=1.0, has=False, look=(0, 0), mouth="flat"
     if "santa" in wear:
         c.drawPath(smooth([(-84, top + 6), (-50, top - 70), (30, top - 104), (112, top - 40), (66, top - 46), (84, top + 6)], corners={0, 3, 5}), P("#e5383b"))
         c.drawPath(rrect(-96, top - 6, 96, top + 26, 16), P("#ffffff")); c.drawCircle(114, top - 34, 20, P("#ffffff"))
+    if "cap" in wear:                                                          # a shower cap
+        c.drawPath(smooth([(-122, top + 20), (-140, top - 36), (-84, top - 92), (0, top - 108), (84, top - 92), (140, top - 36), (122, top + 20)], corners={0, 6}), P("#ff9ec4"))
+        for k in range(7): c.drawCircle(-84 + k * 28, top - 44 + 22 * (k % 2) - 14 * (k in (2, 4)), 9, P("#ffffff", .85))
+        for k in range(9): c.drawCircle(-124 + k * 31, top + 20, 16, P("#ffd0e2"))
+    if "night" in wear:                                                        # a sleeping cap
+        c.drawPath(smooth([(-92, top + 14), (-60, top - 62), (20, top - 98), (150, top - 10), (74, top - 34), (92, top + 14)], corners={0, 3, 5}), P("#5b6ee0"))
+        c.drawPath(rrect(-102, top, 102, top + 32, 16), P("#dfe7ff")); c.drawCircle(152, top + 4, 19, P("#dfe7ff"))
+    if "bun" in wear:                                                          # somebody's aunt, somebody's grandma
+        h_ = "#e9e6f2" if "grey" in wear else "#6b3a2a"
+        c.drawCircle(0, top - 50, 46, P(h_)); c.drawPath(smooth([(-132, top + 66), (-104, top + 4), (0, top - 24), (104, top + 4), (132, top + 66), (0, top + 26)], corners={0, 4}), P(h_))
+    if "specs" in wear:
+        for sg in (-1, 1): c.drawCircle(sg * 50, hy + 30, 45, P("#3a2140", sw=8))
+        c.drawLine(-7, hy + 24, 7, hy + 24, P("#3a2140", sw=8))
     if "phones" in wear:
         q = skia.Path(); q.addArc(skia.Rect(-R - 14, hy - R - 20, R + 14, hy + R), 188, 164); c.drawPath(q, P("#2b2740", sw=20))
         for sg in (-1, 1): c.drawPath(rrect(sg * (R + 6) - 24, hy - 26, sg * (R + 6) + 24, hy + 66, 20), P("#ff4b4b"))

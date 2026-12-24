@@ -690,12 +690,308 @@ def ep3_12(c, t, L, lines, end):
     pact(c, t - end, 1.02 + .3 * (1 - ease(ramp(t, L["s0"], .5))))
 
 
+# ================================================================ episode 4: on my way
+def dial(c, x, y, r, h, m, rim="#c9a24a"):
+    c.drawCircle(x, y, r, P("#fff7ea")); c.drawCircle(x, y, r, P(rim, sw=r * .15))
+    for k in range(12): a = k / 12 * TAU; c.drawCircle(x + r * .78 * math.sin(a), y - r * .78 * math.cos(a), r * .05, P("#3a2a55"))
+    for a, q, w in (((h + m / 60) / 12 * TAU, .45, .12), (m / 60 * TAU, .68, .08)): c.drawLine(x, y, x + r * q * math.sin(a), y - r * q * math.cos(a), P("#241a3d", sw=r * w))
+
+def chip(c, s, x, y, u, size=62, color=GLOW):
+    if u <= 0: return
+    w = fonts("Bricolage-800", size).measureText(s); k = back(u)
+    c.save(); c.translate(x, y); c.scale(k, k); c.drawPath(rrect(-w / 2 - 38, -size * 1.0, w / 2 + 38, size * .68, 24), P("#12101f", .94)); text(c, s, 0, size * .2, size, color); c.restore()
+
+def shower(c, t, z, cx=540, cy=880, sent=1.0, phone_up=1.0):
+    """The friend, cap on, water running, phone in hand."""
+    c.save(); cam(c, cx, cy, z, 0, t)
+    c.drawRect(skia.Rect(-600, -600, 1700, 2600), P("#8fd3de"))
+    for j in range(-4, 16):
+        for k in range(-3, 10): c.drawPath(rrect(k * 130 + 5, j * 130 + 5, k * 130 + 125, j * 130 + 125, 8), P("#b7e8ee" if (j + k) % 5 else "#a2dce5"))
+    c.drawRect(skia.Rect(-600, 1400, 1700, 2600), P("#5b8fa8"))
+    c.drawPath(rrect(-200, 505, 1300, 525, 8), P("#dfe6f2"))                       # rod and a pulled-back curtain
+    for k in range(5): c.drawPath(rrect(-70 + k * 46, 515, -16 + k * 46, 1330, 24), P("#ff7fa8" if k % 2 else "#ff96b8"))
+    c.drawLine(905, 640, 905, 1000, P("#d5dce8", sw=16)); c.drawLine(905, 640, 700, 600, P("#d5dce8", sw=16)); c.drawPath(poly([(630, 612), (770, 612), (735, 575), (665, 575)]), P("#eef2f8"))
+    sp = pal(c, "pal", 560, FLOOR, S, t, on=1, has=True, wear=("cap",), look=(-.7, .5), mouth="grin", aL=(-165, -215 + 5 * math.sin(t * 19)), aR=(150, -190 + 26 * math.sin(t * 6)), hold=(-1, a_phone()), tilt=3 * math.sin(t * 3), cellkw=dict(mood="happy", look=(-.5, .5)))
+    rng = np.random.default_rng(2)
+    for k in range(46):
+        x, y0, v = rng.uniform(560, 850), rng.uniform(0, 640), rng.uniform(1100, 1500); y = 620 + (y0 + v * t) % 560
+        c.drawLine(x, y, x + 1, y + 42, P("#eafcff", .75, sw=6))
+    c.drawPath(rrect(170, 1130, 960, 1390, 70), P("#ffffff", shader=lin(0, 1130, 0, 1390, ["#ffffff", "#c9d6e6"]))); c.drawPath(rrect(140, 1112, 990, 1164, 26), P("#ffffff"))
+    for k in range(24): c.drawCircle(190 + k * 33, 1112 + 13 * math.sin(k * 2.1 + t), 24 + 9 * math.sin(k * 1.7), P("#f3fbff", .96))
+    m = c.getTotalMatrix(); q = m.mapPoints([skia.Point(380, 985)])[0]
+    light_map(c, (.56, .60, .74), [(*sp, 760 * z, "#ffe2a0", .85), (q.x(), q.y(), 320 * z, "#cfe4ff", .5)]); glow(c, *m_inv(m, sp), 290, GLOW, .28); c.restore()
+
+def ep4_1(c, t, L, lines, end):
+    u = ramp(t, 0, L["s1"]); shower(c, t, lerp(1.42, 1.5, u), 545, 800)
+    phone_msg(c, "on my way", 540, 580, 1.0, size=96)
+def ep4_2(c, t, L, lines, end):
+    s_ = at(L, "shower"); shower(c, t, lerp(1.5, 1.0, back(ramp(t, L["s0"], .5), 1.1)) + .04 * back(ramp(t, s_, .3)), 545, lerp(800, 880, ease(ramp(t, L["s0"], .5))))
+
+def bedroom(c, t, z, cx, cy, mouth="flat"):
+    """You, in bed, not on your way anywhere."""
+    c.save(); cam(c, cx, cy, z, 0, t); stage(c, "#1a2450", "#33407c", floor=1420)
+    c.drawPath(rrect(70, 470, 330, 760, 10), P("#0e1534")); c.drawCircle(245, 570, 40, P("#ffeec2")); c.drawRect(skia.Rect(194, 470, 206, 760), P("#51629f")); c.drawPath(rrect(70, 470, 330, 760, 10), P("#51629f", sw=14))
+    dial(c, 890, 590, 84, 7, 52)
+    c.drawPath(rrect(110, 800, 970, 1500, 60), P("#7a4a36")); c.drawPath(rrect(200, 880, 880, 1240, 90), P("#f1f3ff"))
+    sp = pal(c, "you", 540, FLOOR + 40, S, t, on=0, wear=("night",), legs=False, look=(.4, .7), mouth=mouth, lid=.4, aL=(-120, -150), aR=(96, -215 + 4 * math.sin(t * 23)), hold=(1, a_phone()))
+    c.drawPath(smooth([(60, 1190), (300, 1160), (540, 1176), (800, 1156), (1020, 1190), (1050, 1700), (30, 1700)], corners={0, 4, 5, 6}), P("#4f63d2"))
+    c.drawPath(smooth([(60, 1190), (300, 1160), (540, 1176), (800, 1156), (1020, 1190), (1020, 1246), (540, 1236), (60, 1246)], corners={0, 4, 5, 7}), P("#dfe5ff"))
+    for k in range(4): c.drawCircle(170 + k * 245, 1370 + 40 * (k % 2), 34, P("#7f90ee"))
+    q = c.getTotalMatrix().mapPoints([skia.Point(650, 1050)])[0]
+    light_map(c, (.36, .37, .58), [(q.x(), q.y(), 600 * z, "#b9d4ff", .95), (890, 590, 380, "#ffe2a0", .3)]); glow(c, 650, 1030, 180, "#a8c8ff", .4); c.restore()
+
+def ep4_3(c, t, L, lines, end):
+    s_ = at(L, "same"); bedroom(c, t, 1.5, 560, 815, "smile" if t > s_ else "flat")
+    phone_msg(c, "same", 610, 470, ramp(t, s_ - .05, .22), mine=True, size=110, sub="Delivered")
+def ep4_4(c, t, L, lines, end):
+    u = ramp(t, L["s0"], .5); bedroom(c, t, lerp(1.5, 1.0, back(u, 1.1)), lerp(560, 540, u), lerp(815, 900, u), "smile")
+
+def close_cell(c, t, bg=("#4b3a92", "#241b52", "#120d2c")):
+    c.drawRect(skia.Rect(-100, -100, 1200, 2100), P("#ffffff", shader=radial(540, 840, 1000, [(bg[0], 1), (bg[1], 1), (bg[2], 1)], [0, .55, 1]))); glow(c, 540, 860, 720, GLOW, .38)
+
+def ep4_5(c, t, L, lines, end):
+    k_ = at(L, "can't"); u = ramp(t, L["s0"], L["s1"] - L["s0"])
+    c.save(); cam(c, 540, 860, lerp(1.0, 1.08, ease(u)), 0, t); close_cell(c, t)
+    spin = 9 * max(0, t - k_); q = back(ramp(t, k_ - .15, .3))
+    cell(c, 430, 960 + 8 * math.sin(t * 3), 4.1, t, mood="tired" if t < k_ else "shock", look=(.9, -.1))
+    if q > 0:
+        c.save(); c.translate(845, 700); c.rotate(12 + 5 * math.sin(t * 20)); c.scale(q, q); dial(c, 0, 0, 165, 7 + spin, (spin * 60) % 60)
+        for sg in (-1, 1): c.drawCircle(sg * 82, -178, 46, P("#e5383b"))
+        c.restore()
+    c.restore()
+
+def ep4_6(c, t, L, lines, end):
+    f = at(L, "five"); th = L["s0"] + .15
+    c.save(); cam(c, 540, 860, 1.02 + .05 * back(ramp(t, f, .3)), 0, t); office(c, t)
+    def d(c):
+        text(c, "GETTING READY", 0, -170, 76, "#17131f")
+        rows = (("shower", "1 min"), ("hair", "1 min"), ("clothes", "1 min"), ("shoes", "2 min"))
+        for k, (a, b) in enumerate(rows):
+            if t > th + k * (f - .2 - th) / 4: text(c, a, -330, -82 + k * 72, 58, "#4a4660", align="l"); text(c, b, 330, -82 + k * 72, 58, "#1a9d5a", align="r")
+        if t > f - .08: c.save(); c.translate(0, 222); c.rotate(-3); text(c, "5 MINUTES", 0, 18, 92, "#e5383b"); c.restore()
+    card(c, 540, 580, 800, 580, -1, d)
+    cell(c, 540, 1130 + 6 * math.sin(t * 3), 2.9, t, mood="happy", look=(.2, -.9))
+    light_map(c, (.42, .41, .54), [(540, 1150, 720, "#ffe2a0", .85), (540, 580, 900, "#ffeccb", .55)]); glow(c, 540, 1150, 380, GLOW, .25); c.restore()
+
+def ep4_7(c, t, L, lines, end):
+    u = ramp(t, L["s0"], L["s1"] - L["s0"]); m_ = at(L, "met")
+    c.save(); cam(c, 540, 900, lerp(1.0, 1.1, ease(u)), 0, t)
+    c.drawRect(skia.Rect(-600, -600, 1700, 2600), P("#ffffff", shader=lin(0, 0, 0, 1300, ["#7cc4f2", "#cdeaf7"]))); c.drawRect(skia.Rect(-600, 1240, 1700, 2600), P("#86c078"))
+    c.drawRect(skia.Rect(90, 560, 990, 1250), P("#c96a4b")); c.drawPath(poly([(50, 570), (1030, 570), (900, 470), (180, 470)]), P("#8a3f30"))
+    for x in (150, 780): c.drawPath(rrect(x, 780, x + 150, 960, 8), P("#ffeebd")); c.drawLine(x + 75, 780, x + 75, 960, P("#8a3f30", sw=9))
+    c.drawPath(rrect(390, 850, 690, 1250, 10), P("#4f6d8c")); c.drawLine(540, 850, 540, 1250, P("#2f4560", sw=8)); dial(c, 540, 700, 86, 10, 45)
+    text(c, "FIRST DAY OF SCHOOL", 540, 545, 48, "#ffffff")
+    c.save(); c.translate(540, 846); c.rotate(-3); c.drawPath(rrect(-190, -46, 190, 40, 8), P("#fffdf6")); text(c, "STARTED AT 8:00", 0, 13, 42, "#e5383b"); c.restore()
+    for w, x, b in (("you", 335, "#4f7cff"), ("pal", 745, "#e5383b")):          # kid size, with backpacks bigger than they are
+        c.drawPath(rrect(x - 102, 1085, x + 102, 1262, 34), P(b))
+    sp = pal(c, "you", 335, FLOOR + 20, .62, t, on=1, has=True, look=(.9, 0), mouth="grin", aL=(-128, -90), aR=(165, -290 + 26 * math.sin(t * 10)), cellkw=dict(mood="happy"))
+    pal(c, "pal", 745, FLOOR + 20, .62, t, on=0, look=(-.9, 0), mouth="grin", aL=(-175, -270 + 26 * math.sin(t * 9 + 1)), aR=(138, -80))
+    light_map(c, (.80, .78, .84), [(*sp, 520, "#ffe2a0", .5)]); glow(c, *m_inv(c.getTotalMatrix(), sp), 170, GLOW, .3); c.restore()
+
+FITS = ["#e5383b", "#4f7cff", "#8fe08a", "#ff9ec4", "#b59bff", "#ffd45e", "#5ce1e6", "#f3efe6"]
+def closet(c, t, L, h, base, piles, y_kw):
+    c.save(); u = ramp(t, L["s0"], L["s1"] - L["s0"]); cam(c, 540, 880, lerp(1.0, 1.07, ease(u)), 0, t); stage(c, "#3b2a5e", "#5d4690", floor=FLOOR)
+    c.drawPath(rrect(50, 560, 350, FLOOR, 12), P("#7a4a36")); c.drawRect(skia.Rect(72, 584, 328, FLOOR - 10), P("#2c1a24")); c.drawLine(72, 640, 328, 640, P("#cfd4e6", sw=9))
+    for k in range(max(0, 5 - piles // 5)): c.drawPath(rrect(88 + k * 48, 650, 128 + k * 48, 900, 12), P(FITS[k]))
+    dial(c, 880, 640, 92, h, 0)
+    sp = pal(c, "you", 560, FLOOR, S, t, base=base, **y_kw)
+    rng = np.random.default_rng(14)
+    for k in range(piles):                                                         # the reject pile
+        x = 560 + rng.normal(0, 270); lift = 150 * math.exp(-((x - 560) / 260) ** 2) * min(1, piles / 26); y = FLOOR + 70 - rng.uniform(0, 1) * lift; w = rng.uniform(70, 120)
+        c.save(); c.translate(x, y); c.rotate(rng.uniform(-40, 40)); c.drawPath(smooth([(-w, 0), (-w * .5, -38), (w * .3, -30), (w, -6), (w * .6, 34), (-w * .4, 30)]), P(FITS[k % 8])); c.drawPath(smooth([(-w * .5, -10), (0, 4), (w * .5, -8)], closed=False) if False else rrect(-w * .4, -6, w * .4, 0, 3), P("#000000", .14)); c.restore()
+    light_map(c, (.44, .40, .60), [(*sp, 760, "#ffe2a0", .92), (880, 640, 420, "#ffe2a0", .35)]); glow(c, *m_inv(c.getTotalMatrix(), sp), 290, GLOW, .28); c.restore()
+
+def ep4_8(c, t, L, lines, end):
+    n = int((t - L["s0"]) / .26); q = ((t - L["s0"]) % .26) / .26
+    closet(c, t, L, 8, FITS[n % 8] if n else None, 4 + 3 * n, dict(on=1, has=True, look=(0, .8), mouth=("o", "flat", "frown")[n % 3], wear=((), ("santa",), ("party",), ("sleuth",))[n % 4], sq=.10 * (1 - q), aL=(-165, -210 + 60 * q), aR=(165, -150 - 60 * q), cellkw=dict(mood="shock")))
+    chip(c, f"outfit {n + 1}", 540, 420, 1.0)
+def ep4_9(c, t, L, lines, end):
+    f = at(L, "first"); closet(c, t, L, 9, None, 38, dict(on=1, has=True, look=(0, .7) if t < f else (0, 0), mouth="flat", lid=.35, aL=(-128, -90), aR=(128, -90) if t < f else (150, -270), cellkw=dict(mood="done")))
+    chip(c, "outfit 1", 540, 420, ramp(t, f - .05, .2))
+
+def outside(c, t, z, cx, cy, kw):
+    c.save(); cam(c, cx, cy, z, 0, t)
+    c.drawRect(skia.Rect(-600, -600, 1700, 2600), P("#ffffff", shader=lin(0, 0, 0, 1300, ["#0b1230", "#2a3a76"]))); c.drawRect(skia.Rect(-600, 1240, 1700, 2600), P("#a9b7dc"))
+    c.drawRect(skia.Rect(520, 640, 1300, 1260), P("#3f8f86")); c.drawPath(poly([(460, 660), (1360, 660), (1200, 440), (640, 440)]), P("#274f57")); c.drawPath(rrect(470, 640, 1360, 672, 12), P("#eef3ff"))
+    c.drawPath(rrect(640, 860, 840, 1256, 12), P("#ffb84d")); c.drawCircle(810, 1070, 12, P("#7a4a1a")); c.drawPath(rrect(610, 1244, 880, 1276, 8), P("#dfe5f5"))
+    c.drawPath(rrect(900, 800, 1060, 980, 8), P("#bfeef2")); c.drawPath(rrect(900, 800, 1060, 980, 8), P("#eef3ff", sw=12))          # the bathroom, still steaming
+    for k in range(4): u = (t * .5 + k / 4) % 1; c.drawCircle(980 + 30 * math.sin(k * 2 + t), 790 - 190 * u, 26 + 34 * u, P("#e8f6ff", .5 * (1 - u)))
+    sp = pal(c, "you", 330, FLOOR + 10, S, t, on=1, has=True, **kw)
+    m = c.getTotalMatrix(); q = m.mapPoints([skia.Point(980, 890)])[0]; d = m.mapPoints([skia.Point(740, 850)])[0]
+    light_map(c, (.38, .40, .62), [(*sp, 700 * z, "#ffe2a0", .95), (q.x(), q.y(), 380 * z, "#c9f4ff", .9), (d.x(), d.y(), 420 * z, "#ffd9a0", .7)]); glow(c, *m_inv(m, sp), 290, GLOW, .3)
+    rng = np.random.default_rng(4)
+    for k in range(60): c.drawCircle(rng.uniform(-80, 1160) + 18 * math.sin(t + k), (rng.uniform(0, 1500) + rng.uniform(70, 150) * t) % 1500, rng.uniform(2.5, 6), P("#ffffff", .8))
+    c.restore()
+
+def ep4_10(c, t, L, lines, end):
+    f = at(L, "finally"); outside(c, t, 1.0 + .06 * ramp(t, L["s0"], 2.4), 540, 890, dict(look=(.9, -.1), mouth="grin", brow=.5, aL=(-128, -90), aR=(165, -300 + 20 * math.sin(t * 9)), sq=.06 * kick(t, f), cellkw=dict(mood="tired")))
+    chip(c, "10:00 PM", 540, 370, ramp(t, L["s0"] + .05, .22))
+def ep4_11(c, t, L, lines, end):
+    h = at(L, "here"); outside(c, t, 1.32, 430, 830, dict(look=(.3, .8), mouth="smile", aL=(-60, -190), aR=(90, -200), hold=(1, a_phone()), cellkw=dict(mood="done")))
+    phone_msg(c, "I'm here", 610, 400, ramp(t, h - .25, .22), mine=True, size=110, sub="Delivered")
+def ep4_12(c, t, L, lines, end):
+    m_ = at(L, "on"); shower(c, t - end, 1.42 + .04 * (1 - ease(ramp(t, L["s0"], .8))), 545, 800); phone_msg(c, "on my way", 540, 580, ramp(t, m_ - .05, .22), size=96)
+
+
+# ================================================================ episode 5: two dinners
+def houses(c, t, who, y_kw=None, p_kw=None, z=(540, 900, 1.0), t_hop=None, to=None, mid=None, after=None, night=0.0):
+    """Two houses side by side with the fronts off, one friend at each dinner, and the snow between them."""
+    c.save(); cam(c, *z, 0, t)
+    c.drawRect(skia.Rect(-600, -600, 1700, 2600), P("#ffffff", shader=lin(0, 0, 0, 1330, ["#3d5fa8", "#a9c6ea"]))); c.drawRect(skia.Rect(-600, 1330, 1700, 2600), P("#eef4ff"))
+    A, B, spots = (262, 1330), (818, 1330), {}
+    dome = {"you": (A[0], A[1] - 508 * .94), "pal": (B[0], B[1] - 463 * .94)}
+    air = hop(t, t_hop, dome[who], dome[to], .5, 90) if t_hop else None
+    owner = None if air else (to if t_hop and t > t_hop + .5 else who)
+    for w, (x, y), wall, wall2, roof, kw in (("you", A, "#b8475a", "#8f3247", "#6b2436", y_kw), ("pal", B, "#3f9a78", "#2c7560", "#1f5548", p_kw)):
+        c.drawPath(poly([(x - 272, 690), (x + 272, 690), (x, 520)]), P(roof)); c.drawPath(poly([(x - 272, 690), (x, 520), (x + 272, 690), (x + 250, 655), (x, 498), (x - 250, 655)]), P("#ffffff"))
+        c.drawRect(skia.Rect(x - 236, 690, x + 236, 1335), P(roof)); c.drawRect(skia.Rect(x - 222, 700, x + 222, 1322), P("#ffffff", shader=lin(0, 700, 0, 1322, [wall, wall2])))
+        q = skia.Path(); q.moveTo(x - 222, 712); q.quadTo(x, 790, x + 222, 712); c.drawPath(q, P("#2f8f5b", sw=13))
+        for k in range(7): v = (k + .5) / 7; c.drawCircle(x - 222 + 444 * v, 712 + 156 * v * (1 - v) + 8, 9, P(["#ffd45e", "#ff5d6c", "#6fd3ff"][k % 3], 1 if (int(t * 3) + k) % 3 else .5))
+        c.save(); c.clipRect(skia.Rect(x - 222, 640, x + 222, 1322))
+        on = owner == w
+        d = dict(on=1.0 if on else 0.0, has=on, legs=False, mouth="smile" if on else "slack", wear=(), look=(.4 if w == "you" else -.4, 0), aL=(-118, -110), aR=(118, -110)); d.update(kw or {})
+        spots[w] = pal(c, w, x, y, .94, t, **d)
+        c.restore()
+        c.drawPath(rrect(x - 214, 1222, x + 214, 1256, 10), P("#fff4e2")); c.drawRect(skia.Rect(x - 204, 1250, x + 204, 1322), P("#e8d3b8"))
+        c.drawOval(skia.Rect(x - 190, 1204, x - 80, 1232), P("#ffffff")); c.drawPath(smooth([(x - 176, 1214), (x - 135, 1172), (x - 94, 1214)], corners={0, 2}), P("#c9803f"))
+        c.drawPath(rrect(x + 118, 1150, x + 142, 1226, 6), P("#fff7e8")); fl = 1 + .15 * math.sin(t * 17 + x); c.drawPath(smooth([(x + 130, 1150 - 40 * fl), (x + 141, 1132), (x + 130, 1146), (x + 119, 1132)], corners={0}), P("#ffb52e"))
+    if mid: mid(c)
+    m = c.getTotalMatrix(); lamp = None
+    if air: q = m.mapPoints([skia.Point(air[0], air[1])])[0]; lamp = (q.x(), q.y())
+    elif owner: lamp = spots[owner]
+    light_map(c, (.50, .50, .66), ([(*lamp, 520 * z[2], "#ffe2a0", .95)] if lamp else []) + [(262, 1140, 300, "#ffc27a", .3), (818, 1140, 300, "#ffc27a", .3)])
+    if lamp: glow(c, *m_inv(m, lamp), 270, GLOW, .32)
+    if air: cell(c, air[0], air[1], 1.1, t, mood="shock", rot=air[2])
+    rng = np.random.default_rng(4)
+    for k in range(60):
+        x, y = rng.uniform(-80, 1160) + 18 * math.sin(t + k), (rng.uniform(0, 1500) + rng.uniform(70, 150) * t) % 1500; r = rng.uniform(2.5, 6)
+        if y < 640 or 488 < x < 592: c.drawCircle(x, y, r, P("#ffffff", .9))
+    if after: after(c)
+    c.restore()
+
+FORK = lambda c, x, y: (c.drawLine(x, y + 30, x, y - 60, P("#e9edf7", sw=9)), [c.drawLine(x + k * 11, y - 60, x + k * 11, y - 92, P("#e9edf7", sw=6)) for k in (-1, 0, 1)])
+def frame5(c, t, z):
+    houses(c, t, "you", dict(look=(.8, 0), mouth="grin", aR=(120, -190 + 20 * math.sin(t * 7)), hold=(1, FORK), cellkw=dict(mood="tired", look=(.8, 0))),
+           dict(look=(-.8, 0), mouth="grin", aL=(-130, -190 + 20 * math.sin(t * 6)), hold=(-1, FORK)), z=(540, 900, z))
+
+def ep5_1(c, t, L, lines, end): frame5(c, t, 1.0 + .05 * ramp(t, 0, L["s1"]))
+def ep5_2(c, t, L, lines, end):
+    o = at(L, "one"); u = ease(ramp(t, L["s0"], o - L["s0"]))
+    houses(c, t, "you", dict(look=(0, -.7), mouth="o" if t > o else "flat", brow=.8 if t > o else 0, cellkw=dict(mood="shock" if t > o else "tired")), dict(look=(-.9, -.1)), z=(lerp(540, 330, u), lerp(900, 890, u), lerp(1.05, 1.6, u) + .1 * back(ramp(t, o, .3))))
+def ep5_3(c, t, L, lines, end):
+    u = ramp(t, L["s0"], L["s1"] - L["s0"]); k_ = at(L, "commute"); c.save(); cam(c, 540, 900, 1.03, 0, t)
+    c.drawRect(skia.Rect(-600, -600, 1700, 2600), P("#ffffff", shader=lin(0, 0, 0, 1250, ["#2d4684", "#8fb0de"]))); off = t * 260
+    for r, (v, y, w, col1) in enumerate(((.25, 900, 260, "#5674ad"), (.6, 1020, 330, "#3c5690"))):
+        for k in range(-1, 7):
+            x = (k * w - off * v) % (w * 7) - w; c.drawRect(skia.Rect(x, y - 60 * (k % 3), x + w * .7, 1260), P(col1)); c.drawPath(poly([(x - 18, y - 60 * (k % 3)), (x + w * .7 + 18, y - 60 * (k % 3)), (x + w * .35, y - 60 * (k % 3) - 90)]), P("#eef4ff"))
+            c.drawRect(skia.Rect(x + w * .25, y + 40, x + w * .42, y + 100), P("#ffd98a"))
+    c.drawRect(skia.Rect(-600, 1240, 1700, 2600), P("#eef4ff")); 
+    for k in range(9): x = (k * 190 - off) % 1500 - 200; c.drawPath(rrect(x, 1330, x + 100, 1346, 8), P("#c5d3ee"))
+    run = t * 11; y = 1085 - 34 * abs(math.sin(run))
+    c.drawOval(skia.Rect(400, 1225, 680, 1262), P("#6f86b8", .5))
+    for sg in (-1, 1): c.drawLine(530 + sg * 30, y + 80, 530 + sg * 30 + 44 * math.sin(run + (sg > 0) * math.pi), 1238, P("#ff93b0", sw=20))
+    light_map(c, (.62, .62, .80), [(540, 1060, 760, "#ffe2a0", .8)]); glow(c, 540, y, 420, GLOW, .34)
+    cell(c, 540, y, 2.5, t, mood="done", look=(1, 0), wear=("hat", "scarf", "case"), rot=5 * math.sin(run))
+    rng = np.random.default_rng(4)
+    for k in range(70): c.drawCircle((rng.uniform(0, 1300) - 420 * t) % 1300 - 100, (rng.uniform(0, 1500) + rng.uniform(120, 220) * t) % 1500, rng.uniform(3, 7), P("#ffffff", .85))
+    c.restore(); chip(c, "3rd trip today", 540, 440, ramp(t, k_ - .05, .22))
+
+def dinner(c, t, L, who, h, main, rel, wall=("#8f3247", "#b8475a"), z=1.03, cx=540, cy=860, after=None, lampat=None, shake=0):
+    """Close at one of the tables. main is the friend, rel a list of (shape, x, base, kw) relatives."""
+    c.save(); cam(c, cx, cy, z, shake, t); stage(c, *wall, floor=1500)
+    q = skia.Path(); q.moveTo(-60, 470); q.quadTo(540, 640, 1140, 470); c.drawPath(q, P("#2f8f5b", sw=22))
+    for k in range(11): v = (k + .5) / 11; c.drawCircle(-60 + 1200 * v, 470 + 340 * v * (1 - v) + 12, 13, P(["#ffd45e", "#ff5d6c", "#6fd3ff"][k % 3], 1 if (int(t * 3) + k) % 3 else .5))
+    if h != 12: dial(c, 540, 700, 80, h, 0)
+    sps = []
+    for w, x, b, kw in rel: pal(c, w, x, 1390, S, t, base=b, on=.7, has=False, bug=False, legs=False, **kw)
+    w, x, kw = main; sp = pal(c, w, x, 1390, S, t, legs=False, **kw)
+    c.drawPath(rrect(-80, 1290, 1160, 1356, 20), P("#fff4e2")); c.drawRect(skia.Rect(-80, 1340, 1160, 2400), P("#e0c8a8"))
+    c.drawOval(skia.Rect(420, 1262, 660, 1312), P("#ffffff")); c.drawPath(smooth([(445, 1285), (470, 1205), (560, 1185), (630, 1225), (640, 1285)], corners={0, 4}), P("#c9803f")); c.drawLine(630, 1225, 672, 1196, P("#e6a868", sw=20)); c.drawCircle(676, 1192, 13, P("#fff4e2"))
+    m = c.getTotalMatrix(); lam = [(540, 560, 900, "#ffd9a0", .5), (540, 1180, 640, "#ffc27a", .4)]
+    if kw.get("has"): lam.append((*sp, 640 * z, "#ffe2a0", .9))
+    light_map(c, (.54, .49, .60), lam)
+    if kw.get("has"): glow(c, *m_inv(m, sp), 280, GLOW, .3)
+    if after: after(c, sp)
+    c.restore()
+
+AUNT, UNC, GRAN = "#b06ce8", "#6d8ae0", "#e58fb0"
+def ep5_4(c, t, L, lines, end):
+    lv = at(L, "loves"); ha = abs(math.sin(t * 11))
+    def after(c, sp):
+        for k in range(8):
+            u = (t * .7 + k / 8) % 1
+            if t > lv - .2: c.save(); c.translate(150 + k * 112, 900 - 420 * u); s = .45 * (1 - u * .5); c.scale(s, s); c.drawPath(smooth([(0, 58), (-66, -6), (-42, -58), (0, -28), (42, -58), (66, -6)], corners={0, 3}), P("#ff5d8f", 1 - u)); c.restore()
+    dinner(c, t, L, "you", 12, ("you", 540, dict(on=1, has=True, look=(math.sin(t * 2), 0), talk=.3 + .6 * abs(math.sin(t * 15)) if t < lv else 0, mouth="grin", brow=.5, aL=(-165, -200), aR=(165, -200 - 40 * math.sin(t * 6)), cellkw=dict(mood="awake", wear=("tie",)))),
+           [("pal", 170, AUNT, dict(wear=("bun", "specs"), look=(.9, 0), mouth="grin", tilt=5 * ha, aL=(-130, -100), aR=(110, -210))), ("pal", 915, UNC, dict(look=(-.9, 0), mouth="grin", tilt=-5 * ha, aL=(-110, -210), aR=(130, -100)))], after=after, z=1.0)
+    chip(c, "12:00", 540, 400, ramp(t, L["s0"] + .05, .2))
+def auntside(c, t, L, on, has, q=1.0, **k):
+    lean = 1.0 * q
+    dinner(c, t, L, "you", 1, ("you", 320, dict(on=on, has=has, look=(.9, 0), **k)), [("pal", lerp(860, 790, q), AUNT, dict(wear=("bun", "specs"), look=(-1, 0), mouth="smile", brow=.8, lean=-lean, aL=(-150, -190), aR=(130, -110)))], z=1.03 + .05 * q)
+def ep5_5(c, t, L, lines, end):
+    j, a = at(L, "leaves", -.05), at(L, "asks"); u = ramp(t, j, .55); gone = t > j
+    auntside(c, t, L, 1 - ramp(t, j, .25), not gone, ease(ramp(t, a - .3, .35)), mouth="smile" if not gone else "slack", flip_lid=max(0, 1 - abs(t - j) / .3), aL=(-128, -110), aR=(128, -110))
+    if gone and u < 1: x, y = lerp(320, 60, u), lerp(800, 330, u) - 160 * math.sin(u * math.pi); glow(c, x, y, 260, GLOW, .5); cell(c, x, y, 1.3, t, mood="done", wear=("hat", "scarf", "case"), rot=-20 * u)
+    chip(c, "1:00", 540, 300, ramp(t, L["s0"] + .05, .2) * (1 if t < a else 0)); bubble(c, "seeing anyone?", 650, 400, ramp(t, at(L, "seeing") - .1, .22), 76, side=-1)
+def ep5_6(c, t, L, lines, end):
+    o = at(L, "too") - .25; fz = L["w"][-1][1] + .1; tt = min(t, fz)
+    dinner(c, tt, L, "you", 1, ("you", 320, dict(on=0, has=False, look=(.6, .1), mouth="grin" if t > o else "slack", aL=(-128, -110), aR=(150, -260) if t > o else (128, -110))), [("pal", 790, AUNT, dict(wear=("bun", "specs"), look=(-1, 0), mouth="flat" if t > fz else "smile", brow=0 if t < fz else 1, lid=.3 if t > fz else None, lean=-1, aL=(-150, -190), aR=(130, -110)))], z=1.08 + .16 * ramp(t, fz, .7), cx=520)
+    bubble(c, "you too", 400, 400, ramp(t, o, .2), 96, side=1, fill=GLOW)
+def ep5_7(c, t, L, lines, end):
+    b = at(L, "bro") - .08; fz = t > b + .3
+    dinner(c, t, L, "pal", 2, ("pal", 770, dict(on=0, has=False, look=(-.7, .1), mouth="grin" if t > b else "slack", tilt=-5 if t > b else 0, aL=(-190, -240) if t > b - .3 else (-138, -110), aR=(138, -110))),
+           [("pal", 300, GRAN, dict(wear=("bun", "grey", "specs"), look=(1, 0), mouth="o" if t > b else "smile", brow=1 if t > b else .2, lid=0 if t > b else .2, aL=(-130, -110), aR=(140, -150)))], wall=("#2c7560", "#3f9a78"), z=1.03 + .1 * back(ramp(t, b, .3)))
+    chip(c, "2:00", 540, 300, ramp(t, L["s0"] + .05, .2) * (1 if t < b else 0)); bubble(c, "thanks bro", 640, 400, ramp(t, b, .2), 96, side=-1, fill=GLOW)
+
+def auto(c, x, y, s, b, t, drv=False):
+    c.save(); c.translate(x, y); c.scale(s, s); c.drawOval(skia.Rect(-250, -8, 250, 34), P("#000000", .3))
+    c.drawPath(smooth([(-240, 0), (-244, -110), (-160, -130), (-96, -250), (90, -254), (176, -130), (240, -104), (240, 0)], corners={0, 7}, t=.32), P(b)); win = smooth([(-128, -132), (-78, -226), (74, -230), (136, -132)], corners={0, 1, 2, 3}, t=.2)
+    c.drawPath(win, P("#26355f")); c.drawPath(rrect(-112, -262, 104, -246, 8), P("#ffffff"))
+    c.drawPath(rrect(-246, -92, -222, -56, 6), P("#ff3b3b"))
+    for q in (-140, 140): c.drawCircle(q, 4, 44, P("#14121f")); c.drawCircle(q, 4, 21, P("#b9c1dc"))
+    c.restore()
+def ep5_8(c, t, L, lines, end):
+    st = at(L, "stuck"); u = ramp(t, L["s0"], L["s1"] - L["s0"]); mv = 60 * ease(ramp(t, L["s0"], st - L["s0"]))
+    c.save(); cam(c, 540, 900, lerp(1.0, 1.1, ease(u)), 0, t); c.drawRect(skia.Rect(-600, -600, 1700, 2600), P("#ffffff", shader=lin(0, 0, 0, 1000, ["#33477f", "#9a9fcf"]))); c.drawRect(skia.Rect(-600, 940, 1700, 2600), P("#4a5478"))
+    c.drawPath(rrect(150, 560, 930, 730, 14), P("#1f7a4d")); c.drawPath(rrect(166, 576, 914, 714, 8), P("#ffffff", sw=6)); text(c, "BEST FRIEND'S HOUSE", 540, 634, 54); text(c, "4 HOURS", 540, 700, 56, GLOW)
+    for x in (260, 820): c.drawLine(x, 730, x, 960, P("#b9c1dc", sw=14))
+    for k in range(5): auto(c, -40 + k * 300 + mv * .5, 1040, .52, ["#5c7bd9", "#d9a441", "#7c5bbf", "#4fa17e", "#c96a4b"][k], t)
+    auto(c, -40 + mv, 1310, 1.02, "#5b8f6a", t); auto(c, 1110 + mv, 1310, 1.02, "#8a6fd0", t); X = 535 + mv
+    auto(c, X, 1310, 1.02, "#d8425f", t); c.save(); c.translate(X, 1310); c.scale(1.02, 1.02); c.clipPath(smooth([(-128, -132), (-78, -226), (74, -230), (136, -132)], corners={0, 1, 2, 3}, t=.2), doAntiAlias=True)
+    cell(c, 0, -172, 1.15, t, mood="done", look=(.8, .1), wear=("hat",)); c.restore()
+    q = c.getTotalMatrix().mapPoints([skia.Point(X, 1135)])[0]; light_map(c, (.50, .50, .68), [(q.x(), q.y(), 520, "#ffe2a0", 1.0), (540, 640, 560, "#ffffff", .5)] + [(x, 1260, 200, "#ff5a5a", .5) for x in (290, 860)]); glow(c, X, 1135, 230, GLOW, .42)
+    rng = np.random.default_rng(4)
+    for k in range(70): c.drawCircle(rng.uniform(-80, 1160) + 18 * math.sin(t + k), (rng.uniform(0, 1500) + rng.uniform(70, 150) * t) % 1500, rng.uniform(2.5, 6), P("#ffffff", .85))
+    c.restore()
+    k = kick(t, st + .1) + kick(t, st + .6); c.save(); c.rotate(0); bubble(c, "honk", 800, 850, ramp(t, st + .1, .15), 52, side=1); bubble(c, "HONK", 230, 880, ramp(t, st + .55, .15), 64, side=-1); c.restore()
+
+def nobody(c, t, z, **k):
+    houses(c, t, None, dict(look=(.3, .7), aR=(60, -200), aL=(-118, -110), hold=(1, a_phone()), **k), dict(look=(-.3, .7), aL=(-70, -200), hold=(-1, a_phone()), **k), z=(540, 900, z))
+def ep5_9(c, t, L, lines, end):
+    h = at(L, "help") - .15; nobody(c, t, 1.04); u = ramp(t, h, .22)
+    phone_msg(c, "help", 300, 440, u, mine=True, size=92); phone_msg(c, "help", 780, 440, u, size=92)
+def ep5_10(c, t, L, lines, end):
+    nobody(c, t, 1.04 + .1 * ramp(t, L["s0"], 1.4), mouth="flat")
+    for x, m in ((300, True), (780, False)):
+        phone_msg(c, "help", x, 440, 1, mine=m, size=92)
+    text(c, "Read 3:14 PM", 540, 560, 44, "#ffffff", font="Inter-700")
+def ep5_11(c, t, L, lines, end):
+    s_ = at(L, "send"); pr = ramp(t, s_, .12) * (1 - .6 * ramp(t, s_ + .14, .2)); c.save(); cam(c, 540, 860, 1.0 + .05 * ramp(t, L["s0"], 1.6), 0, t); close_cell(c, t, ("#2f6ad8", "#1b2f78", "#0d1438"))
+    c.save(); c.translate(540, 1180 + 26 * pr); c.drawOval(skia.Rect(-250, -40, 250, 190), P("#0f1f5a")); c.drawOval(skia.Rect(-250, -90 + 40 * pr, 250, 140), P("#3478ff")); text(c, "SEND", 0, 60 + 16 * pr, 110); c.restore()
+    cell(c, 540, 830 + 60 * pr - 90 * (1 - ramp(t, L["s0"], s_ - L["s0"])), 3.6, t, mood="shock" if t < s_ + .1 else "happy", look=(0, .9), squash=.12 * pr); c.restore()
+def ep5_12(c, t, L, lines, end):
+    if t > end - .62: frame5(c, t - end, 1.0 + .2 * (1 - ease(ramp(t, end - .62, .45)))); return
+    h = at(L, "have") - .5
+    houses(c, t, "you", dict(look=(.9, 0), mouth="slack" if t > h else "smile"), dict(look=(-.4, .4) if t < h + .5 else (-.9, 0), aL=(-70, -200), hold=(-1, a_phone()), mouth="grin" if t > h + .5 else "slack", sq=.09 * kick(t, h + .5), cellkw=dict(mood="awake")), t_hop=h, to="pal", z=(lerp(540, 610, ease(ramp(t, h, .6))), 900, 1.02 + .2 * ease(ramp(t, h, .6))))
+
+
 def sound2(ep, E, lines, v, end):
     """Voice, our own pizzicato bed, and one recorded effect per visible event."""
     import sfx
     from scipy import signal
     v = signal.sosfilt(signal.butter(2, 75, "highpass", fs=SR, output="sos"), v); v = v / np.abs(v).max() * .5; L = lines
     if ep == "ep2": stops = [(at(L[7], "haha"), L[8]["s0"] + .1)]; bpm = 104
+    elif ep == "ep4": stops = [(L[1]["s0"], L[2]["s0"]), (L[3]["s0"], L[4]["s0"]), (L[10]["s0"], L[11]["s0"])]; bpm = 110
+    elif ep == "ep5": stops = [(at(L[5], "too"), L[6]["s0"]), (L[9]["s0"], L[10]["s0"])]; bpm = 120
     else: stops = [(at(L[7], "same"), L[10]["s0"] - .05)]; bpm = 118
     m = bed(end, stops, bpm)
     env = signal.sosfiltfilt(signal.butter(1, 5, fs=SR, output="sos"), np.abs(v)); env = np.clip(env / (np.percentile(env, 90) + 1e-9), 0, 1)
@@ -710,6 +1006,17 @@ def sound2(ep, E, lines, v, end):
         r = at(L[6], "ready") - .1 - L[6]["s0"]
         for k in range(9): pop(L[6]["s0"] + r * k / 9, .08, .9 + .05 * k)
         sw(at(L[7], "haha") - .05, .2, 1.5); sw(L[8]["s0"], .13, .8); pop(L[9]["s0"], .16); pop(end - .62, .16)
+    elif ep == "ep4":
+        pop(.06, .16); sw(L[1]["s0"], .14); pop(at(L[2], "same") - .05, .16, .9); sw(L[3]["s0"], .14); pop(at(L[4], "can't") - .15, .13)
+        for k in range(4): pop(L[5]["s0"] + .15 + k * (at(L[5], "five") - .35 - L[5]["s0"]) / 4, .09, 1.1 + .06 * k)
+        pop(at(L[5], "five") - .08, .16, .75)
+        for k in range(1, int((L[7]["s1"] - L[7]["s0"]) / .26) + 1): sw(L[7]["s0"] + k * .26 - .05, .06, 1.7)
+        pop(at(L[8], "first") - .05, .14, .8); pop(L[9]["s0"] + .05, .13); pop(at(L[10], "here") - .25, .16, .9); pop(at(L[11], "on") - .05, .17)
+    elif ep == "ep5":
+        pop(at(L[1], "one"), .15); sw(L[2]["s0"], .12); pop(at(L[2], "commute") - .05, .12)
+        for k in (3, 4, 6): pop(L[k]["s0"] + .05, .11, .9)
+        j = at(L[4], "leaves", -.05); pop(j, .15); sw(j, .12); pop(at(L[4], "seeing") - .1, .13, .85); pop(at(L[5], "too") - .25, .17, .8); pop(at(L[6], "bro") - .08, .17, .8)
+        s_ = at(L[7], "stuck"); pop(s_ + .1, .10, .6); pop(s_ + .55, .12, .5); pop(at(L[8], "help") - .15, .16); pop(at(L[10], "send"), .20, .6); j = at(L[11], "have") - .5; sw(j, .12); pop(j + .5, .16); pop(end - .62, .15)
     else:
         pop(at(L[0], "no"), .15); pop(at(L[2], "lying") - .2, .17, .8)
         sw(L[3]["s0"], .13); j = at(L[4], "went", -.1); sw(j - .05, .10); pop(j + .4, .16); pop(at(L[4], "same") - .5, .17, .8); sw(L[5]["s0"], .13)
