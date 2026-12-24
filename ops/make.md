@@ -30,15 +30,20 @@ Judge each episode at 7 days, the series on the median of its first 10. If the m
 ## Scoreboard
 | # | Episode | Posted (ET) | Plays | Shares per 100 | Avg watch (s) | Length (s) |
 |---|---|---|---|---|---|---|
-| 1 | The custody schedule | Dec 23 11:20 | | | | 28.9 |
-| 2 | The investigation ("haha") | Dec 23 20:30 slot | | | | 35.2 |
+| 1 | The custody schedule | Dec 23 11:20 | 31,027 (25 h) | 6.9 (25 h) | 20.0 (25 h) | 28.9 |
+| 2 | The investigation ("haha") | Dec 23 20:40 | 1,612 (15 h) | 0.7 (15 h) | 14.0 (15 h) | 35.2 |
 | 3 | No gifts this year | Dec 24 12:30 slot | | | | 27.5 |
+| 4 | On my way | Dec 24 20:30 slot | | | | 30.1 |
+| 5 | Two Christmas dinners | Dec 25 12:30 slot | | | | 32.1 |
+
+Early read, Dec 24 (not 48 h yet, so replace the numbers in brackets): episode 1 is well ahead of episode 2. Episode 1 is a list of quick moments ("who has it when") that hands the video over in the last line; episode 2 is one long story. Episode 5 copies episode 1's shape on purpose and episode 4 is one story, so compare those two. Live numbers: `ig.get("<media_id>/insights", metric="views,shares,ig_reels_avg_watch_time")` in `ops/ig.py`.
+
+If a video push fails with an RPC error, push again with `git -c http.postBuffer=157286400 push`.
 
 ## Situations not used yet
 - New Year's Eve and Jan 1, 9 a.m.: resolutions the cell made while you slept (post Dec 31 and Jan 1)
 - Your ex texts "happy new year" at 12:01
 - Splitting the bill
-- "We leave at eight": getting ready
 - The group chat: nine people, one cell
 - One of you gets a boyfriend or girlfriend and takes the cell with them
 - Airport: who has the passports
