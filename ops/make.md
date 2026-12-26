@@ -50,6 +50,14 @@ If a video push fails with an RPC error, push again with `git -c http.postBuffer
 - You both say "I'm not drunk", kept clean: "I'm not tired"
 - Studying together
 - Assembling furniture without the instructions
+- Added Dec 26 for Dec 27 to Jan 3:
+- Returning a gift with no receipt: who does the talking at the counter (Dec 27, 28)
+- The days between Christmas and New Year's: neither of you knows what day it is (Dec 28, 29)
+- Spending your Christmas gift card together: the cell can't decide (Dec 27 to 30)
+- New Year's Eve plans in the group chat: "where are we going" at 9 p.m. Dec 31 (Dec 30, 31)
+- Staying up for midnight: who falls asleep at 11:58 (Dec 31 evening)
+- Day one of the resolution: the gym, and only one of you has the cell (Jan 2)
+- Sunday night before school or work starts again: the cell already left (Jan 3)
 
 ## Final message
 Two or three lines: what was queued and when, what the numbers say, anything that failed.
