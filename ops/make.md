@@ -35,6 +35,10 @@ Judge each episode at 7 days, the series on the median of its first 10. If the m
 | 3 | No gifts this year | Dec 24 12:30 slot | | | | 27.5 |
 | 4 | On my way | Dec 24 20:30 slot | | | | 30.1 |
 | 5 | Two Christmas dinners | Dec 25 12:30 slot | | | | 32.1 |
+| 6 | What day is it | held, Dec 26 20:30 slot | | | | 30.6 |
+| 7 | Dating someone | held, Dec 27 12:30 slot | | | | 31.0 |
+
+**Blocked, Dec 26:** no numbers could be read. The Instagram token expired Dec 25 at 6:02 pm ET (every post and insight call answers 401) and vidIQ has no Instagram account connected. Austin has to make a new token (`~/.overthought/ig_token.txt`) or reconnect vidIQ. Episodes 6 and 7 are `held` until he OKs them. Fish API credit is also out: `FISH_MODEL=s3-pro-free python braincell_voice.py <ep> a` gives the same model and narrator for free, but the free tier is for non-commercial use, so say so when asking for his OK. Actual post times: 3, 4 and 5 all went up Dec 25 (10:40, 11:40 am, 12:40 pm).
 
 Early read, Dec 24 (not 48 h yet, so replace the numbers in brackets): episode 1 is well ahead of episode 2. Episode 1 is a list of quick moments ("who has it when") that hands the video over in the last line; episode 2 is one long story. Episode 5 copies episode 1's shape on purpose and episode 4 is one story, so compare those two. Live numbers: `ig.get("<media_id>/insights", metric="views,shares,ig_reels_avg_watch_time")` in `ops/ig.py`.
 
@@ -45,14 +49,12 @@ If a video push fails with an RPC error, push again with `git -c http.postBuffer
 - Your ex texts "happy new year" at 12:01
 - Splitting the bill
 - The group chat: nine people, one cell
-- One of you gets a boyfriend or girlfriend and takes the cell with them
 - Airport: who has the passports
 - You both say "I'm not drunk", kept clean: "I'm not tired"
 - Studying together
 - Assembling furniture without the instructions
 - Added Dec 26 for Dec 27 to Jan 3:
 - Returning a gift with no receipt: who does the talking at the counter (Dec 27, 28)
-- The days between Christmas and New Year's: neither of you knows what day it is (Dec 28, 29)
 - Spending your Christmas gift card together: the cell can't decide (Dec 27 to 30)
 - New Year's Eve plans in the group chat: "where are we going" at 9 p.m. Dec 31 (Dec 30, 31)
 - Staying up for midnight: who falls asleep at 11:58 (Dec 31 evening)

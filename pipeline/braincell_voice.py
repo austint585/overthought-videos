@@ -1,5 +1,5 @@
 """One-take narration for One Brain Cell (Dec 22 2026). python braincell_voice.py <episode> <take tag>"""
-import os, sys, json
+import os, sys, json   # FISH_MODEL=s3-pro-free when the API credit is out (free tier: non-commercial use only)
 import numpy as np
 from scene_voice import tts_scene, write_wav, RATE
 from braincell_scripts import EPISODES
@@ -9,7 +9,7 @@ REF_TEXT = ("Here is what we know so far. There are two of them, there is one of
 ep, tag = sys.argv[1], sys.argv[2]
 ref = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, "vendor", "voices", "narrator_v1.wav")
 text = " ".join(EPISODES[ep]["lines"])
-pcm = tts_scene("s3-pro", "[dry, deadpan, brisk] " + text, [{"audio": open(ref, "rb").read(), "text": REF_TEXT}])
+pcm = tts_scene(os.environ.get("FISH_MODEL", "s3-pro"), "[dry, deadpan, brisk] " + text, [{"audio": open(ref, "rb").read(), "text": REF_TEXT}])
 out = os.path.join(HERE, "out", "braincell", f"{ep}_{tag}.wav")
 write_wav(out, pcm)
 from toon_episode import whisper_words
