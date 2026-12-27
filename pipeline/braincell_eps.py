@@ -994,6 +994,7 @@ def sound2(ep, E, lines, v, end):
     elif ep == "ep5": stops = [(at(L[5], "too"), L[6]["s0"]), (L[9]["s0"], L[10]["s0"])]; bpm = 120
     elif ep == "ep6": stops = [(at(L[7], "over"), L[8]["s0"]), (at(L[9], "hung"), L[10]["s0"])]; bpm = 100
     elif ep == "ep7": stops = [(at(L[5], "outside"), L[6]["s0"]), (at(L[7], "we'll"), L[8]["s0"]), (at(L[10], "opposite"), L[11]["s0"])]; bpm = 114
+    elif ep == "ep8": stops = [(at(L[5], "love"), L[6]["s0"]), (at(L[7], "point"), at(L[8], "grandma") - .15), (at(L[10], "goose"), L[11]["s0"])]; bpm = 116
     else: stops = [(at(L[7], "same"), L[10]["s0"] - .05)]; bpm = 118
     m = bed(end, stops, bpm)
     env = signal.sosfiltfilt(signal.butter(1, 5, fs=SR, output="sos"), np.abs(v)); env = np.clip(env / (np.percentile(env, 90) + 1e-9), 0, 1)
@@ -1036,6 +1037,12 @@ def sound2(ep, E, lines, v, end):
         for k in range(3): pop(L[9]["s0"] + .15 + .32 * k, .11, 1 + .12 * k)
         for k in range(3): sw(L[10]["s0"] + .1 + .24 * k, .08, 1.7)
         pop(at(L[10], "opposite"), .16, .6); pop(at(L[11], "send"), .16); pop(at(L[11], "we") - .08, .17); pop(end - .62, .15)
+    elif ep == "ep8":
+        pop(at(L[0], "no"), .15); pop(at(L[1], "only"), .13); pop(at(L[1], "talk") - .35, .13, .8); pop(at(L[2], "it") - .06, .16); pop(at(L[3], "what's") - .06, .15, .8)
+        j = at(L[4], "jumps", -.05); sw(j - .05, .13); pop(j + .4, .17); pop(at(L[5], "nothing") - .06, .15, 1.1); pop(at(L[5], "we") - .06, .17, 1.2); pop(at(L[6], "who") - .06, .15, .7)
+        j = at(L[7], "point") - .12; sw(j - .04, .15, 1.5); pop(j + .05, .18, .7); j = at(L[8], "grandma") - .15; sw(j, .13, .7); pop(j + .25, .17, .5)
+        pop(at(L[9], "came") - .1, .15); pop(at(L[9], "second"), .13, .8); j = at(L[10], "goose") - .08; pop(j, .16, .9); pop(j + .28, .16, .75)
+        pop(at(L[11], "send"), .15); pop(at(L[11], "trying") - .1, .16, .8); pop(end - .62, .15)
     else:
         pop(at(L[0], "no"), .15); pop(at(L[2], "lying") - .2, .17, .8)
         sw(L[3]["s0"], .13); j = at(L[4], "went", -.1); sw(j - .05, .10); pop(j + .4, .16); pop(at(L[4], "same") - .5, .17, .8); sw(L[5]["s0"], .13)
@@ -1435,3 +1442,143 @@ def ep7_12(c, t, L, lines, end):
         phone_msg(c, "WE loved it", 460, 1070, ramp(t, w, .22), size=76)
         if t > w + .35: heart(c, 760, 1050, .8 * back(ramp(t, w + .35, .25)), 1, "#ff3b5c")
     c.save(); cam(c, 540, 960, 1.0 + .03 * ramp(t, L["s0"], 2.5), 0, t); bigchat(c, t, draw, "bestie + 1", ("#a03a6a", "#4a1c42", "#1a0d24")); c.restore()
+
+
+# ================================================================ episode 8: returning a gift with no receipt
+CASH, GRAN = "#8d6bff", "#e58fb0"
+CTR = 1290                                                                  # the counter top
+def goose(c, x, y, s=1.0, lit=0.0, t=0.0):
+    """The gift: a goose, standing, wearing a lampshade. Origin at its feet."""
+    c.save(); c.translate(x, y); c.scale(s, s)
+    for k in (-14, 16): c.drawLine(k, -34, k, -4, P("#ff9a3a", sw=8)); c.drawPath(rrect(k - 18, -9, k + 12, 0, 4), P("#ff9a3a"))
+    c.drawPath(smooth([(-46, -92), (-10, -110), (40, -100), (84, -122), (66, -56), (20, -28), (-36, -40)], corners={3}), P("#ffffff", shader=lin(0, -120, 0, -28, ["#ffffff", "#c9d3e6"])))
+    c.drawPath(smooth([(0, -82), (44, -88), (58, -66), (22, -54)]), P("#dde4f1"))
+    q = skia.Path(); q.moveTo(-26, -80); q.quadTo(-58, -130, -30, -176); c.drawPath(q, P("#ffffff", sw=30))
+    c.drawPath(poly([(-46, -184), (-92, -170), (-46, -162)]), P("#ff9a3a")); c.drawCircle(-38, -178, 5.5, P("#171127"))
+    c.drawPath(poly([(-62, -262), (6, -262), (36, -192), (-92, -192)]), P("#ffd45e" if lit else "#e0a44a")); c.drawRect(skia.Rect(-90, -202, 34, -191), P("#b9733a"))
+    for k in range(4): c.drawLine(-46 + k * 14, -258, -64 + k * 24, -204, P("#b9733a", .5, sw=4))
+    c.restore()
+
+def tag(c, x, y, s_, rot=-6):
+    c.save(); c.translate(x, y); c.rotate(rot); c.drawPath(rrect(-62, -26, 62, 26, 6), P("#ffffff")); text(c, s_, 0, 11, 32, "#e5383b"); c.restore()
+
+RY, RP, RC = 205, 545, 890                                                   # you, your friend, the cashier
+def returns(c, t, who, z=1.0, cx=540, cy=890, y=None, p=None, k=None, t_hop=None, to=None, gran=0.0, hide=False, shake=0, num=84, gx=722, wob=0.0):
+    """The returns desk. who has the cell; hide puts it inside the lampshade; gran is how far your grandma has come up behind you."""
+    s = .96; fl = 1430
+    c.save(); cam(c, cx, cy, z, shake, t); stage(c, "#24506b", "#4d8ba0", floor=1500)
+    for j in range(3):                                                         # shelves of other people's gifts
+        yy = 690 + j * 190; c.drawRect(skia.Rect(-120, yy, 1200, yy + 18), P("#1c3d52"))
+        for q in range(9): h = 60 + 28 * ((q * 5 + j * 3) % 4); xx = -100 + q * 145; c.drawPath(rrect(xx, yy - h, xx + 104, yy, 7), P(["#d9637a", "#e0a44a", "#6bb58a", "#8a7ad0"][(q + 2 * j) % 4], .75)); c.drawRect(skia.Rect(xx + 44, yy - h, xx + 60, yy), P("#ffffff", .55))
+    if z < 1.4: c.drawPath(rrect(735, 520, 1045, 650, 14), P("#12101f")); text(c, "RETURNS", 890, 580, 52, "#ff8a8a"); text(c, f"now serving {num}", 890, 628, 32, "#ffffff")
+    if gran > 0:
+        g = back(gran); pal(c, "pal", 375, 1085 + 700 * (1 - min(1.06, g)), .80, t, on=.8, bug=False, base=GRAN, wear=("bun", "grey", "specs"), look=(0, .1), mouth="smile", lid=.05, legs=False, aL=(-90, -150), aR=(90, -150))
+    owner = who; air = None
+    dy, dp = (RY, fl - 518 * s), (RP, fl - 473 * s); D = {"you": dy, "pal": dp}
+    if t_hop:
+        air = hop(t, t_hop, D[who], D[to], .42, 150); owner = None if air else (to if t > t_hop + .42 else who)
+    sp = {}
+    for w, x, kw in (("you", RY, y), ("pal", RP, p)):
+        has = owner == w and not hide
+        d = dict(on=1.0 if has else 0.0, has=has, legs=False, look=(.8, 0), mouth="smile" if has else "slack", aL=(-105, -120), aR=(105, -120)); d.update(kw or {})
+        sp[w] = pal(c, w, x, fl, s, t, **d)
+    d = dict(on=.7, has=False, bug=False, base=CASH, look=(-.9, 0), mouth="flat", lid=.42, legs=False, aL=(-105, -120), aR=(105, -120)); d.update(k or {})
+    pal(c, "you", RC, fl, s, t, **d)
+    c.drawPath(rrect(RC - 62, 1196, RC + 62, 1240, 8), P("#ffffff")); text(c, "GARY", RC, 1230, 32, "#4a3a86")
+    c.drawPath(rrect(-300, CTR, 1400, CTR + 60, 16), P("#e8d3b0")); c.drawRect(skia.Rect(-300, CTR + 46, 1400, 2600), P("#b07a4a", shader=lin(0, CTR, 0, 1800, ["#c48d58", "#7a4d2c"])))
+    c.save(); c.translate(gx, CTR + 8); c.rotate(wob); goose(c, 0, 0, 1.0, 1.0 if hide else 0.0, t); tag(c, 34, -64, "?"); c.restore()
+    if hide: cell(c, gx - 28, CTR - 236, .62, t, mood="shock", look=(math.sin(t * 3), -.1))
+    m = c.getTotalMatrix(); lamp = None
+    if air: q = m.mapPoints([skia.Point(air[0], air[1])])[0]; lamp = (q.x(), q.y())
+    elif hide: lamp = seen(c, (gx - 28, CTR - 230))[0]
+    elif owner: lamp = sp[owner]
+    lamps = [(*seen(c, (890, 700))[0], 640 * z, "#ffeccb", .55)]
+    if lamp: lamps.append((*lamp, 640 * z, "#ffe2a0", .95))
+    if gran > 0: lamps.append((*seen(c, (375, 740))[0], 460 * z, "#ffd9e6", .7 * min(1, gran)))
+    light_map(c, (.50, .49, .62), lamps)
+    if lamp: glow(c, *m_inv(m, lamp), 280, GLOW, .32)
+    if air: cell(c, air[0], air[1], 1.0, t, mood="shock", rot=air[2], squash=air[3])
+    c.restore()
+
+def yap(t, a, b): return .25 + .55 * abs(math.sin(t * 15)) if a < t < b else 0
+
+def ep8_1(c, t, L, lines, end):
+    n = at(L, "no"); returns(c, t, "you", 1.0 + .03 * ramp(t, 0, n) + .05 * back(ramp(t, n, .3)), y=dict(mouth="grin", aR=(165, -195 + 8 * math.sin(t * 6)), cellkw=dict(mood="tired", look=(.8, .2))), p=dict(look=(.7, .4)), wob=3 * math.sin(t * 5))
+
+def ep8_2(c, t, L, lines, end):
+    o, tk = at(L, "one"), at(L, "talk") - .1; o2 = at(L, "only")
+    returns(c, t, "you", 1.42, 385, 960, y=dict(look=(.5, -.6 if t < o2 else 0), mouth="smile", talk=yap(t, o2, tk + .35), aL=(-105, -120), aR=(120, -200)), p=dict(look=(-.6, .3), mouth="slack", tilt=-6))
+    if t > o2: chip(c, "TALKING", 285, 400, ramp(t, o2, .2), 70); chip(c, "DECORATION", 775, 400, ramp(t, tk - .25, .2), 58, "#9fb0d8")
+
+def ep8_3(c, t, L, lines, end):
+    w = at(L, "it") - .06
+    returns(c, t, "you", 1.05 + .06 * ramp(t, L["s0"], 2), 520, 890, y=dict(mouth="grin", brow=.5, talk=yap(t, w, L["w"][-1][2]), aR=(165, -240), cellkw=dict(mood="awake", wear=("tie",), look=(.8, 0))), p=dict(look=(-.7, 0)))
+    bubble(c, "it was a gift.", 390, 420, ramp(t, w, .22), 92, side=1, fill=GLOW)
+
+def ep8_4(c, t, L, lines, end):
+    w = at(L, "what's") - .06; r = at(L, "wrong")
+    returns(c, t, "you", 1.12 + .06 * back(ramp(t, r, .3)), 560, 910, y=dict(mouth="smile" if t < r else "o", brow=0 if t < r else 1, lid=.06 if t < r else 0, cellkw=dict(mood="awake" if t < r else "shock", wear=("tie",), look=(.8, 0))), p=dict(look=(.8, .3)), k=dict(look=(-.9, .4), talk=yap(t, w, L["w"][-1][2]), aL=(-150, -190)))
+    bubble(c, "what's wrong with it?", 600, 420, ramp(t, w, .22), 78, side=-1)
+
+def ep8_5(c, t, L, lines, end):
+    pa, j = at(L, "panics"), at(L, "jumps", -.05)
+    returns(c, t, "you", 1.40, 375, 950, t_hop=j, to="pal", shake=.7 if pa < t < j else 0,
+            y=dict(on=1 - ramp(t, j, .22), mouth="o" if t < j else "slack", brow=1 if t < j else 0, look=(0, -.8) if t < j else (.7, 0), flip_lid=max(0, 1 - abs(t - j) / .3), cellkw=dict(mood="shock", look=(math.sin(t * 22), 0))),
+            p=dict(on=clamp(back(ramp(t, j + .42, .3)), 0, 1), look=(-.5, 0) if t < j + .4 else (.8, -.3), mouth="slack" if t < j + .42 else "o", lid=None if t < j + .42 else 0, brow=0 if t < j + .42 else 1, flip_lid=max(0, 1 - abs(t - j - .42) / .3), sq=.09 * kick(t, j + .42), cellkw=dict(mood="shock")))
+
+def ep8_6(c, t, L, lines, end):
+    n, w = at(L, "nothing") - .06, at(L, "we") - .06
+    returns(c, t, "pal", 1.08 + .07 * back(ramp(t, w, .3)), 600, 900, y=dict(look=(.9, -.1), mouth="slack" if t < w else "frown"), p=dict(look=(.8, 0), mouth="grin", talk=yap(t, n, L["w"][-1][2]), aR=(140, -150) if t < w else (190, -200), aL=(-110, -200), cellkw=dict(mood="happy", look=(.8, 0))), k=dict(lid=.42 if t < w else .1, brow=0 if t < w else .9))
+    if t < w: bubble(c, "nothing!", 560, 420, ramp(t, n, .2), 96, side=1, fill=GLOW)
+    else: bubble(c, "we LOVE it!", 560, 420, ramp(t, w, .2), 104, side=1, fill=GLOW)
+
+def ep8_7(c, t, L, lines, end):
+    w = at(L, "who") - .06
+    returns(c, t, "pal", 1.42 + .10 * ease(ramp(t, w, 1.0)), 760, 960, p=dict(look=(.8, 0), mouth="smile" if t < w else "o", brow=0 if t < w else 1, cellkw=dict(mood="happy" if t < w else "shock", look=(.8, 0))), k=dict(look=(-.8, 0), lid=.5, tilt=-5, lean=-.7, brow=-.6, talk=yap(t, w, L["w"][-1][2]), aL=(-125, -190)))
+    bubble(c, "who gave it to you?", 600, 400, ramp(t, w, .22), 80, side=-1)
+
+def ep8_8(c, t, L, lines, end):
+    p_ = at(L, "point") - .12; k = back(ramp(t, p_, .22)); tip = lambda sg: (lambda c, x, y: c.drawLine(x, y, x + sg * 46, y, P("#ffc9a8" if sg > 0 else "#a8e8dc", sw=17)))
+    returns(c, t, None, 1.28 + .08 * k, 400, 950, hide=True, shake=1.0 * max(0, 1 - abs(t - p_ - .05) / .25),
+            y=dict(look=(.2, -.2) if t < p_ else (1, 0), mouth="slack" if t < p_ else "o", lid=.3 if t < p_ else 0, brow=1 if t > p_ else 0, aR=(100, -120 - 95 * k), hold=(1, tip(1)) if t > p_ else None),
+            p=dict(look=(-.2, -.2) if t < p_ else (-1, 0), mouth="slack" if t < p_ else "o", lid=.3 if t < p_ else 0, brow=1 if t > p_ else 0, aL=(-100, -120 - 75 * k), hold=(-1, tip(-1)) if t > p_ else None))
+
+def ep8_9(c, t, L, lines, end):
+    g, b = at(L, "grandma") - .15, at(L, "behind")
+    returns(c, t, None, 1.12 + .10 * ease(ramp(t, g, .9)), 440, 870, hide=True, gran=ramp(t, g, .4),
+            y=dict(look=(.8, 0) if t < b else (.9, -.7), mouth="slack" if t < b else "o", lid=.3 if t < b else 0, brow=0 if t < b else 1), p=dict(look=(.8, 0) if t < b else (-.9, -.7), mouth="slack" if t < b else "o", lid=.3 if t < b else 0, brow=0 if t < b else 1))
+
+def ep8_10(c, t, L, lines, end):
+    w = at(L, "came") - .1; s_ = at(L, "second")
+    returns(c, t, "you", 1.12 + .06 * back(ramp(t, s_, .3)), 440, 870, gran=1.0, y=dict(look=(.9, -.5), mouth="grin", talk=yap(t, w, L["w"][-1][2]), aL=(-150, -230 + 16 * math.sin(t * 8)), cellkw=dict(mood="shock", wear=("tie",), look=(.8, -.4))), p=dict(look=(-.8, 0), mouth="slack" if t < s_ else "frown"), k=dict(lid=.1, brow=.9, mouth="flat"))
+    bubble(c, "we want ANOTHER one!", 520, 330, ramp(t, w, .22), 78, side=1, fill=GLOW)
+
+def ep8_11(c, t, L, lines, end):
+    e_ = at(L, "each"); g = at(L, "goose") - .08
+    for w, y0, kw, bg, x in (("you", 0, dict(look=(.8, -.1)), ("#2b2257", "#5a3f86"), 330), ("pal", 850, dict(look=(-.8, -.1)), ("#123a45", "#1f6070"), 750)):
+        on = t > (g if w == "you" else g + .28)
+        c.save(); c.clipRect(skia.Rect(0, y0, 1080, y0 + 850 if y0 == 0 else 1920)); c.translate(0, y0 + (60 if y0 == 0 else -80))
+        stage(c, *bg, floor=760)
+        sg = 1 if w == "you" else -1; lx = 540 + sg * 230
+        pal(c, w, x, 960 if w == "you" else 900, S, t, on=0, legs=False, mouth="slack", lid=.42, aL=(-110, -90), aR=(110, -90), **kw)
+        c.drawPath(rrect(lx - 150, 700, lx + 150, 726, 8), P("#b9793f")); c.drawLine(lx, 720, lx, 1000, P("#8f5a2d", sw=26))
+        goose(c, lx + 12, 702, 1.45, 1.0 if on else 0.0, t)
+        px, py = seen(c, (lx - 25, 390))[0]
+        light_map(c, (.34, .33, .52), [(px, py, 760, "#ffe2a0", 1.0)] if on else [(px, py, 500, "#8fa8e0", .35)])
+        if on: glow(c, lx - 25, 390, 300, GLOW, .42)
+        c.restore()
+    c.drawRect(skia.Rect(0, 842, 1080, 858), P("#ffffff"))
+
+def ep8_12(c, t, L, lines, end):
+    if t > end - .62: returns(c, t, "you", 1.0 + .2 * (1 - ease(ramp(t, end - .62, .45))), y=dict(mouth="grin", aR=(165, -195 + 8 * math.sin((t - end) * 6)), cellkw=dict(mood="tired", look=(.8, .2))), p=dict(look=(.7, .4)), wob=3 * math.sin((t - end) * 5)); return
+    s_, w = at(L, "send"), at(L, "trying") - .1
+    c.save(); cam(c, 540, 890, 1.0 + .05 * ramp(t, L["s0"], 3), 0, t); stage(c, "#0f1838", "#2a3a70", floor=FLOOR)
+    c.drawRect(skia.Rect(-100, 540, 1200, FLOOR), P("#6d4258")); c.drawPath(rrect(330, 640, 750, FLOOR, 8), P("#2a1a2c")); c.drawPath(rrect(352, 662, 728, FLOOR, 6), P("#46608f")); c.drawLine(540, 662, 540, FLOOR, P("#2a1a2c", sw=14))
+    for k in range(10): c.drawPath(poly([(-80 + k * 130, 540), (50 + k * 130, 540), (50 + k * 130, 632), (-80 + k * 130, 632)]), P("#e5525f" if k % 2 else "#ffffff"))
+    c.save(); c.translate(540, 760); c.rotate(-3); c.drawPath(rrect(-150, -62, 150, 62, 8), P("#ffffff")); text(c, "CLOSED", 0, 2, 66, "#e5383b"); text(c, "opens 9 AM", 0, 44, 36, "#22305a"); c.restore()
+    gz = lambda c, x, y: goose(c, x + 8, y + 22, .95, 1.0, t)
+    pal(c, "you", 270, FLOOR, S, t, on=0, look=(.6, -.5), mouth="slack" if t < w else "grin", aL=(-120, -90), aR=(125, -120), hold=(1, gz))
+    pal(c, "pal", 815, FLOOR, S, t, on=0, look=(-.6, -.5), mouth="slack" if t < w else "grin", aL=(-140, -110), aR=(135, -90), hold=(-1, gz))
+    a, b = seen(c, (410, 960), (660, 960)); light_map(c, (.44, .44, .66), [(*a, 520, "#ffe2a0", .8), (*b, 520, "#ffe2a0", .8)]); glow(c, 390, 960, 170, GLOW, .3); glow(c, 640, 960, 170, GLOW, .3); c.restore()
+    if t < w: chip(c, "send it to the other goose", 540, 400, ramp(t, s_, .22), 62)
+    else: chip(c, "ATTEMPT 2", 540, 400, ramp(t, w, .22), 92)

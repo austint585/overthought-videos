@@ -99,4 +99,18 @@ EPISODES = {
         "They did the opposite.",
         "So send them this. They'll say, we loved it.",
     ]},
+    "ep8": {"take": "a", "gap": {3: .34, 5: .40, 7: .40, 8: .40, 10: .34}, "tail": 1.0, "title": ["returning a gift", "NO RECEIPT"], "keys": ["no", "receipt", "one", "gift", "wrong", "panics", "nothing", "love", "who", "point", "grandma", "behind", "second", "goose", "lamp", "tomorrow"], "lines": [
+        "You and your best friend are returning a gift with no receipt.",
+        "You two share one brain cell, so only one of you can talk.",
+        "You go first, and you say, it was a gift.",
+        "Then the cashier asks you what's wrong with it.",
+        "The brain cell panics and jumps to your friend.",
+        "Your friend says, nothing, we love it.",
+        "The cashier asks who gave it to you.",
+        "You both point at each other.",
+        "It was your grandma, and she's right behind you.",
+        "So you tell her you came back to get a second one.",
+        "Now you each have a goose lamp.",
+        "So send them this. You're trying again tomorrow.",
+    ]},
 }

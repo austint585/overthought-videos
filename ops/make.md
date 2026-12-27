@@ -35,8 +35,11 @@ Judge each episode at 7 days, the series on the median of its first 10. If the m
 | 3 | No gifts this year | Dec 24 12:30 slot | | | | 27.5 |
 | 4 | On my way | Dec 24 20:30 slot | | | | 30.1 |
 | 5 | Two Christmas dinners | Dec 25 12:30 slot | | | | 32.1 |
-| 6 | What day is it | held, Dec 26 20:30 slot | | | | 30.6 |
-| 7 | Dating someone | held, Dec 27 12:30 slot | | | | 31.0 |
+| 6 | What day is it | held, Dec 27 20:30 slot | | | | 30.6 |
+| 7 | Dating someone | held, Dec 28 12:30 slot | | | | 31.0 |
+| 8 | No receipt | held, Dec 28 20:30 slot | | | | 34.4 |
+
+**Still blocked Dec 27 (12:03 pm ET, checked again): same expired token, vidIQ not connected, Fish paid credit out. No new numbers. Episode 8 is held with 6 and 7.**
 
 **Blocked, Dec 26:** no numbers could be read. The Instagram token expired Dec 25 at 6:02 pm ET (every post and insight call answers 401) and vidIQ has no Instagram account connected. Austin has to make a new token (`~/.overthought/ig_token.txt`) or reconnect vidIQ. Episodes 6 and 7 are `held` until he OKs them. Fish API credit is also out: `FISH_MODEL=s3-pro-free python braincell_voice.py <ep> a` gives the same model and narrator for free, but the free tier is for non-commercial use, so say so when asking for his OK. Actual post times: 3, 4 and 5 all went up Dec 25 (10:40, 11:40 am, 12:40 pm).
 
@@ -54,7 +57,6 @@ If a video push fails with an RPC error, push again with `git -c http.postBuffer
 - Studying together
 - Assembling furniture without the instructions
 - Added Dec 26 for Dec 27 to Jan 3:
-- Returning a gift with no receipt: who does the talking at the counter (Dec 27, 28)
 - Spending your Christmas gift card together: the cell can't decide (Dec 27 to 30)
 - New Year's Eve plans in the group chat: "where are we going" at 9 p.m. Dec 31 (Dec 30, 31)
 - Staying up for midnight: who falls asleep at 11:58 (Dec 31 evening)
