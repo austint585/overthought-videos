@@ -1602,7 +1602,7 @@
     "slot": "2026-12-31T12:30:00-05:00",
     "status": "held",
     "approved": null,
-    "note": "Waiting for Austin's OK (Dec 30 make run): the Instagram token is still expired and vidIQ has no Instagram account, so nothing can post. Only makes sense on Dec 31. Fish paid credit was out, so the voice is likely s3-pro-free (free tier is non-commercial). After his OK set status to approved.",
+    "note": "Waiting for Austin's OK (Dec 30 make run): the Instagram token is still expired and vidIQ has no Instagram account, so nothing can post. Only makes sense on Dec 31. Voice is Fish s3-pro-free (paid credit ran out, free tier is non-commercial). After his OK set status to approved.",
     "qa": "passed",
     "watched": "passed",
     "posted_at": null,
