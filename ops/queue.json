@@ -1591,5 +1591,22 @@
     "posted_at": null,
     "permalink": null,
     "error": null
+  },
+  {
+    "id": "2026-12-31-one-brain-cell-9",
+    "title": "One Brain Cell: no plans",
+    "format": "One Brain Cell (braincell.py ep9)",
+    "video": "videos/2026-12-31_No_Plans.mp4",
+    "caption": "Nine people in the group chat and not one plan for New Year's Eve. Who said \"I'm down for whatever\" first? #newyearseve #bestfriends #animation",
+    "trial": null,
+    "slot": "2026-12-31T12:30:00-05:00",
+    "status": "held",
+    "approved": null,
+    "note": "Waiting for Austin's OK (Dec 30 make run): the Instagram token is still expired and vidIQ has no Instagram account, so nothing can post. Only makes sense on Dec 31. Fish paid credit was out, so the voice is likely s3-pro-free (free tier is non-commercial). After his OK set status to approved.",
+    "qa": "passed",
+    "watched": "passed",
+    "posted_at": null,
+    "permalink": null,
+    "error": null
   }
 ]

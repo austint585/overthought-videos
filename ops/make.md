@@ -38,6 +38,9 @@ Judge each episode at 7 days, the series on the median of its first 10. If the m
 | 6 | What day is it | held, Dec 27 20:30 slot | | | | 30.6 |
 | 7 | Dating someone | held, Dec 28 12:30 slot | | | | 31.0 |
 | 8 | No receipt | held, Dec 28 20:30 slot | | | | 34.4 |
+| 9 | No plans (New Year's Eve) | held, Dec 31 12:30 slot | | | | 34.9 |
+
+**Still blocked Dec 30 (12:05 pm ET): same expired token, vidIQ still has no Instagram account. No new numbers since Dec 24. Episode 9 is held with 6, 7 and 8; it only makes sense on Dec 31. Four are waiting, so do not make more until posting works, except something timely.**
 
 **Still blocked Dec 27 (12:03 pm ET, checked again): same expired token, vidIQ not connected, Fish paid credit out. No new numbers. Episode 8 is held with 6 and 7.**
 
@@ -58,7 +61,6 @@ If a video push fails with an RPC error, push again with `git -c http.postBuffer
 - Assembling furniture without the instructions
 - Added Dec 26 for Dec 27 to Jan 3:
 - Spending your Christmas gift card together: the cell can't decide (Dec 27 to 30)
-- New Year's Eve plans in the group chat: "where are we going" at 9 p.m. Dec 31 (Dec 30, 31)
 - Staying up for midnight: who falls asleep at 11:58 (Dec 31 evening)
 - Day one of the resolution: the gym, and only one of you has the cell (Jan 2)
 - Sunday night before school or work starts again: the cell already left (Jan 3)

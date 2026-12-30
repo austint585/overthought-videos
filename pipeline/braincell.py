@@ -221,6 +221,12 @@ def pal(c, who, x, y, s=1.0, t=0.0, on=1.0, has=False, look=(0, 0), mouth="flat"
     if "specs" in wear:
         for sg in (-1, 1): c.drawCircle(sg * 50, hy + 30, 45, P("#3a2140", sw=8))
         c.drawLine(-7, hy + 24, 7, hy + 24, P("#3a2140", sw=8))
+    if "bow" in wear:                                                          # dressed up
+        for sg in (-1, 1): c.drawPath(poly([(0, -bh + 30), (sg * 50, -bh + 4), (sg * 50, -bh + 58)]), P("#ff4f87" if you else "#7a5cff"))
+        c.drawCircle(0, -bh + 31, 13, P("#ffe27a"))
+    if "shades" in wear:
+        for sg in (-1, 1): c.drawPath(rrect(sg * 50 - 46, hy - 4, sg * 50 + 46, hy + 60, 18), P("#0d0a18"))
+        c.drawLine(-20, hy + 14, 20, hy + 14, P("#0d0a18", sw=13))
     if "phones" in wear:
         q = skia.Path(); q.addArc(skia.Rect(-R - 14, hy - R - 20, R + 14, hy + R), 188, 164); c.drawPath(q, P("#2b2740", sw=20))
         for sg in (-1, 1): c.drawPath(rrect(sg * (R + 6) - 24, hy - 26, sg * (R + 6) + 24, hy + 66, 20), P("#ff4b4b"))

@@ -113,4 +113,18 @@ EPISODES = {
         "Now you each have a goose lamp.",
         "So send them this. You're trying again tomorrow.",
     ]},
+    "ep9": {"take": "a", "gap": {3: .34, 4: .42, 5: .34, 7: .36, 8: .40, 9: .42, 10: .3}, "tail": 1.0, "title": ["new year's eve", "NO PLANS"], "keys": ["no", "plans", "year", "doing", "whatever", "nobody", "eighty", "stand", "gas", "station", "midnight", "one", "wish", "second", "send"], "lines": [
+        "You and your best friend have no plans for New Year's Eve.",
+        "You two share one brain cell, and it had all year.",
+        "So you ask the group chat, what are we doing?",
+        "Nine people say, I'm down for whatever.",
+        "Nobody has a whatever.",
+        "At ten, you find a party. It's eighty dollars to stand up.",
+        "At eleven, you're at a gas station in your best outfit.",
+        "At midnight, you split one hot dog.",
+        "The brain cell makes a wish.",
+        "It wishes for a second hot dog.",
+        "So send them this, and ask what you're doing.",
+        "They'll say, I'm down for whatever.",
+    ]},
 }

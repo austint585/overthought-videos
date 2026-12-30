@@ -5,7 +5,7 @@ import skia
 import common
 from braincell import *   # noqa: F401,F403
 from braincell import P, glow, text, cell, pal, light_map, stage, cam, bubble, at, ease, back, ramp, spring, kick, lerp, clamp
-from braincell import fonts, YOU, PAL, GLOW, TAU, SR, poly, smooth, rrect, ellipse, lin, radial
+from braincell import mix, fonts, YOU, PAL, GLOW, TAU, SR, poly, smooth, rrect, ellipse, lin, radial
 
 FLOOR = 1290
 LX, RX = 312, 768                          # where the two of them stand
@@ -995,6 +995,7 @@ def sound2(ep, E, lines, v, end):
     elif ep == "ep6": stops = [(at(L[7], "over"), L[8]["s0"]), (at(L[9], "hung"), L[10]["s0"])]; bpm = 100
     elif ep == "ep7": stops = [(at(L[5], "outside"), L[6]["s0"]), (at(L[7], "we'll"), L[8]["s0"]), (at(L[10], "opposite"), L[11]["s0"])]; bpm = 114
     elif ep == "ep8": stops = [(at(L[5], "love"), L[6]["s0"]), (at(L[7], "point"), at(L[8], "grandma") - .15), (at(L[10], "goose"), L[11]["s0"])]; bpm = 116
+    elif ep == "ep9": stops = [(L[4]["s0"], L[5]["s0"]), (at(L[8], "wish"), L[9]["s0"] + .1), (at(L[11], "down"), end - .7)]; bpm = 114
     else: stops = [(at(L[7], "same"), L[10]["s0"] - .05)]; bpm = 118
     m = bed(end, stops, bpm)
     env = signal.sosfiltfilt(signal.butter(1, 5, fs=SR, output="sos"), np.abs(v)); env = np.clip(env / (np.percentile(env, 90) + 1e-9), 0, 1)
@@ -1043,6 +1044,19 @@ def sound2(ep, E, lines, v, end):
         j = at(L[7], "point") - .12; sw(j - .04, .15, 1.5); pop(j + .05, .18, .7); j = at(L[8], "grandma") - .15; sw(j, .13, .7); pop(j + .25, .17, .5)
         pop(at(L[9], "came") - .1, .15); pop(at(L[9], "second"), .13, .8); j = at(L[10], "goose") - .08; pop(j, .16, .9); pop(j + .28, .16, .75)
         pop(at(L[11], "send"), .15); pop(at(L[11], "trying") - .1, .16, .8); pop(end - .62, .15)
+    elif ep == "ep9":
+        pop(at(L[0], "no"), .15); sw(at(L[0], "no") - .1, .09, 1.4)
+        r = at(L[1], "year") - L[1]["s0"]
+        for k in range(11): sw(L[1]["s0"] + r * k / 11, .05, 1.8)
+        pop(at(L[1], "year"), .17, .6); pop(at(L[2], "what") - .1, .16)
+        for k in range(9): pop(L[3]["s0"] + .08 + k * .13, .09, .8 + .07 * k)
+        pop(at(L[3], "down") - .08, .16, .8); pop(at(L[4], "whatever"), .16, .5)
+        fx(WALLA, L[5]["s0"], .05, 40, L[5]["s1"] - L[5]["s0"], fade=.12); pop(at(L[5], "eighty") - .08, .18, .6); pop(at(L[5], "stand") - .08, .14, .8)
+        fx(CARD, L[6]["s0"] - .02, .13, 0, .9); pop(at(L[6], "best"), .11)
+        for d_ in (.05, .5, .95): pop(L[7]["s0"] + d_, .13, .45)
+        pop(at(L[7], "split"), .17, .9); pop(at(L[8], "wish"), .13, 1.3); sw(at(L[8], "wish") + .1, .10, .8)
+        sw(L[9]["s0"] + .1, .12, .7); pop(at(L[9], "second"), .16, 1.2)
+        pop(at(L[10], "send"), .15); pop(at(L[10], "ask"), .14, .9); pop(at(L[11], "down") - .1, .17, .8); pop(end - .62, .15)
     else:
         pop(at(L[0], "no"), .15); pop(at(L[2], "lying") - .2, .17, .8)
         sw(L[3]["s0"], .13); j = at(L[4], "went", -.1); sw(j - .05, .10); pop(j + .4, .16); pop(at(L[4], "same") - .5, .17, .8); sw(L[5]["s0"], .13)
@@ -1582,3 +1596,192 @@ def ep8_12(c, t, L, lines, end):
     a, b = seen(c, (410, 960), (660, 960)); light_map(c, (.44, .44, .66), [(*a, 520, "#ffe2a0", .8), (*b, 520, "#ffe2a0", .8)]); glow(c, 390, 960, 170, GLOW, .3); glow(c, 640, 960, 170, GLOW, .3); c.restore()
     if t < w: chip(c, "send it to the other goose", 540, 400, ramp(t, s_, .22), 62)
     else: chip(c, "ATTEMPT 2", 540, 400, ramp(t, w, .22), 92)
+
+
+# ================================================================ episode 9: no plans for New Year's Eve
+def fireworks(c, t, spots, a=1.0):
+    """Far-off fireworks. spots: (x, y, size, colour, phase)."""
+    for x, y, r, col_, ph in spots:
+        u = (t * .75 + ph) % 1.0; k = 1 - (1 - u) ** 3; f = a * (1 - u) ** .8
+        if u < .08: glow(c, x, y, r * 1.6, col_, .5 * a)
+        for j in range(16):
+            q = j / 16 * TAU; x1, y1 = x + r * k * math.cos(q), y + r * k * math.sin(q) + 40 * u * u
+            x0, y0 = x + r * k * .62 * math.cos(q), y + r * k * .62 * math.sin(q) + 25 * u * u
+            c.drawLine(x0, y0, x1, y1, P(col_, f, sw=6)); c.drawCircle(x1, y1, 6, P("#ffffff", f))
+
+def hotdog(c, x, y, s=1.0, rot=0.0, part=0):
+    """part 0 is a whole one, -1 the left half, 1 the right half."""
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s)
+    if part: c.clipRect(skia.Rect(-200, -100, 0, 100) if part < 0 else skia.Rect(0, -100, 200, 100))
+    c.drawPath(rrect(-112, -34, 112, 40, 36), P("#d99a4e")); c.drawPath(rrect(-134, -26, 134, 20, 23), P("#c8452f", shader=lin(0, -26, 0, 20, ["#e8694a", "#a8321f"])))
+    c.drawPath(rrect(-110, 4, 110, 44, 20), P("#eeb566"))
+    q = skia.Path(); q.moveTo(-108, -6)
+    for k in range(8): q.quadTo(-95 + k * 27, -24 if k % 2 else 12, -81 + k * 27, -6)
+    c.drawPath(q, P("#ffd93b", sw=8)); c.restore()
+
+SKY9 = [(180, 640, 120, "#ff5d8f", .1), (900, 600, 140, "#5ce1e6", .55), (520, 700, 90, "#ffd45e", .8)]
+FANCY = ("party", "bow")
+def street(c, t, z=1.0, cx=540, cy=890, spin=0.0, sign="PARTY?", y=None, p=None, who="you"):
+    """All dressed up on the pavement, under a signpost that does not know either."""
+    c.save(); cam(c, cx, cy, z, 0, t); stage(c, "#0e1236", "#3a2f74", floor=FLOOR - 40)
+    for k in range(13):                                                        # the city, where the parties are
+        h = 210 + 150 * ((k * 7) % 5) / 4; x = -160 + k * 112; c.drawRect(skia.Rect(x, 1250 - h, x + 104, 1250), P("#1d1a4a"))
+        for j in range(int(h // 52)):
+            for q in range(3):
+                if (k * 3 + j * 5 + q * 7) % 4: c.drawRect(skia.Rect(x + 14 + q * 28, 1268 - h + j * 52, x + 30 + q * 28, 1290 - h + j * 52), P("#ffd98a", .55))
+    c.drawRect(skia.Rect(-600, 1250, 1700, 2600), P("#4a4a78")); c.drawRect(skia.Rect(-600, 1360, 1700, 1384), P("#7d7da8")); c.drawRect(skia.Rect(-600, 1384, 1700, 2600), P("#26264a"))
+    c.drawPath(rrect(526, 500, 554, 1300, 8), P("#b7bdd6"))
+    k = math.cos(spin); c.save(); c.translate(540, 552); c.scale(k if abs(k) > .06 else .06, 1)
+    c.drawPath(poly([(-190, -52), (150, -52), (214, 0), (150, 52), (-190, 52)]), P("#2fa36b")); c.drawPath(poly([(-178, -40), (145, -40), (196, 0), (145, 40), (-178, 40)]), P("#ffffff", sw=5))
+    if k > 0: z_ = min(68, 68 * 300 / fonts("Bricolage-800", 68).measureText(sign)); text(c, sign, -10, z_ * .35, z_, "#ffffff")
+    c.restore()
+    sp = {}
+    for w, x, kw in (("you", 290, y), ("pal", 790, p)):
+        has = w == who; d = dict(on=1.0 if has else 0.0, has=has, wear=FANCY, look=(.6 if w == "you" else -.6, -.7), mouth="flat" if has else "slack"); d.update(kw or {})
+        sp[w] = pal(c, w, x, FLOOR + 20, .96, t, **d)
+    light_map(c, (.46, .44, .66), [(*sp[who], 680 * z, "#ffe2a0", .95), (*seen(c, (540, 540))[0], 420 * z, "#e9f0ff", .6)])
+    glow(c, *m_inv(c.getTotalMatrix(), sp[who]), 290, GLOW, .3); c.restore()
+
+def ep9_1(c, t, L, lines, end):
+    n = at(L, "no") if t >= 0 else 1
+    street(c, t, 1.0 + .03 * ramp(t, 0, n) + .05 * back(ramp(t, n, .3)), spin=t * 5.5, y=dict(aR=(130, -95 + 4 * math.sin(t * 5)), cellkw=dict(mood="tired", look=(.6, -.4))), p=dict(tilt=4 * math.sin(t * 2)))
+
+MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+def ep9_2(c, t, L, lines, end):
+    y_ = at(L, "year"); u = ramp(t, L["s0"], y_ - L["s0"]); k = min(11, int(u * 11.99)); hit = t > y_ - .02
+    c.save(); cam(c, 540, 860, 1.0 + .08 * back(ramp(t, y_, .3)), 1.0 * max(0, 1 - abs(t - y_) / .3), t); close_cell(c, t)
+    f = (u * 12) % 1
+    c.save(); c.translate(540, 600); c.rotate(-3)
+    c.drawPath(rrect(-210, -190, 210, 190, 18), P("#ffffff")); c.drawPath(rrect(-210, -190, 210, -100, 18), P("#e5383b")); text(c, "2026", 0, -122, 62)
+    text(c, MONTHS[k], 0, 40 if not hit else 10, 150, "#22305a"); 
+    if hit: text(c, "31", 0, 150, 150, "#e5383b")
+    elif f > .4: c.save(); c.translate(0, -100); c.rotate(-40 * (f - .4)); c.translate(-260 * (f - .4), -160 * (f - .4)); c.drawRect(skia.Rect(-206, 0, 206, 280), P("#ffffff", 1 - f)); c.restore()
+    c.restore()
+    cell(c, 540, 1130 + 8 * math.sin(t * 3), 3.6, t, mood="done" if not hit else "shock", look=(0, -.9), rot=-8 if not hit else 0)
+    if not hit:
+        for j in range(3): v = (t * .7 + j / 3) % 1; text(c, "z", 750 + 90 * v, 1040 - 190 * v, 60 + 50 * v, "#ffffff", 1 - v)
+    c.restore()
+
+def ep9_3(c, t, L, lines, end):
+    g, w = at(L, "group"), at(L, "what") - .1
+    def draw(c):
+        c.drawPath(rrect(400, 480, 680, 530, 25), P("#dfe2ee")); text(c, "Dec 31, 8:02 PM", 540, 516, 32, "#6b7088", font="Inter-700")
+        phone_msg(c, "what are we", 610, 660, ramp(t, w, .22), mine=True, size=80); phone_msg(c, "doing??", 672, 830, ramp(t, at(L, "doing") - .06, .22), mine=True, size=94)
+        if t > at(L, "doing") + .25:
+            for k in range(3): dots(c, 280, 1000 + k * 125, t + k * .3)
+    c.save(); cam(c, 540, 900, 1.0 + .05 * ramp(t, L["s0"], 2.5), 0, t); bigchat(c, t, draw, "the group chat (9)", ("#2f6f9a", "#173a5e", "#0b1a30")); c.restore()
+
+NINE = ["#e8578f", "#8d6bff", "#4f9dff", "#f2b134", "#5fc46b", "#e5624b", "#3fc6cf", "#b98055", "#c7cbe0"]
+def nine(c, t, L, up, talk, lit, look=None, z=1.0):
+    c.save(); cam(c, 540, 900, z, 0, t); c.drawRect(skia.Rect(-600, -600, 1700, 2600), P("#141230"))
+    for k in range(9):
+        u = up(k)
+        if u <= 0: continue
+        x, y = 210 + 330 * (k % 3), 595 + 312 * (k // 3); q = back(u)
+        c.save(); c.translate(x, y); c.scale(q, q); c.clipPath(rrect(-154, -146, 154, 146, 34), doAntiAlias=True)
+        c.drawRect(skia.Rect(-160, -160, 160, 160), P(mix(NINE[k], "#141230", .62)))
+        pal(c, "you" if k % 2 else "pal", 0, 222, .58, t + k * 1.7, on=0, base=NINE[k], legs=False, look=look(k) if look else (0, 0), mouth="slack", talk=talk(k), tilt=5 * math.sin(t * 2 + k), aL=(-100, -100), aR=(100, -100))
+        c.restore()
+    light_map(c, (lit, lit, min(1, lit + .08)), []); c.restore()
+
+def ep9_4(c, t, L, lines, end):
+    w, e_ = at(L, "i'm") - .06, L["w"][-1][2]
+    nine(c, t, L, lambda k: ramp(t, L["s0"] + .05 + k * .13, .22), lambda k: yap(t + k * .013, w, e_), .92, z=1.0 + .04 * back(ramp(t, w, .3)))
+    bubble(c, "I'm down for whatever", 540, 330, ramp(t, w, .22), 84, side=1)
+
+def ep9_5(c, t, L, lines, end):
+    w = at(L, "whatever") - .06
+    nine(c, t, L, lambda k: 1, lambda k: 0, lerp(.92, .55, ramp(t, L["s0"], .3)), look=lambda k: (.9 * (1 if math.sin(t * 2.2 + k * 2) > 0 else -1), 0), z=1.04)
+    chip(c, "whatevers found: 0", 540, 345, ramp(t, w, .22), 82)
+
+def ep9_6(c, t, L, lines, end):
+    p_, e_, s_ = at(L, "party"), at(L, "eighty") - .08, at(L, "stand") - .08; beat = .5 + .5 * math.sin(t * 13)
+    c.save(); cam(c, 540, 890, 1.0 + .04 * ramp(t, L["s0"], 3) + .05 * back(ramp(t, e_, .3)), .8 * max(0, 1 - abs(t - e_) / .3), t); stage(c, "#241038", "#4a1f5c", floor=FLOOR)
+    for j in range(14):
+        for k in range(12): c.drawPath(rrect(-120 + k * 120 + 60 * (j % 2), 340 + j * 68, -10 + k * 120 + 60 * (j % 2), 400 + j * 68, 5), P("#5a2a6e", .5))
+    c.drawPath(rrect(600, 690, 1010, FLOOR, 12), P("#170a24")); c.drawRect(skia.Rect(626, 716, 984, FLOOR), P(mix("#ff4f87", "#7a5cff", beat)))
+    c.drawPath(rrect(150, 330, 930, 672, 24), P("#12081f")); c.drawPath(rrect(162, 342, 918, 660, 18), P("#ff5d8f", .6 + .4 * beat, sw=8)); text(c, "NYE PARTY", 540, 450, 100, "#ffffff")
+    k = back(ramp(t, e_, .22))
+    if k > 0: c.save(); c.translate(540, 540); c.scale(k, k); text(c, "ENTRY $80", 0, 20, 92, GLOW); c.restore()
+    if t > s_: text(c, "chairs not included", 540, 632, 50, "#ff9ec4", ramp(t, s_, .15))
+    pal(c, "pal", 815, FLOOR, 1.02, t, on=.5, bug=False, base="#4a4668", wear=("shades",), mouth="flat", aL=(-60, -165), aR=(60, -165), tilt=-3)
+    after = t > e_
+    sp = pal(c, "you", 190, FLOOR + 30, .82, t, on=1, has=True, wear=FANCY, look=(.8, -.7), mouth="smile" if not after else "o", brow=1 if after else 0, lid=0 if after else None, cellkw=dict(mood="awake" if not after else "shock", look=(.8, -.5)))
+    pal(c, "pal", 465, FLOOR + 30, .82, t, on=0, wear=FANCY, look=(.6, -.7), tilt=-5)
+    for x in (610, 1010): c.drawPath(rrect(x - 9, 1130, x + 9, FLOOR + 50, 6), P("#e0b34a")); c.drawCircle(x, 1124, 17, P("#e0b34a"))
+    q = skia.Path(); q.moveTo(610, 1140); q.quadTo(810, 1240, 1010, 1140); c.drawPath(q, P("#d1293d", sw=20))
+    light_map(c, (.50, .42, .62), [(*sp, 560, "#ffe2a0", .9), (800, 950, 620, "#ff8ac0", .5 + .3 * beat), (540, 500, 620, "#ffffff", .7)]); glow(c, *m_inv(c.getTotalMatrix(), sp), 240, GLOW, .3); c.restore()
+
+def gas(c, t, z=1.0, cx=540, cy=890, y=None, p=None, who="pal", mid=None, sky=0.0, shake=0):
+    """The only place open. mid draws in front of them."""
+    c.save(); cam(c, cx, cy, z, shake, t); stage(c, "#0a1230", "#24386a", floor=FLOOR - 30)
+    if sky: fireworks(c, t, [(170, 330, 170, "#ff5d8f", .0), (880, 300, 190, "#5ce1e6", .4), (520, 260, 150, "#ffd45e", .7)], sky)
+    c.drawPath(rrect(-80, 640, 1160, FLOOR - 30, 8), P("#33507a")); c.drawRect(skia.Rect(-40, 760, 1120, 1130), P("#cfeaf2"))
+    for k in range(3): c.drawRect(skia.Rect(-40, 860 + k * 110, 1120, 870 + k * 110), P("#7d9fb5"))
+    for k in range(26): h = 40 + 18 * (k * 7 % 3); r = k % 3; c.drawPath(rrect(-30 + (k // 3) * 132 + r * 34, 860 + r * 110 - h, 8 + (k // 3) * 132 + r * 34, 860 + r * 110, 6), P(["#d9637a", "#e0a44a", "#6bb58a", "#8a7ad0"][k % 4]))
+    for x in (-10, 1090): c.drawRect(skia.Rect(x - 20, 560, x + 20, FLOOR), P("#dfe5f2"))
+    c.drawPath(rrect(-120, 440, 1200, 580, 10), P("#f4f6ff")); c.drawRect(skia.Rect(-120, 552, 1200, 580), P("#e5383b")); text(c, "GAS  &  HOT DOGS", 540, 530, 82, "#22305a")
+    c.drawPath(rrect(462, 830, 618, FLOOR + 6, 14), P("#e5383b")); c.drawPath(rrect(482, 856, 598, 930, 8), P("#12101f")); text(c, "$$$", 540, 908, 44, GLOW)
+    q = skia.Path(); q.moveTo(618, 960); q.cubicTo(690, 1000, 660, 1210, 618, 1190); c.drawPath(q, P("#12101f", sw=12))
+    sp = {}
+    for w, x, kw in (("you", LX - 40, y), ("pal", RX + 40, p)):
+        has = w == who; d = dict(on=1.0 if has else 0.0, has=has, wear=FANCY, mouth="flat" if has else "slack", look=(.4 if w == "you" else -.4, .2)); d.update(kw or {})
+        sp[w] = pal(c, w, x, FLOOR + 20, 1.0, t, **d)
+    if mid: mid(c)
+    m = seen(c, (540, 620), (540, 1000)); light_map(c, (.50, .52, .70), [(*sp[who], 640 * z, "#ffe2a0", .9), (*m[0], 700 * z, "#e6f4ff", .55), (*m[1], 420 * z, "#ffffff", .35)])
+    glow(c, *m_inv(c.getTotalMatrix(), sp[who]), 270, GLOW, .3); c.restore()
+
+def ep9_7(c, t, L, lines, end):
+    b = at(L, "best") - .1; k = back(ramp(t, b, .3)); up = -120 - 150 * k
+    gas(c, t, 1.0 + .06 * ease(ramp(t, L["s0"], 2.6)), y=dict(aR=(118, -120), aL=(-120, up), mouth="slack" if t < b else "smile"), p=dict(aR=(138, up), aL=(-138, -120), mouth="flat" if t < b else "grin", cellkw=dict(mood="tired" if t < b else "happy", look=(-.4, .4))))
+    if t < b + 99: chip(c, "11:00 PM", 540, 360, ramp(t, L["s0"] + .05, .2), 92)
+
+def ep9_8(c, t, L, lines, end):
+    s_ = at(L, "split"); k = back(ramp(t, s_, .25)); d = 50 + 82 * k
+    def mid(c):
+        if k <= 0: hotdog(c, 540, 1040 + 3 * math.sin(t * 20), 1.25)
+        else: hotdog(c, 540 - 82 * k, 1040, 1.25, -14 * k, -1); hotdog(c, 540 + 82 * k, 1040, 1.25, 14 * k, 1)
+        for sg, col_ in ((-1, YOU), (1, PAL)): c.drawCircle(540 + sg * (132 + 72 * k), 1052, 25, P(mix(col_, "#ffffff", .3)))
+    x = 268 - 132 - 72 * k
+    gas(c, t, 1.16 + .06 * back(ramp(t, s_, .3)), 540, 860, y=dict(aR=(x, -270), look=(.7, .8), mouth="o" if k <= 0 else "grin"), p=dict(aL=(-x, -270), look=(-.7, .8), mouth="o" if k <= 0 else "grin", cellkw=dict(mood="happy", look=(-.6, .9))), mid=mid, sky=1.0, shake=.8 * max(0, 1 - abs(t - s_) / .2))
+    chip(c, "12:00 AM", 540, 300, ramp(t, L["s0"] + .05, .2), 92)
+
+def ep9_9(c, t, L, lines, end):
+    w = at(L, "wish"); out = ramp(t, w + .1, .15)
+    c.save(); cam(c, 540, 880, 1.0 + .08 * ease(ramp(t, L["s0"], 1.8)), 0, t); close_cell(c, t, ("#3a3f92", "#1b2060", "#0b0e30"))
+    fireworks(c, t, [(190, 470, 170, "#ff5d8f", .2), (890, 500, 170, "#5ce1e6", .6)], .5)
+    cell(c, 540, 860 + 8 * math.sin(t * 3), 4.2, t, mood="happy", look=(0, .9), wear=())
+    hotdog(c, 540, 1290, 1.7); c.drawPath(rrect(529, 1130, 551, 1262, 6), P("#5ce1e6"))
+    for k in range(3): c.drawLine(529, 1160 + k * 36, 551, 1146 + k * 36, P("#ffffff", sw=6))
+    if out < 1:
+        f = (1 - out) * (1 + .12 * math.sin(t * 31)); glow(c, 540, 1100, 190, GLOW, .6 * (1 - out)); c.drawPath(smooth([(540, 1068 - 30 * f), (558, 1106), (540, 1128), (522, 1106)], corners={0}), P("#ffb13b", 1 - out))
+    else:
+        for j in range(3): v = clamp((t - w - .2 - j * .12) / .9); c.drawCircle(540 + 26 * math.sin(v * 7 + j), 1110 - 170 * v, 14 + 22 * v, P("#ffffff", .4 * (1 - v)))
+    c.restore()
+
+def ep9_10(c, t, L, lines, end):
+    s_ = at(L, "second") - .1; u = ease(ramp(t, L["s0"] + .1, max(.4, s_ - L["s0"]))); y = lerp(150, 640, u) + 10 * math.sin(t * 3)
+    c.save(); cam(c, 540, 880, 1.0 + .07 * back(ramp(t, s_, .3)), 0, t); close_cell(c, t, ("#3a3f92", "#1b2060", "#0b0e30"))
+    for j in range(14): a = j / 14 * TAU + t * .35; c.drawPath(poly([(540, y), (540 + 1500 * math.cos(a), y + 1500 * math.sin(a)), (540 + 1500 * math.cos(a + .2), y + 1500 * math.sin(a + .2))]), P("#ffd45e", .20 * u))
+    glow(c, 540, y, 420, GLOW, .5)
+    for sg in (-1, 1):
+        f = 12 * math.sin(t * 9); c.save(); c.translate(540 + sg * 165, y - 10); c.scale(sg, 1); c.rotate(-f)
+        c.drawPath(smooth([(0, 20), (40, -60), (130, -100), (118, -40), (100, -8), (60, 30)], corners={0, 2}), P("#ffffff")); c.restore()
+    c.drawOval(skia.Rect(470, y - 124, 610, y - 88), P(GLOW, sw=11)); hotdog(c, 540, y, 1.7)
+    cell(c, 540, 1190 + 8 * math.sin(t * 3), 3.4, t, mood="awake" if t < s_ else "happy", look=(0, -1)); c.restore()
+
+def ep9_11(c, t, L, lines, end):
+    s_, d = at(L, "send"), at(L, "ask")
+    def draw(c):
+        k = back(ramp(t, s_, .25))
+        if k > 0: c.save(); c.translate(690, 690); c.scale(k, k); minivid(c, 0, 0, 400, 400); c.restore()
+        phone_msg(c, "what are we doing", 595, 1010, ramp(t, d, .22), mine=True, size=58)
+        if t > d + .6: dots(c, 290, 1180, t)
+    c.save(); cam(c, 540, 960, 1.0 + .03 * ramp(t, L["s0"], 2.5), 0, t); bigchat(c, t, draw); c.restore()
+
+def ep9_12(c, t, L, lines, end):
+    if t > end - .62: ep9_1(c, t - end, L, lines, end); return
+    w = at(L, "i'm") - .06
+    street(c, t, 1.24 + .06 * back(ramp(t, w, .3)), 610, 930, sign="WHATEVER", y=dict(on=0, has=False, look=(.9, 0), mouth="slack" if t < w + .7 else "frown"), who="pal",
+           p=dict(look=(-.2, .8) if t < w else (-.9, -.1), mouth="smile", talk=yap(t, w, L["w"][-1][2]), aL=(-128, -170), hold=(-1, a_phone()), cellkw=dict(mood="happy", look=(-.6, 0))))
+    bubble(c, "I'm down for whatever", 560, 285, ramp(t, w, .22), 82, side=-1, fill=GLOW)
