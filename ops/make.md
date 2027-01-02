@@ -40,6 +40,8 @@ Judge each episode at 7 days, the series on the median of its first 10. If the m
 | 8 | No receipt | held, Dec 28 20:30 slot | | | | 34.4 |
 | 9 | No plans (New Year's Eve) | held, Dec 31 12:30 slot | | | | 34.9 |
 
+**Still blocked Jan 1 (11:15 pm ET): same expired token, vidIQ still has no Instagram account, no new numbers. Made nothing. Episode 9 (New Year's Eve) missed its day: do not post it. Episode 6's caption says "until January", so it needs a new caption or a skip. Episodes 7 and 8 can still go out once Austin OKs them and posting works; 7 is not seasonal, 8 is best in early January.**
+
 **Still blocked Dec 30 (12:05 pm ET): same expired token, vidIQ still has no Instagram account. No new numbers since Dec 24. Episode 9 is held with 6, 7 and 8; it only makes sense on Dec 31. Four are waiting, so do not make more until posting works, except something timely.**
 
 **Still blocked Dec 27 (12:03 pm ET, checked again): same expired token, vidIQ not connected, Fish paid credit out. No new numbers. Episode 8 is held with 6 and 7.**
