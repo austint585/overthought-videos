@@ -68,6 +68,14 @@ If a video push fails with an RPC error, push again with `git -c http.postBuffer
 - Staying up for midnight: who falls asleep at 11:58 (Dec 31 evening)
 - Day one of the resolution: the gym, and only one of you has the cell (Jan 2)
 - Sunday night before school or work starts again: the cell already left (Jan 3)
+- Added Jan 2 for Jan 3 to Jan 9:
+- First day back at school: who remembers the locker combination, who remembers which class is first (Jan 4 or 5)
+- Writing the wrong year on everything: the cell still thinks it's last year (Jan 4 to 9)
+- First week of a new semester: picking seats on day one, and one of you saved the other a seat (Jan 5 to 9)
+- Taking the Christmas lights down together: one of you holds the ladder, the other has the cell (Jan 6, twelfth night)
+- "No sugar January" pact: who caves first, and the cell was on the cookie's side (Jan 5 to 9)
+- The 6 a.m. snow day rumor: the cell refreshes the school website for both of you (any January weekday with snow)
+- First Friday after the break: both of you are broke from the holidays, one cell plans a free night out (Jan 8)
 
 ## Final message
 Two or three lines: what was queued and when, what the numbers say, anything that failed.
